@@ -1,0 +1,135 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* LIGHT MODE: Warm ivory, clean white, sage green, and deep forest green */
+  --bg-midnight: #F7F9F5;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F0F4EE;
+  --bg-secondary: #EBF0E7;
+  --bg-secondary-hover: #DFE7DB;
+  --bg-pale-sage: #DCE5D4;
+  --bg-pale-sage-hover: #C8D5BD;
+
+  --accent-cyan: #3D5A45;
+  --accent-cyan-hover: #2F4635;
+  --accent-primary: #3D5A45;
+  --accent-primary-hover: #2F4635;
+  --accent-sage: #4E7057;
+  --accent-olive: #657A5C;
+  --accent-violet: #5D5179;
+
+  --text-heading: #1B3322;
+  --text-primary: #1F2621;
+  --text-secondary: #49574D;
+  --border-shield: #CFD8CC;
+  --border-shield-strong: #B8C4B0;
+  --input-bg: #FFFFFF;
+
+  --status-red-bg: #FDF2F2;
+  --status-red-border: #F3BCBC;
+  --status-red-text: #8C2424;
+  --status-yellow-bg: #FEF8EC;
+  --status-yellow-border: #F4D59E;
+  --status-yellow-text: #8A5609;
+  --status-green-bg: #EDF6EF;
+  --status-green-border: #B7DDBF;
+  --status-green-text: #1E5E2E;
+  --status-purple-bg: #F5F2F9;
+  --status-purple-border: #D4CAE4;
+  --status-purple-text: #4F3C70;
+
+  --gray-950: #121714;
+  --gray-900: #1C241E;
+  --gray-800: #263129;
+  --gray-700: #37463B;
+  --gray-600: #4B5B4F;
+  --gray-500: #65776A;
+  --gray-400: #889A8D;
+  --gray-300: #B7C5BC;
+  --gray-200: #DBE4DE;
+}
+
+.dark {
+  /* DARK MODE: Deep charcoal with subtle green undertone, soft off-white, and readable light grey */
+  --bg-midnight: #121714;
+  --bg-card: #19201B;
+  --bg-card-hover: #212B24;
+  --bg-secondary: #222C25;
+  --bg-secondary-hover: #2B372F;
+  --bg-pale-sage: #27372C;
+  --bg-pale-sage-hover: #324538;
+
+  --accent-cyan: #789A80;
+  --accent-cyan-hover: #8BB094;
+  --accent-primary: #789A80;
+  --accent-primary-hover: #8BB094;
+  --accent-sage: #789A80;
+  --accent-olive: #8F9E84;
+  --accent-violet: #9F92BD;
+
+  --text-heading: #F2F6F3;
+  --text-primary: #E2E8E4;
+  --text-secondary: #9BAEA0;
+  --border-shield: #2D3931;
+  --border-shield-strong: #3D4E43;
+  --input-bg: #151B17;
+
+  --status-red-bg: #2B1616;
+  --status-red-border: #5C2828;
+  --status-red-text: #E58787;
+  --status-yellow-bg: #2A2111;
+  --status-yellow-border: #5A451C;
+  --status-yellow-text: #E2B65F;
+  --status-green-bg: #16271B;
+  --status-green-border: #2B5334;
+  --status-green-text: #8BC79A;
+  --status-purple-bg: #241C2E;
+  --status-purple-border: #493B5F;
+  --status-purple-text: #BAA9D6;
+
+  --gray-950: #0D110F;
+  --gray-900: #141A16;
+  --gray-800: #1D2620;
+  --gray-700: #29352D;
+  --gray-600: #3A4A3F;
+  --gray-500: #526558;
+  --gray-400: #788D7F;
+  --gray-300: #A3B5AA;
+  --gray-200: #CFDBD3;
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-midnight);
+    color: var(--text-primary);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+}
+
+@layer utilities {
+  .font-brand {
+    font-family: 'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif;
+  }
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-shield);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-cyan);
+}

@@ -1,0 +1,26 @@
+{
+  "name": "threatshield-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Unified Cyber Defense, Digital Forensics, and Public Cyber Safety Platform",
+  "scripts": {
+    "start": "./run_dev.sh",
+    "dev": "./run_dev.sh",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "PYTHONPATH=. .venv/bin/uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload",
+    "build": "npm --prefix frontend run build",
+    "preview": "npm --prefix frontend run preview",
+    "test": "PYTHONPATH=. .venv/bin/pytest backend/tests/ -v",
+    "test:backend": "PYTHONPATH=. .venv/bin/pytest backend/tests/ -v"
+  },
+  "keywords": [
+    "cybersecurity",
+    "digital-forensics",
+    "fintech",
+    "upi-fraud-defense",
+    "scam-detection",
+    "threat-intelligence"
+  ],
+  "author": "ThreatShield-AI Team",
+  "license": "MIT"
+}

@@ -1,0 +1,54 @@
+from pydantic import BaseModel, Field
+from typing import List, Optional, Dict, Any
+
+class ScamCheckRequest(BaseModel):
+    message_text: str = Field(..., min_length=5, description="Pasted SMS, WhatsApp message, email, or job offer")
+    source_channel: Optional[str] = "text"
+    save_to_cases: bool = False
+
+class SuspectIndicator(BaseModel):
+    category: str  # 'urgency', 'monetary_lure', 'impersonation', 'sensitive_request', 'suspicious_link'
+    text_snippet: str
+    risk_weight: str  # 'low', 'medium', 'high', 'critical'
+    description: str
+
+class ScamCheckResponse(BaseModel):
+    analysis_id: Optional[str] = None
+    risk_score: int  # 0 to 100
+    risk_tier: str   # 'safe', 'low', 'medium', 'high', 'critical'
+    confidence: str  # 'High confidence', 'Moderate confidence', etc.
+    explanation: str
+    suspect_indicators: List[SuspectIndicator]
+    uncertainty_limitations: str
+    recommended_actions: List[str]
+    model_engine: str
+    timestamp: str
+
+class UPIContextRequest(BaseModel):
+    message_or_vpa: str
+    transaction_direction: str = "receiving" # 'receiving' vs 'sending'
+    stated_amount: Optional[float] = None
+    is_known_contact: bool = False
+    context_type: str = "qr_or_collect"      # 'collect_request', 'qr_code', 'fake_support', 'refund'
+
+class UPIContextResponse(BaseModel):
+    risk_verdict: str  # 'HIGH_RISK_SCAM', 'CAUTION_VERIFY', 'LIKELY_LEGITIMATE'
+    primary_warning: str
+    critical_rules: List[str]
+    recommended_checklist: List[str]
+    official_helplines: Dict[str, str]
+
+class QuizQuestion(BaseModel):
+    id: str
+    scenario: str
+    category: str
+    options: List[str]
+    correct_index: int
+    explanation: str
+    tips: str
+
+class URLCheckRequest(BaseModel):
+    url: str
+
+class GameCompletionRequest(BaseModel):
+    answers: Dict[str, str] = {}

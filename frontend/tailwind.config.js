@@ -1,0 +1,81 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: [
+    "./index.html",
+    "./src/**/*.{js,ts,jsx,tsx}",
+  ],
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        midnight: 'var(--bg-midnight)',
+        secondaryBg: 'var(--bg-secondary)',
+        cardBg: 'var(--bg-card)',
+        cardBgHover: 'var(--bg-card-hover)',
+        paleSage: 'var(--bg-pale-sage)',
+        paleSageHover: 'var(--bg-pale-sage-hover)',
+        electricCyan: 'var(--accent-cyan)',
+        forestGreen: 'var(--text-heading)',
+        forestHover: 'var(--accent-cyan-hover)',
+        sageAccent: 'var(--accent-sage)',
+        oliveAccent: 'var(--accent-olive)',
+        shieldViolet: 'var(--accent-violet)',
+        shieldSuccess: 'var(--status-green-text)',
+        shieldWarning: 'var(--status-yellow-text)',
+        shieldCritical: 'var(--status-red-text)',
+        primaryText: 'var(--text-primary)',
+        secondaryText: 'var(--text-secondary)',
+        textHeading: 'var(--text-heading)',
+        shieldBorder: 'var(--border-shield)',
+        shieldBorderStrong: 'var(--border-shield-strong)',
+        inputBg: 'var(--input-bg)',
+
+        statusRedBg: 'var(--status-red-bg)',
+        statusRedBorder: 'var(--status-red-border)',
+        statusRedText: 'var(--status-red-text)',
+        statusYellowBg: 'var(--status-yellow-bg)',
+        statusYellowBorder: 'var(--status-yellow-border)',
+        statusYellowText: 'var(--status-yellow-text)',
+        statusGreenBg: 'var(--status-green-bg)',
+        statusGreenBorder: 'var(--status-green-border)',
+        statusGreenText: 'var(--status-green-text)',
+        statusPurpleBg: 'var(--status-purple-bg)',
+        statusPurpleBorder: 'var(--status-purple-border)',
+        statusPurpleText: 'var(--status-purple-text)',
+
+        gray: {
+          950: 'var(--gray-950)',
+          900: 'var(--gray-900)',
+          800: 'var(--gray-800)',
+          700: 'var(--gray-700)',
+          600: 'var(--gray-600)',
+          500: 'var(--gray-500)',
+          400: 'var(--gray-400)',
+          300: 'var(--gray-300)',
+          200: 'var(--gray-200)',
+        },
+        slate: {
+          950: 'var(--gray-950)',
+          900: 'var(--gray-900)',
+          800: 'var(--gray-800)',
+          700: 'var(--gray-700)',
+          600: 'var(--gray-600)',
+          500: 'var(--gray-500)',
+          400: 'var(--gray-400)',
+          300: 'var(--gray-300)',
+          200: 'var(--gray-200)',
+        }
+      },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        brand: ['"Space Grotesk"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+      },
+      boxShadow: {
+        subtle: '0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px 0 rgba(0, 0, 0, 0.04)',
+        card: '0 2px 5px -1px rgba(0, 0, 0, 0.06), 0 1px 3px -1px rgba(0, 0, 0, 0.04)',
+      }
+    },
+  },
+  plugins: [],
+}
