@@ -1,5 +1,7 @@
 import json
 import random
+import os
+import uuid
 from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
@@ -14,6 +16,7 @@ from backend.app.models.conversation import CaseMessage
 from backend.app.models.user import User
 from backend.app.core.dependencies import get_current_user_optional, require_role
 from backend.app.services.case_service import CaseService
+from backend.app.services.storage_service import upload_bytes
 
 
 router = APIRouter(prefix="/complaints", tags=["Citizen Complaints & Safety"])
@@ -484,8 +487,6 @@ async def upload_citizen_complaint_evidence(
     - An unauthorized citizen (e.g. Rahul Sharma) cannot upload to Aarav Mehta's complaint.
     """
     import hashlib
-    import os
-    from backend.app.config import settings
     from backend.app.models.case_file import CaseFile
 
     stmt = select(CitizenComplaint).where(
@@ -511,12 +512,13 @@ async def upload_citizen_complaint_evidence(
     file_hash = hashlib.sha256(contents).hexdigest()
     file_size = len(contents)
 
-    save_dir = os.path.join(settings.UPLOAD_DIR, "complaints", str(complaint.reference_id))
-    os.makedirs(save_dir, exist_ok=True)
-    safe_name = f"CITIZEN_{file.filename}"
-    disk_path = os.path.join(save_dir, safe_name)
-    with open(disk_path, "wb") as f:
-        f.write(contents)
+    original_name = os.path.basename((file.filename or "evidence").replace("\\", "/"))
+    safe_name = f"CITIZEN_{uuid.uuid4().hex[:8]}_{original_name}"
+    evidence_path = await upload_bytes(
+        file_bytes=contents,
+        object_path=f"complaints/{complaint.reference_id}/{safe_name}",
+        content_type=file.content_type or "application/octet-stream",
+    )
 
     # Update complaint metadata
     ev_meta = {}
@@ -540,7 +542,7 @@ async def upload_citizen_complaint_evidence(
         case_file = CaseFile(
             case_id=complaint.assigned_case_id,
             filename=safe_name,
-            file_path=disk_path,
+            file_path=evidence_path,
             file_size_bytes=file_size,
             file_hash_sha256=file_hash,
             mime_type=file.content_type or "application/octet-stream",

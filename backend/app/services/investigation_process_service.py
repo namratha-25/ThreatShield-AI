@@ -5,6 +5,7 @@ import zipfile
 import io
 import hashlib
 import logging
+import uuid
 from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,6 +14,7 @@ from sqlalchemy import select
 from backend.app.models.case import Case
 from backend.app.models.case_file import CaseFile
 from backend.app.models.user import User
+from backend.app.services.storage_service import upload_bytes
 
 logger = logging.getLogger("threatshield.investigation_process")
 
@@ -465,15 +467,21 @@ class InvestigationProcessService:
         file_hash = hashlib.sha256(file_bytes).hexdigest()
         file_size = len(file_bytes)
 
-        # Save to disk
-        from backend.app.config import settings
-        case_upload_dir = os.path.join(settings.UPLOAD_DIR, "cases", str(case.id), "usb")
-        os.makedirs(case_upload_dir, exist_ok=True)
-        safe_filename = f"USB_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}_{filename}"
-        disk_path = os.path.join(case_upload_dir, safe_filename)
-
-        with open(disk_path, "wb") as f:
-            f.write(file_bytes)
+        # Store acquired USB evidence in private Supabase Storage.
+        original_name = os.path.basename((filename or "usb-evidence").replace("\\", "/"))
+        safe_filename = (
+            f"USB_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}_"
+            f"{uuid.uuid4().hex[:8]}_{original_name}"
+        )
+        evidence_path = await upload_bytes(
+            file_bytes=file_bytes,
+            object_path=f"cases/{case.id}/usb/{safe_filename}",
+            content_type=(
+                "application/zip"
+                if original_name.lower().endswith(".zip")
+                else "application/octet-stream"
+            ),
+        )
 
         # Parse archive or inspect raw bytes for files & indicators
         extracted_files = []
@@ -557,7 +565,7 @@ class InvestigationProcessService:
         new_case_file = CaseFile(
             case_id=case.id,
             filename=safe_filename,
-            file_path=disk_path,
+            file_path=evidence_path,
             file_size_bytes=file_size,
             file_hash_sha256=file_hash,
             mime_type="application/octet-stream" if not filename.endswith(".zip") else "application/zip",

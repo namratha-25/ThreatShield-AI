@@ -25,6 +25,7 @@ from backend.app.services.steganography_pdf_service import SteganographyReportPD
 from backend.app.services.steganography_service import SteganographyService
 from backend.app.routers.audit import record_audit
 from backend.app.config import settings
+from backend.app.services.storage_service import upload_bytes, download_bytes, is_supabase_path
 
 router = APIRouter(prefix="/steganography", tags=["Steganography Studio"])
 
@@ -133,32 +134,22 @@ async def create_steganography_investigation(
         }
     ]
 
-    # Save payload file if extracted
+    # Save extracted payload to Supabase Storage
     payload_file_path = None
     if ext_res.get("extracted") and ext_res.get("raw_payload_base64"):
-        try:
-            payload_dir = os.path.join(settings.UPLOAD_DIR, "stego_payloads")
-            os.makedirs(payload_dir, exist_ok=True)
-            payload_fname = f"{investigation_id}_payload.bin"
-            payload_file_path = os.path.join(payload_dir, payload_fname)
-            raw_payload_bytes = base64.b64decode(ext_res["raw_payload_base64"])
-            with open(payload_file_path, "wb") as pf:
-                pf.write(raw_payload_bytes)
-        except Exception:
-            pass
-
-    # Save carrier file to disk
-    carrier_file_path = None
-    try:
-        carrier_dir = os.path.join(settings.UPLOAD_DIR, "stego_carriers")
-        os.makedirs(carrier_dir, exist_ok=True)
-        carrier_fname = f"{investigation_id}_{filename}"
-        carrier_file_path = os.path.join(carrier_dir, carrier_fname)
-        with open(carrier_file_path, "wb") as cf:
-            cf.write(contents)
-    except Exception:
-        pass
-
+        raw_payload_bytes = base64.b64decode(ext_res["raw_payload_base64"])
+        payload_file_path = await upload_bytes(
+            file_bytes=raw_payload_bytes,
+            object_path=f"steganography/{investigation_id}/payload.bin",
+            content_type="application/octet-stream",
+        )
+    # Save carrier file to Supabase Storage
+    safe_carrier_filename = os.path.basename(filename.replace(chr(92), '/'))
+    carrier_file_path = await upload_bytes(
+        file_bytes=contents,
+        object_path=f"steganography/{investigation_id}/carrier_{safe_carrier_filename}",
+        content_type="application/octet-stream",
+    )
     inv_record = SteganographyInvestigation(
         investigation_id=investigation_id,
         evidence_id=evidence_id,
@@ -316,12 +307,15 @@ async def download_extracted_payload(
 
     payload_info = json.loads(inv.payload_extraction_json or "{}")
 
-    # Read from file or base64 or text preview
+    # Read from Supabase Storage or legacy local file, then use fallbacks
     content_bytes = b""
-    if inv.payload_file_path and os.path.exists(inv.payload_file_path):
-        with open(inv.payload_file_path, "rb") as f:
-            content_bytes = f.read()
-    elif payload_info.get("raw_payload_base64"):
+    if inv.payload_file_path:
+        try:
+            content_bytes = await download_bytes(inv.payload_file_path)
+        except (FileNotFoundError, ValueError):
+            content_bytes = b""
+
+    if not content_bytes and payload_info.get("raw_payload_base64"):
         try:
             content_bytes = base64.b64decode(payload_info["raw_payload_base64"])
         except Exception:
@@ -332,11 +326,10 @@ async def download_extracted_payload(
     elif not content_bytes and payload_info.get("payload_preview"):
         content_bytes = payload_info["payload_preview"].encode("utf-8")
 
-    # If still empty but carrier file exists, attempt carving
-    if not content_bytes and inv.carrier_file_path and os.path.exists(inv.carrier_file_path):
+    # If still empty, retrieve carrier from Supabase or legacy local storage and attempt carving
+    if not content_bytes and inv.carrier_file_path:
         try:
-            with open(inv.carrier_file_path, "rb") as cf:
-                c_bytes = cf.read()
+            c_bytes = await download_bytes(inv.carrier_file_path)
             c_ext = SteganographyStudioService.extract_hidden_payload(c_bytes)
             if c_ext.get("raw_payload_base64"):
                 content_bytes = base64.b64decode(c_ext["raw_payload_base64"])
@@ -706,32 +699,22 @@ async def analyze_demo_fixture(
         }
     ]
 
-    # Save payload file if extracted
+    # Save extracted ground-truth payload to Supabase Storage
     payload_file_path = None
     if ext_res.get("extracted") and ext_res.get("raw_payload_base64"):
-        try:
-            payload_dir = os.path.join(settings.UPLOAD_DIR, "stego_payloads")
-            os.makedirs(payload_dir, exist_ok=True)
-            payload_fname = f"{investigation_id}_payload.bin"
-            payload_file_path = os.path.join(payload_dir, payload_fname)
-            raw_payload_bytes = base64.b64decode(ext_res["raw_payload_base64"])
-            with open(payload_file_path, "wb") as pf:
-                pf.write(raw_payload_bytes)
-        except Exception:
-            pass
-
-    # Save carrier file to disk
-    carrier_file_path = None
-    try:
-        carrier_dir = os.path.join(settings.UPLOAD_DIR, "stego_carriers")
-        os.makedirs(carrier_dir, exist_ok=True)
-        carrier_fname = f"{investigation_id}_{filename}"
-        carrier_file_path = os.path.join(carrier_dir, carrier_fname)
-        with open(carrier_file_path, "wb") as cf:
-            cf.write(contents)
-    except Exception:
-        pass
-
+        raw_payload_bytes = base64.b64decode(ext_res["raw_payload_base64"])
+        payload_file_path = await upload_bytes(
+            file_bytes=raw_payload_bytes,
+            object_path=f"steganography/{investigation_id}/payload.bin",
+            content_type="application/octet-stream",
+        )
+    # Save ground-truth carrier file to Supabase Storage
+    safe_carrier_filename = os.path.basename(filename.replace(chr(92), '/'))
+    carrier_file_path = await upload_bytes(
+        file_bytes=contents,
+        object_path=f"steganography/{investigation_id}/carrier_{safe_carrier_filename}",
+        content_type="application/octet-stream",
+    )
     inv_record = SteganographyInvestigation(
         investigation_id=investigation_id,
         evidence_id=evidence_id,
@@ -800,23 +783,25 @@ async def reextract_investigation_payload(
 
     # Locate carrier file
     carrier_bytes = None
-    if inv.carrier_file_path and os.path.exists(inv.carrier_file_path):
-        with open(inv.carrier_file_path, "rb") as cf:
-            carrier_bytes = cf.read()
-    else:
-        # Search uploads directory for matching carrier
+
+    if inv.carrier_file_path:
+        try:
+            carrier_bytes = await download_bytes(inv.carrier_file_path)
+        except (FileNotFoundError, ValueError):
+            carrier_bytes = None
+
+    # Search legacy local uploads only when no Supabase reference is available
+    if not carrier_bytes and not is_supabase_path(inv.carrier_file_path):
         candidate_paths = [
             os.path.join(settings.UPLOAD_DIR, "stego_carriers", f"{inv.investigation_id}_{inv.carrier_filename}"),
             os.path.join(settings.UPLOAD_DIR, "stego_carriers", inv.carrier_filename),
             os.path.join(settings.UPLOAD_DIR, inv.carrier_filename),
-            os.path.join(settings.UPLOAD_DIR, "stego_carriers", f"{inv.investigation_id}_{inv.carrier_filename}"),
-            os.path.join(settings.UPLOAD_DIR, "stego_carriers", inv.carrier_filename),
         ]
         for cp in candidate_paths:
             if os.path.exists(cp):
                 with open(cp, "rb") as cf:
                     carrier_bytes = cf.read()
-                    inv.carrier_file_path = cp
+                inv.carrier_file_path = cp
                 break
 
     if not carrier_bytes:
@@ -828,19 +813,15 @@ async def reextract_investigation_payload(
     # Execute extraction
     ext_res = SteganographyStudioService.extract_hidden_payload(carrier_bytes, inv.carrier_filename, password=passphrase)
 
-    # Save payload file if extracted
+    # Save recovered payload to Supabase Storage
     if ext_res.get("extracted") and ext_res.get("raw_payload_base64"):
-        try:
-            payload_dir = os.path.join(settings.UPLOAD_DIR, "stego_payloads")
-            os.makedirs(payload_dir, exist_ok=True)
-            payload_fname = f"{inv.investigation_id}_payload.bin"
-            payload_file_path = os.path.join(payload_dir, payload_fname)
-            raw_payload_bytes = base64.b64decode(ext_res["raw_payload_base64"])
-            with open(payload_file_path, "wb") as pf:
-                pf.write(raw_payload_bytes)
-            inv.payload_file_path = payload_file_path
-        except Exception:
-            pass
+        raw_payload_bytes = base64.b64decode(ext_res["raw_payload_base64"])
+        inv.payload_file_path = await upload_bytes(
+            file_bytes=raw_payload_bytes,
+            object_path=f"steganography/{inv.investigation_id}/payload.bin",
+            content_type="application/octet-stream",
+            upsert=True,
+        )
 
     # Update status and verdict
     if ext_res.get("extracted"):

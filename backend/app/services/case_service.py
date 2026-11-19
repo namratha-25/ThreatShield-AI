@@ -20,6 +20,7 @@ from backend.app.models.notification import Notification
 from backend.app.models.case_file import CaseFile
 from backend.app.models.case_task import CaseTask
 from backend.app.models.user import User
+from backend.app.services.storage_service import upload_bytes, download_bytes, is_supabase_path
 
 
 class CaseService:
@@ -2013,18 +2014,8 @@ class CaseService:
         existing_versions = res.scalars().all()
         version = len(existing_versions) + 1
 
-        # Secure directory path
-        from backend.app.config import settings
-        upload_root = getattr(settings, "UPLOAD_DIR", "uploads")
-        case_dir = Path(upload_root) / "cases" / case.id
-        case_dir.mkdir(parents=True, exist_ok=True)
-
         file_id = str(uuid.uuid4())
         disk_filename = f"{file_id[:8]}_{clean_name}"
-        file_path = str(case_dir / disk_filename)
-
-        with open(file_path, "wb") as f:
-            f.write(file_bytes)
 
         # Detect mime_type
         mime_type = "application/octet-stream"
@@ -2047,6 +2038,13 @@ class CaseService:
             mime_type = "message/rfc822"
         elif ext == "zip":
             mime_type = "application/zip"
+
+        # Persist evidence in the private Supabase Storage bucket.
+        file_path = await upload_bytes(
+            file_bytes=file_bytes,
+            object_path=f"cases/{case.id}/{disk_filename}",
+            content_type=mime_type,
+        )
 
         new_file = CaseFile(
             id=file_id,
@@ -2116,17 +2114,29 @@ class CaseService:
         if not cfile:
             return {"error": "File not found"}
 
-        if not os.path.exists(cfile.file_path):
+        try:
+            if is_supabase_path(cfile.file_path):
+                disk_bytes = await download_bytes(cfile.file_path)
+            elif os.path.exists(cfile.file_path):
+                # Backward compatibility for files stored before migration.
+                with open(cfile.file_path, "rb") as f:
+                    disk_bytes = f.read()
+            else:
+                return {
+                    "file_id": cfile.id,
+                    "filename": cfile.filename,
+                    "verified": False,
+                    "error": "File missing from storage.",
+                    "tamper_alert": True
+                }
+        except Exception:
             return {
                 "file_id": cfile.id,
                 "filename": cfile.filename,
                 "verified": False,
-                "error": "File missing from disk vault.",
+                "error": "Unable to retrieve evidence from storage.",
                 "tamper_alert": True
             }
-
-        with open(cfile.file_path, "rb") as f:
-            disk_bytes = f.read()
 
         current_hash = hashlib.sha256(disk_bytes).hexdigest()
         is_tampered = cfile.is_tampered or (current_hash != cfile.file_hash_sha256)

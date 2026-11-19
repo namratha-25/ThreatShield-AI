@@ -2,6 +2,7 @@ import os
 import uuid
 import json
 import datetime
+import tempfile
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Request, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, func, or_
@@ -9,6 +10,7 @@ from typing import List, Optional, Dict, Any
 
 from backend.app.database import get_db
 from backend.app.config import settings
+from backend.app.services.storage_service import upload_bytes, download_bytes, is_supabase_path
 from backend.app.models.user import User
 from backend.app.models.case import Case
 from backend.app.models.complaint import CitizenComplaint
@@ -151,28 +153,46 @@ async def upload_evidence(
         raise HTTPException(status_code=400, detail="Cannot ingest empty file.")
 
     # Generate unique evidence ID (format: EV-FOR-YYYY-XXXX)
-    safe_filename = file.filename or "evidence.bin"
+    safe_filename = os.path.basename((file.filename or "evidence.bin").replace("\\", "/"))
     file_id = f"EV-FOR-{datetime.datetime.now().year}-{uuid.uuid4().hex[:6].upper()}"
-    stored_filename = f"{file_id}_{os.path.basename(safe_filename)}"
-    destination_path = os.path.join(settings.UPLOAD_DIR, stored_filename)
+    stored_filename = f"{file_id}_{safe_filename}"
 
-    with open(destination_path, "wb") as f:
-        f.write(contents)
+    evidence_path = await upload_bytes(
+        file_bytes=contents,
+        object_path=f"forensics/{target_case_id}/{stored_filename}",
+        content_type=file.content_type or "application/octet-stream",
+    )
 
-    # Cryptographic Hashing
-    hashes = ForensicsEngine.compute_hashes(contents)
-    entropy = ForensicsEngine.calculate_shannon_entropy(contents)
-    metadata, mime_type = ForensicsEngine.extract_metadata(destination_path, safe_filename)
-    metadata["hashes"] = hashes
-    stego_res = ForensicsEngine.screen_steganography(contents, safe_filename)
-    deepfake_res = ForensicsEngine.screen_deepfake(destination_path, safe_filename)
+    # Analysis engines need a temporary local path; the original is stored remotely.
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            prefix="threatshield_forensics_",
+            suffix=os.path.splitext(safe_filename)[1],
+            delete=False,
+        ) as temp_file:
+            temp_file.write(contents)
+            temp_path = temp_file.name
+
+        hashes = ForensicsEngine.compute_hashes(contents)
+        entropy = ForensicsEngine.calculate_shannon_entropy(contents)
+        metadata, mime_type = ForensicsEngine.extract_metadata(temp_path, safe_filename)
+        metadata["hashes"] = hashes
+        stego_res = ForensicsEngine.screen_steganography(contents, safe_filename)
+        deepfake_res = ForensicsEngine.screen_deepfake(temp_path, safe_filename)
+    finally:
+        if temp_path:
+            try:
+                os.unlink(temp_path)
+            except OSError:
+                pass
 
     # Create Evidence Item
     evidence = EvidenceItem(
         id=file_id,
         case_id=target_case_id,
         filename=safe_filename,
-        file_path=destination_path,
+        file_path=evidence_path,
         file_size_bytes=len(contents),
         file_hash_sha256=hashes["sha256"],
         mime_type=mime_type,
@@ -272,17 +292,20 @@ async def verify_evidence_hash(
     is_intact = True
     current_hash = ""
     try:
-        if os.path.exists(evidence.file_path):
+        if evidence.file_path and is_supabase_path(evidence.file_path):
+            stored_bytes = await download_bytes(evidence.file_path)
+            current_hash = ForensicsEngine.compute_hashes(stored_bytes)["sha256"]
+            is_intact = current_hash.lower() == evidence.file_hash_sha256.lower()
+        elif evidence.file_path and os.path.isfile(evidence.file_path):
             with open(evidence.file_path, "rb") as f:
                 current_hash = ForensicsEngine.compute_hashes(f.read())["sha256"]
-            is_intact = (current_hash.lower() == evidence.file_hash_sha256.lower())
+            is_intact = current_hash.lower() == evidence.file_hash_sha256.lower()
         else:
-            # For seeded demo items without raw file on disk, verify against cryptographic registry
             current_hash = evidence.file_hash_sha256
-            is_intact = True
-    except Exception as e:
+            is_intact = bool(evidence.is_demo)
+    except Exception:
         is_intact = False
-        current_hash = f"ERROR: {str(e)}"
+        current_hash = "ERROR: Evidence storage retrieval or integrity verification failed."
 
     coc = ChainOfCustody(
         evidence_id=evidence.id,
@@ -555,16 +578,30 @@ async def download_evidence_file(
     stmt = select(EvidenceItem).where(EvidenceItem.id == evidence_id)
     res = await db.execute(stmt)
     ev = res.scalar_one_or_none()
-    if not ev or not ev.file_path or not os.path.exists(ev.file_path):
-        raise HTTPException(status_code=404, detail="Evidence artifact file not found on disk.")
+    if not ev or not ev.file_path:
+        raise HTTPException(status_code=404, detail="Evidence artifact file not found.")
 
     media_type = ev.mime_type or "application/octet-stream"
-    from fastapi.responses import FileResponse
-    return FileResponse(
-        path=ev.file_path,
-        media_type=media_type,
-        filename=ev.filename
-    )
+    if is_supabase_path(ev.file_path):
+        try:
+            file_bytes = await download_bytes(ev.file_path)
+        except FileNotFoundError:
+            raise HTTPException(status_code=404, detail="Evidence artifact file is unavailable.")
+        return Response(
+            content=file_bytes,
+            media_type=media_type,
+            headers={"Content-Disposition": f'attachment; filename="{ev.filename}"'},
+        )
+
+    if os.path.isfile(ev.file_path):
+        from fastapi.responses import FileResponse
+        return FileResponse(
+            path=ev.file_path,
+            media_type=media_type,
+            filename=ev.filename,
+        )
+
+    raise HTTPException(status_code=404, detail="Evidence artifact file is unavailable.")
 
 
 @router.get("/crime-simulator/scenarios")
