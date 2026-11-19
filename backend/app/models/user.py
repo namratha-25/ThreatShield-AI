@@ -1,6 +1,7 @@
+from backend.app.database_types import UTCDateTime
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, DateTime, Boolean, Enum
+from sqlalchemy import Column, String, Boolean, Enum
 import enum
 from backend.app.database import Base
 
@@ -28,8 +29,8 @@ class User(Base):
     designation = Column(String, nullable=True)  # e.g. "Chief Cybercrime Investigator & Incident Lead"
     specialization = Column(String, nullable=True)  # e.g. "Financial Fraud, UPI Scams & Telegram Syndicates"
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    last_login = Column(DateTime, nullable=True)
+    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
+    last_login = Column(UTCDateTime, nullable=True)
 
     @property
     def permissions(self) -> list:

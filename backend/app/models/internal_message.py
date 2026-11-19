@@ -1,7 +1,8 @@
+from backend.app.database_types import UTCDateTime
 import uuid
 import json
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, DateTime, Text, Boolean, ForeignKey
+from sqlalchemy import Column, String, Text, Boolean, ForeignKey
 from backend.app.database import Base
 
 
@@ -28,9 +29,9 @@ class InternalConversation(Base):
     participant_ids_json = Column(Text, default="[]")  # List of user IDs permitted in this thread
     participant_names_json = Column(Text, default="[]")  # Display names
     last_message_preview = Column(Text, nullable=True)
-    last_message_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    last_message_at = Column(UTCDateTime, nullable=True)
+    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         try:
@@ -74,7 +75,7 @@ class InternalMessage(Base):
     message = Column(Text, nullable=False)
     attachments_json = Column(Text, default="[]")
     is_read = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         try:

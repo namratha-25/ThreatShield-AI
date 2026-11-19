@@ -1,7 +1,8 @@
+from backend.app.database_types import UTCDateTime
 import uuid
 import json
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, DateTime, Text, Float
+from sqlalchemy import Column, String, Text, Float
 from backend.app.database import Base
 
 
@@ -40,8 +41,8 @@ class CitizenComplaint(Base):
     assigned_case_id = Column(String, nullable=True, index=True)
     assigned_investigator = Column(String, nullable=True)
     citizen_user_id = Column(String, nullable=True, index=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         ev_meta = {}

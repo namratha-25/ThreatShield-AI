@@ -1,7 +1,8 @@
+from backend.app.database_types import UTCDateTime
 import uuid
 import json
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, DateTime, Text, ForeignKey
+from sqlalchemy import Column, String, Text, ForeignKey
 from backend.app.database import Base
 
 class AuditLog(Base):
@@ -16,7 +17,7 @@ class AuditLog(Base):
     resource_id = Column(String, nullable=True)
     details_json = Column(Text, default="{}")
     ip_address = Column(String, nullable=True)
-    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    timestamp = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         return {

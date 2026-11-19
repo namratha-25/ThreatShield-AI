@@ -1,7 +1,8 @@
+from backend.app.database_types import UTCDateTime
 import uuid
 import json
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Integer, Float, Boolean, DateTime, Text, LargeBinary
+from sqlalchemy import Column, String, Integer, Float, Boolean, Text, LargeBinary
 from backend.app.database import Base
 
 
@@ -49,8 +50,8 @@ class SteganographyInvestigation(Base):
     payload_file_path = Column(String, nullable=True)
     carrier_file_path = Column(String, nullable=True)
 
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         return {

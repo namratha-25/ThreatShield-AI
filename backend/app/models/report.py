@@ -1,7 +1,8 @@
+from backend.app.database_types import UTCDateTime
 import uuid
 import json
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, DateTime, Text, ForeignKey, Integer
+from sqlalchemy import Column, String, Text, ForeignKey, Integer
 from backend.app.database import Base
 
 class SavedReport(Base):
@@ -15,7 +16,7 @@ class SavedReport(Base):
     report_data_json = Column(Text, nullable=False)
     created_by_id = Column(String, ForeignKey("users.id"), nullable=True)
     created_by_name = Column(String, nullable=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         return {

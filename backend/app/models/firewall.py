@@ -1,7 +1,8 @@
+from backend.app.database_types import UTCDateTime
 import uuid
 import json
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Integer, DateTime, Text, Boolean, ForeignKey
+from sqlalchemy import Column, String, Integer, Text, Boolean, ForeignKey
 from backend.app.database import Base
 
 class FirewallRule(Base):
@@ -17,8 +18,8 @@ class FirewallRule(Base):
     match_reason = Column(Text, nullable=True)
     incident_id = Column(String, ForeignKey("incidents.id"), nullable=True)
     created_by_id = Column(String, ForeignKey("users.id"), nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         return {
@@ -44,7 +45,7 @@ class FirewallAuditLog(Base):
     action = Column(String, nullable=False)  # 'CREATED', 'ENABLED', 'DISABLED', 'DELETED', 'TEST_HIT'
     performed_by_name = Column(String, default="SOC Analyst")
     details_json = Column(Text, default="{}")
-    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    timestamp = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         return {
