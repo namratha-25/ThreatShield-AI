@@ -4,28 +4,33 @@ ThreatShield-AI: role-isolated cybercrime investigation, digital forensics,
 steganography and citizen cyber-safety platform. FastAPI + async SQLAlchemy
 backend, React 18 + Vite + Tailwind frontend, SQLite by default.
 
-## Phase 2 requirements (R1–R5, NFR) — NOT YET FILLED IN
+## Phase 2 requirements (R1–R5, NFR)
 
-`REQUIREMENTS-PHASE2.md` was **not found** when this file was written
-(2026-12-18): it is not in `D:\hwa`, not in `theme 9.zip`, and not in
-Downloads/Desktop/Documents. Do not guess requirements. When the file is
-available, replace this section with one entry per requirement:
+The source of truth is `REQUIREMENTS-PHASE2.md`; read it for the full text and
+the demo for each requirement. Phase 2 goal: make ThreatShield focused on threat
+detection, investigation assistance and awareness. Total: 42 points.
 
-| ID  | Requirement | Done-when checks | Checkpoint |
-| --- | ----------- | ---------------- | ---------- |
-| R1  | _pending_   | _pending_        | MC-?       |
-| R2  | _pending_   | _pending_        | MC-?       |
-| R3  | _pending_   | _pending_        | MC-?       |
-| R4  | _pending_   | _pending_        | MC-?       |
-| R5  | _pending_   | _pending_        | MC-?       |
-| NFR | _pending_   | _pending_        | MC-?       |
+| ID  | Requirement (points) | Done-when checks | Checkpoint |
+| --- | -------------------- | ---------------- | ---------- |
+| R1  | Threat detection (10) | Scan URLs, files (by hash) and messages; team classifier F1 ≥ 0.85 on a labelled set; results enriched with threat-intel data; verdict with reasons in < 3 s | MC-2 |
+| R2  | Investigation assistant (9) | Cases created with evidence uploads; phones, UPI IDs and URLs extracted with ≥ 85% accuracy on 20 sample texts; link-analysis graph shows shared entities across cases; case report exports to PDF | MC-2 |
+| R3  | Awareness module (7) | Quizzes and scam simulations in Telugu and English; scores and progress tracked per user; weekly new-scam alerts pushed to subscribers; ≥ 20 quiz questions with explanations | MC-3 |
+| R4  | Role-based access and protection of evidence (7) | Roles citizen, investigator, admin, with 403 for the wrong role; inputs validated, main endpoints rate-limited (429), errors never crash the app; passwords hashed, secrets only in `.env`, no sensitive fields in API responses or logs; critical actions written to an audit log (user, time, action) that admin can view | MC-3 |
+| R5  | Telugu and Hindi support, accessible web app (5) | All screens in English, Telugu and Hindi with a language switch, no hard-coded English on main screens; key result/alert read aloud (te-IN, hi-IN); works at 360 px width with no horizontal scroll, Lighthouse/Accessibility ≥ 90 or no critical issues; onboarding of ≤ 5 steps that can be replayed | MC-4 |
+| NFR | Performance, tests, one-command setup (4) | Scan < 3 s; tests cover new Phase-2 code (≥ 60% of the main backend) and run with one command; at least one end-to-end/integration test of the main flow; one-command setup (`docker compose up` or a start script) and a README with run steps, env vars and test commands | MC-4 |
 
-Checkpoints are MC-2, MC-3 and MC-4.
+## Porting backlog
+
+`PORTING-TODO.md` lists work that is only on GitHub `main` and is not in this
+branch yet: Supabase Storage (`388580c`), the `database_types` UTC fix
+(`4c3d54a`), Postgres support (the `asyncpg` driver and Postgres-safe
+migrations), dependency upgrades (react-router-dom 7, vite 6) and the
+production JWT secret check. Check it before touching the same files.
 
 ## Project structure
 
 ```
-theme 7/                      <- project root (run every command from here)
+D:\hwa\ThreatShield-AI\       <- project root and git repo (run every command from here)
   backend/
     app/
       main.py                 FastAPI app; startup runs migrations + seeder
@@ -51,8 +56,10 @@ theme 7/                      <- project root (run every command from here)
       components/             cases/, defense/, layout/, ui/
       context/                AuthContext, ThemeContext
     vite.config.ts            dev port 5173, /api proxy to 127.0.0.1:8000
-  data/threatshield.db        live SQLite DB (dev server AND tests write to it)
-  uploads/                    evidence/attachments written at runtime
+  data/threatshield.db        live SQLite DB (dev server AND tests write to it; git-ignored)
+  uploads/                    evidence/attachments written at runtime (git-ignored)
+  REQUIREMENTS-PHASE2.md      Phase 2 requirements (source of truth)
+  PORTING-TODO.md             GitHub-main work still to port into this branch
   run_dev.sh                  bash launcher (macOS/Linux paths: .venv/bin/...)
   pytest.ini                  pythonpath=. , asyncio_mode=auto
 ```
@@ -63,13 +70,17 @@ Roles → portals: `cyber_defense`, `soc_analyst`, `supervisor` → `/defense`;
 
 ## Running on Windows
 
-The bundled `.venv/` was built on macOS and **does not work on Windows**.
-`run_dev.sh` and the root `package.json` scripts use `.venv/bin/...`, so they
-also fail on Windows. Use the Windows venv `.venv-win/` instead.
+`run_dev.sh` and the root `package.json` scripts use the macOS/Linux layout
+`.venv/bin/...`, so they fail on Windows. Use the Windows venv `.venv-win/`
+instead. Neither venv nor `node_modules` is committed, so create them with the
+one-time setup below.
 
 `frontend/node_modules` must hold Windows binaries (`@esbuild/win32-x64`,
-`@rollup/rollup-win32-x64-msvc`). If it came over from a Mac, run `npm ci` in
-`frontend/` (this leaves `package-lock.json` unchanged).
+`@rollup/rollup-win32-x64-msvc`). Install with `npm ci` in `frontend/`, which
+leaves `package-lock.json` unchanged.
+
+The theme 7 folder (`D:\hwa\theme 7`) was the source of this import. It is not a
+working copy: make all changes here.
 
 ### One-time setup (PowerShell, from project root)
 
