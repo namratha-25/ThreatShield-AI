@@ -9,7 +9,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<User>;
   demoLogin: (roleOrBadge: Role | string) => Promise<User>;
-  citizenSendOtp: (mobileNumber: string) => Promise<{ success: boolean; message: string; demo_otp: string }>;
+  citizenSendOtp: (mobileNumber: string) => Promise<{ success: boolean; message: string; demo_otp?: string; demo_mode?: boolean; demo_hint?: string }>;
   citizenVerifyOtp: (mobileNumber: string, otp: string) => Promise<User>;
   logout: () => Promise<void>;
   hasRole: (allowed: Role | Role[]) => boolean;
@@ -77,8 +77,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const citizenSendOtp = async (mobileNumber: string): Promise<{ success: boolean; message: string; demo_otp: string }> => {
-    return apiRequest<{ success: boolean; message: string; demo_otp: string }>('/auth/citizen/send-otp', {
+  const citizenSendOtp = async (mobileNumber: string): Promise<{ success: boolean; message: string; demo_otp?: string; demo_mode?: boolean; demo_hint?: string }> => {
+    return apiRequest<{ success: boolean; message: string; demo_otp?: string; demo_mode?: boolean; demo_hint?: string }>('/auth/citizen/send-otp', {
       method: 'POST',
       body: JSON.stringify({ mobile_number: mobileNumber }),
     });

@@ -261,7 +261,7 @@ async def screen_deepfake_image(
         raise HTTPException(status_code=400, detail="Cannot screen an empty file.")
     if len(contents) > 20 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="File size exceeds 20MB limit.")
-
+    
     filename = file.filename or "media.jpg"
     return SafetyEngineService.screen_deepfake_image(contents, filename)
 
@@ -284,3 +284,5 @@ async def screen_synthetic_audio(
 
     filename = file.filename or "recording.wav"
     return SafetyEngineService.screen_synthetic_audio(contents, filename)
+
+

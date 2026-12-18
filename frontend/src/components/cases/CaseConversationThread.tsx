@@ -76,7 +76,7 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
 
   return (
     <div className="bg-cardBg border border-shieldBorder rounded-xl p-5 shadow-sm space-y-4">
-
+      
       {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-shieldBorder">
         <div className="flex items-center gap-2.5">

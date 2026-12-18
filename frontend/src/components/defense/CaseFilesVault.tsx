@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  UploadCloud,
-  FileText,
-  FileCheck,
-  Download,
-  Eye,
-  ShieldCheck,
-  AlertTriangle,
-  Copy,
-  Check,
-  RefreshCw,
+import { 
+  UploadCloud, 
+  FileText, 
+  FileCheck, 
+  Download, 
+  Eye, 
+  ShieldCheck, 
+  AlertTriangle, 
+  Copy, 
+  Check, 
+  RefreshCw, 
   AlertCircle,
   File,
   Lock,
@@ -519,7 +519,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                     onChange={(e) => setUsbWriteBlocked(e.target.checked)}
                     className="rounded border-shieldBorder text-electricCyan"
                   />
-                  <span className="font-semibold text-[11px]">Hardware Write-Blocker Verified</span>
+                  <span className="font-semibold text-[11px]">Integrity Verified (Simulated Write-Blocker Intake)</span>
                 </label>
 
                 <Button

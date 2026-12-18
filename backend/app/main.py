@@ -1,10 +1,9 @@
 import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-import backend.app.models
 from backend.app.config import settings
 from backend.app.database import engine, Base, AsyncSessionLocal
 from backend.app.services.seeder import seed_database
@@ -16,6 +15,7 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 )
 logger = logging.getLogger("threatshield.main")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -39,6 +39,7 @@ async def lifespan(app: FastAPI):
     logger.info("Shutting down ThreatShield-AI backend...")
     await engine.dispose()
 
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
@@ -46,23 +47,42 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Enable CORS for frontend Vite dev server & direct client access
-allowed_origins = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    "http://localhost:8000",
-    "http://127.0.0.1:8000",
-]
 
-if settings.FRONTEND_ORIGIN:
-    allowed_origins.append(settings.FRONTEND_ORIGIN.rstrip("/"))
+# Security Headers Middleware
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    # Allow FastAPI Swagger UI inline scripts/styles on /docs and /redoc while keeping strict default CSP on API responses
+    if request.url.path.startswith(("/docs", "/redoc")):
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https://fastapi.tiangolo.com; frame-ancestors 'none'"
+        )
+    else:
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        )
+    return response
 
+
+# Enable CORS for frontend Vite dev server, Vercel deployment & local preview
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins,
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$",
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "https://threat-shield-ai-six.vercel.app",
+    ],
+    allow_origin_regex=r"^https?://((localhost|127\.0\.0\.1)(:[0-9]+)?|threat-shield-ai.*\.vercel\.app)$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -82,16 +102,32 @@ app.include_router(notifications.router, prefix=settings.API_PREFIX)
 app.include_router(internal_messaging.router, prefix=settings.API_PREFIX)
 app.include_router(steganography.router, prefix=settings.API_PREFIX)
 
+
+@app.get("/")
+async def api_root():
+    return {
+        "service": "ThreatShield-AI API",
+        "version": settings.VERSION,
+        "status": "operational",
+        "docs": "/docs",
+        "health": "/api/health"
+    }
+
+
 @app.get("/api/health")
 async def health_check():
+    db_type = settings.database_backend_label
     return {
         "status": "healthy",
         "service": "ThreatShield-AI Core API",
         "version": settings.VERSION,
         "environment": settings.ENVIRONMENT,
-        "database": engine.url.get_backend_name(),
-        "ai_engine": "heuristic_behavioral_pipeline_active"
+        "demo_mode": settings.DEMO_MODE,
+        "database": f"{db_type.lower()}_operational",
+        "database_backend": db_type,
+        "ai_engine": "rule_and_evidence_grounded_pipeline"
     }
+
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request, exc):

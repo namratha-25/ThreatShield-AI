@@ -61,7 +61,7 @@ export const App: React.FC = () => {
             <Route
               path="/audit"
               element={
-                <RoleGuard allowedRoles={['cyber_defense', 'digital_forensics', 'admin']}>
+                <RoleGuard allowedRoles={['cyber_defense', 'digital_forensics', 'steganography_analyst', 'supervisor', 'admin']}>
                   <AuditPortal />
                 </RoleGuard>
               }

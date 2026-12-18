@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import {
-  Terminal,
-  Info,
+import { 
+  Terminal, 
+  Info, 
   Play
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
@@ -112,7 +112,7 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
           <Info className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
           <div>
             <strong className="text-primaryText font-semibold">Investigative Evidentiary Principle:</strong>{' '}
-            Observations obtained via network probing or certificate parsing confirm current service reachability only.
+            Observations obtained via network probing or certificate parsing confirm current service reachability only. 
             An open port, valid certificate, or ping response does <em>NOT</em> prove a system intrusion, compromise, or malicious payload execution without correlated process logs.
           </div>
         </div>

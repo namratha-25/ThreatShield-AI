@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  MessageSquare,
-  Send,
-  AlertTriangle,
-  CheckCheck,
-  Check,
+import { 
+  MessageSquare, 
+  Send, 
+  AlertTriangle, 
+  CheckCheck, 
+  Check, 
   RefreshCw
 } from 'lucide-react';
 import { CaseMessage } from '../../types';

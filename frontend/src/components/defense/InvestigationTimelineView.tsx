@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import {
-  Clock,
-  Calendar,
-  User,
+import { 
+  Clock, 
+  Calendar, 
+  User, 
   Filter
 } from 'lucide-react';
 import { Case } from '../../types';
@@ -59,7 +59,7 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
       timestamp: new Date(baseDate.getTime() + 3600000 * 5).toISOString(),
       phase: 'Evidence',
       title: 'Physical / Digital Evidence Ingestion & SHA-256 Sealed',
-      description: 'Physical USB / packet capture ingested via hardware write-blocker. Integrity verification SHA-256 seal computed and anchored in immutable ledger.',
+      description: 'Digital USB / packet capture ingested via simulated write-blocker workflow. Integrity verification SHA-256 seal computed and recorded in audit log.',
       actor: caseData.assigned_investigator_name || 'Chief Investigator Alex Mercer',
       severity: 'info'
     },
@@ -121,7 +121,7 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
 
   return (
     <div className="space-y-6">
-
+      
       {/* Header & Filter Controls */}
       <div className="p-5 rounded-2xl bg-cardBg border border-shieldBorder shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">

@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Users,
-  CheckCircle2,
-  UserPlus,
-  ArrowRight,
-  FileCheck,
+import { 
+  Users, 
+  CheckCircle2, 
+  UserPlus, 
+  ArrowRight, 
+  FileCheck, 
   Send,
   Sparkles
 } from 'lucide-react';

@@ -12,7 +12,6 @@ from backend.app.models.case import Case
 from backend.app.models.user import User
 from backend.app.core.dependencies import require_role
 from backend.app.services.case_service import CaseService
-from backend.app.services.storage_service import download_bytes, is_supabase_path
 
 
 router = APIRouter(prefix="/cases", tags=["Cybercrime Cases & Investigation Workbench"])
@@ -730,7 +729,7 @@ async def reassign_case_investigator(
     from backend.app.models.notification import Notification
     stmt_user = select(User).where(User.badge_number == payload.investigator_badge)
     res_user = await db.execute(stmt_user)
-    target_user = res_user.scalar_one_or_none()
+    target_user = res_user.scalars().first()
 
     if target_user:
         notif = Notification(
@@ -1070,23 +1069,13 @@ async def download_case_file(
     if not cfile or cfile.case_id != case_id:
         raise HTTPException(status_code=404, detail="File not found in case.")
 
-    try:
-        if is_supabase_path(cfile.file_path):
-            file_bytes = await download_bytes(cfile.file_path)
-        elif os.path.exists(cfile.file_path):
-            with open(cfile.file_path, "rb") as f:
-                file_bytes = f.read()
-        else:
-            raise HTTPException(status_code=404, detail="File missing from storage.")
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(status_code=502, detail="Unable to retrieve evidence from storage.")
+    if not os.path.exists(cfile.file_path):
+        raise HTTPException(status_code=404, detail="Physical file missing from storage.")
 
-    return Response(
-        content=file_bytes,
-        media_type=cfile.mime_type or "application/octet-stream",
-        headers={"Content-Disposition": f'attachment; filename="{cfile.filename}"'}
+    return FileResponse(
+        path=cfile.file_path,
+        filename=cfile.filename,
+        media_type=cfile.mime_type or "application/octet-stream"
     )
 
 
@@ -1102,18 +1091,11 @@ async def preview_case_file(
     if not cfile or cfile.case_id != case_id:
         raise HTTPException(status_code=404, detail="File not found in case.")
 
-    try:
-        if is_supabase_path(cfile.file_path):
-            file_bytes = await download_bytes(cfile.file_path)
-        elif os.path.exists(cfile.file_path):
-            with open(cfile.file_path, "rb") as f:
-                file_bytes = f.read()
-        else:
-            raise HTTPException(status_code=404, detail="File missing from storage.")
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(status_code=502, detail="Unable to retrieve evidence from storage.")
+    if not os.path.exists(cfile.file_path):
+        raise HTTPException(status_code=404, detail="Physical file missing from storage.")
+
+    with open(cfile.file_path, "rb") as f:
+        file_bytes = f.read()
 
     ext = cfile.filename.split(".")[-1].lower() if "." in cfile.filename else ""
     is_image = ext in ["jpg", "jpeg", "png"]
@@ -1452,3 +1434,4 @@ async def review_case_report_endpoint(
     if "error" in result:
         raise HTTPException(status_code=404, detail=result["error"])
     return result
+

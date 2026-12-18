@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import {
-  Sparkles,
-  ShieldCheck,
-  AlertTriangle,
-  FileSearch,
-  CheckCircle2,
-  ArrowRight,
-  Send,
+import { 
+  Sparkles, 
+  ShieldCheck, 
+  AlertTriangle, 
+  FileSearch, 
+  CheckCircle2, 
+  ArrowRight, 
+  Send, 
   Lightbulb,
   Shield,
   Layers
@@ -77,13 +77,14 @@ export const CaseAIDocumentAnalysis: React.FC<CaseAIDocumentAnalysisProps> = ({ 
       }
 
       const data = await res.json();
+      const citeCount = Array.isArray(data.citations) ? data.citations.length : (data.evidence_citations_count ?? 0);
       setChatHistory(prev => [
         ...prev,
         {
           sender: 'assistant',
           text: data.response || data.answer || 'Analysis complete.',
           citations: data.citations || [],
-          confidence: data.confidence_score ? `${data.confidence_score}%` : 'High (Grounded in Case Dossier)'
+          confidence: `${citeCount} Verified Evidence Citations`
         }
       ]);
     } catch (err: any) {
@@ -166,8 +167,8 @@ export const CaseAIDocumentAnalysis: React.FC<CaseAIDocumentAnalysisProps> = ({ 
                       <span className="font-semibold text-primaryText capitalize text-[11px]">
                         {item.type?.replace(/_/g, ' ')}
                       </span>
-                      <span className="text-[10px] text-emerald-400 font-mono font-bold">
-                        {item.confidence}% Confidence
+                      <span className="text-[10px] text-emerald-500 font-mono font-bold">
+                        {item.status || 'INDEXED'}
                       </span>
                     </div>
                     <p className="text-[11px] text-secondaryText font-mono truncate">{item.file}</p>
@@ -289,7 +290,7 @@ export const CaseAIDocumentAnalysis: React.FC<CaseAIDocumentAnalysisProps> = ({ 
                 <p className="whitespace-pre-wrap">{item.text}</p>
                 {item.citations && item.citations.length > 0 && (
                   <div className="mt-2 pt-2 border-t border-shieldBorder/40 text-[10px] font-mono text-electricCyan">
-                    Citations: {item.citations.join(', ')}
+                    Citations: {item.citations.map((c: any) => (typeof c === 'string' ? c : `${c.ref} (${c.filename})`)).join(', ')}
                   </div>
                 )}
               </div>

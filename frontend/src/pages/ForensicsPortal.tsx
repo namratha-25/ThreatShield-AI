@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  FileSearch,
-  Clock,
-  Layers,
-  FolderOpen,
-  CheckCircle,
-  Key,
-  Check,
+import { 
+  FileSearch, 
+  Clock, 
+  Layers, 
+  FolderOpen, 
+  CheckCircle, 
+  Key, 
+  Check, 
   Printer,
   Search,
   Plus,
@@ -31,9 +31,9 @@ import { Modal } from '../components/ui/Modal';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { CaseConversationThread } from '../components/cases/CaseConversationThread';
 import { PersonnelProfileCard } from '../components/layout/PersonnelProfileCard';
-import {
-  EvidenceItem,
-  ChainOfCustodyRecord,
+import { 
+  EvidenceItem, 
+  ChainOfCustodyRecord, 
   ForensicInvestigation,
   IntegrityVerificationResult,
   ForensicDatabaseAnalytics
@@ -565,11 +565,11 @@ export const ForensicsPortal: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto px-4 py-6">
-
+      
       {/* 1. Verified Personnel Profile Banner */}
       {user && (
-        <PersonnelProfileCard
-          user={user}
+        <PersonnelProfileCard 
+          user={user} 
           variant="embedded"
         />
       )}
@@ -603,9 +603,9 @@ export const ForensicsPortal: React.FC = () => {
               Vault: <strong className="text-primaryText">{dbAnalytics.total_evidence_vault_items} items</strong> ({dbAnalytics.vault_storage_formatted})
             </span>
           )}
-          <Button
-            variant="outline"
-            size="sm"
+          <Button 
+            variant="outline" 
+            size="sm" 
             onClick={() => { fetchActiveInvestigation(); fetchEvidenceItems(); fetchDatabaseAnalytics(); fetchCitizenReferrals(); }}
             className="text-xs"
           >
@@ -687,7 +687,7 @@ export const ForensicsPortal: React.FC = () => {
       {/* ==================================================================== */}
       {activeTab === 'workbench' && (
         <div className="space-y-6">
-
+          
           {/* Active Case Dossier Header */}
           <div className="bg-cardBg border border-shieldBorder rounded-2xl p-5 shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
@@ -776,18 +776,18 @@ export const ForensicsPortal: React.FC = () => {
                     <Check className="w-3.5 h-3.5" /> Stage progress persisted
                   </span>
                 )}
-                <Button
-                  variant="outline"
-                  size="sm"
+                <Button 
+                  variant="outline" 
+                  size="sm" 
                   onClick={() => handleSaveStage(false)}
                   disabled={isSavingStage}
                   className="text-xs"
                 >
                   {isSavingStage ? 'Saving...' : 'Save Draft'}
                 </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
+                <Button 
+                  variant="primary" 
+                  size="sm" 
                   onClick={() => handleSaveStage(true)}
                   disabled={isSavingStage}
                   className="text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white"
@@ -802,7 +802,7 @@ export const ForensicsPortal: React.FC = () => {
             {/* ============================================================== */}
             {activeStageNum === 1 && activeInvestigation && (
               <div className="space-y-6">
-
+                
                 {/* Incoming Citizen Complaint Referrals Queue */}
                 <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-3">
                   <div className="flex items-center justify-between">
@@ -812,10 +812,10 @@ export const ForensicsPortal: React.FC = () => {
                         Incoming Citizen Complaint Referrals Queue ({citizenReferrals.length})
                       </h4>
                     </div>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={fetchCitizenReferrals}
+                    <Button 
+                      size="sm" 
+                      variant="secondary" 
+                      onClick={fetchCitizenReferrals} 
                       disabled={isLoadingReferrals}
                       className="text-xs py-1"
                     >
@@ -829,7 +829,7 @@ export const ForensicsPortal: React.FC = () => {
                   {citizenReferrals.length > 0 ? (
                     <div className="space-y-2">
                       {citizenReferrals.map((ref) => (
-                        <div
+                        <div 
                           key={ref.id}
                           className="p-3 rounded-lg bg-cardBg border border-shieldBorder flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                         >
@@ -843,9 +843,9 @@ export const ForensicsPortal: React.FC = () => {
                               {ref.description}
                             </p>
                           </div>
-                          <Button
-                            size="sm"
-                            variant="primary"
+                          <Button 
+                            size="sm" 
+                            variant="primary" 
                             onClick={() => handleIntakeCitizenReferral(ref)}
                             className="text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white shrink-0"
                           >
@@ -1048,9 +1048,9 @@ export const ForensicsPortal: React.FC = () => {
             {/* ============================================================== */}
             {activeStageNum === 3 && activeInvestigation && (
               <div className="space-y-6">
-
+                
                 {/* Upload & Intake Drop Zone */}
-                <div
+                <div 
                   onClick={() => fileInputRef.current?.click()}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={(e) => {
@@ -1061,16 +1061,16 @@ export const ForensicsPortal: React.FC = () => {
                   }}
                   className="p-8 rounded-2xl border-2 border-dashed border-[#CFD8CC] dark:border-[#2E3E30] hover:border-[#0F766E] bg-secondaryBg/40 hover:bg-secondaryBg transition cursor-pointer text-center space-y-3"
                 >
-                  <input
-                    type="file"
-                    ref={fileInputRef}
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
                     onChange={(e) => {
                       if (e.target.files && e.target.files[0]) {
                         handleDirectEvidenceUpload(e.target.files[0]);
                       }
                     }}
-                    accept=".jpg,.jpeg,.png,.pdf,.docx,.doc,.zip,.txt,.csv,.json,.bin,.raw"
-                    className="hidden"
+                    accept=".jpg,.jpeg,.png,.pdf,.docx,.doc,.zip,.txt,.csv,.json,.bin,.raw" 
+                    className="hidden" 
                   />
                   <div className="w-12 h-12 rounded-full bg-cardBg flex items-center justify-center text-[#0F766E] mx-auto border border-shieldBorder shadow-xs">
                     <UploadCloud className="w-6 h-6" />
@@ -1155,7 +1155,7 @@ export const ForensicsPortal: React.FC = () => {
             {/* ============================================================== */}
             {activeStageNum === 4 && activeInvestigation && (
               <div className="space-y-6">
-
+                
                 {/* Evidence Item Selector */}
                 <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-3">
                   <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">
@@ -1180,10 +1180,10 @@ export const ForensicsPortal: React.FC = () => {
 
                 {selectedEvidence ? (
                   <div className="space-y-4">
-
+                    
                     {/* Item Metadata & Inspection Details */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-
+                      
                       {/* Image / EXIF Profile */}
                       <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-3">
                         <span className="font-bold text-forestGreen uppercase tracking-wider block font-sans">
@@ -1205,8 +1205,8 @@ export const ForensicsPortal: React.FC = () => {
                           <div className="flex justify-between border-b border-shieldBorder/60 pb-1">
                             <span className="text-secondaryText">Dimensions:</span>
                             <span className="text-primaryText">
-                              {selectedEvidence.metadata?.image_details?.dimensions
-                                ? `${selectedEvidence.metadata.image_details.dimensions[0]} x ${selectedEvidence.metadata.image_details.dimensions[1]} px`
+                              {selectedEvidence.metadata?.image_details?.dimensions 
+                                ? `${selectedEvidence.metadata.image_details.dimensions[0]} x ${selectedEvidence.metadata.image_details.dimensions[1]} px` 
                                 : 'Raster dimensions intact'}
                             </span>
                           </div>
@@ -1225,7 +1225,7 @@ export const ForensicsPortal: React.FC = () => {
                           </span>
                           <MapPin className="w-4 h-4 text-forestGreen" />
                         </div>
-
+                        
                         {selectedEvidence.metadata?.gps?.latitude != null && selectedEvidence.metadata?.gps?.longitude != null ? (
                           <div className="space-y-2">
                             <div className="p-3 bg-cardBg rounded-lg border border-shieldBorder space-y-1">
@@ -1421,7 +1421,7 @@ export const ForensicsPortal: React.FC = () => {
             {/* ============================================================== */}
             {activeStageNum === 8 && activeInvestigation && (
               <div className="space-y-6">
-
+                
                 {/* Statutory Judicial Report View */}
                 <div className="bg-secondaryBg border border-shieldBorder p-6 rounded-2xl space-y-5 text-xs">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-shieldBorder pb-4 gap-3">
@@ -1437,9 +1437,9 @@ export const ForensicsPortal: React.FC = () => {
                       <Button size="sm" variant="secondary" onClick={() => window.print()} className="text-xs">
                         <Printer className="w-3.5 h-3.5 mr-1" /> Print Report
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="primary"
+                      <Button 
+                        size="sm" 
+                        variant="primary" 
                         onClick={handleDownloadOfficialPdf}
                         isLoading={isDownloadingPdf}
                         className="text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white"
@@ -1658,7 +1658,7 @@ export const ForensicsPortal: React.FC = () => {
 
               {realMetadataResult && (
                 <div className="p-5 bg-cardBg rounded-xl border border-shieldBorder space-y-4 text-xs font-mono">
-
+                  
                   {/* File & Hashes Header */}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div className="p-3 bg-secondaryBg rounded-lg border border-shieldBorder">
@@ -1693,7 +1693,7 @@ export const ForensicsPortal: React.FC = () => {
                   </div>
 
                   {/* EXIF Status */}
-                  <div className="p-3.5 bg-secondaryBg rounded-lg border border-shieldBorder flex items-center justify-between">
+                  <div className="p-3.5 bg-secondaryBg rounded-lg border border-shieldBorder flex items-center justify-between gap-2">
                     <div>
                       <span className="text-secondaryText text-[10px] uppercase block">EXIF Directory Status</span>
                       <span className="text-primaryText">{realMetadataResult.exif_status}</span>
@@ -1701,6 +1701,48 @@ export const ForensicsPortal: React.FC = () => {
                     <Badge variant={realMetadataResult.has_exif ? 'success' : 'neutral'}>
                       {realMetadataResult.has_exif ? 'EXIF TAGS DETECTED' : 'NO EXIF TAGS'}
                     </Badge>
+                  </div>
+
+                  {/* GPS Geolocation Coordinates Panel */}
+                  <div className="p-3.5 bg-secondaryBg rounded-lg border border-shieldBorder space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-secondaryText text-[10px] uppercase font-bold">GPS Geolocation Coordinates</span>
+                      <Badge variant={realMetadataResult.gps?.has_gps ? 'warning' : 'neutral'}>
+                        {realMetadataResult.gps?.has_gps ? 'GEOTAG PRESENT' : 'NO GPS DATA'}
+                      </Badge>
+                    </div>
+                    {realMetadataResult.gps?.has_gps ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
+                        <div className="p-2 rounded bg-cardBg border border-shieldBorder">
+                          <span className="text-secondaryText block text-[10px]">Decimal Latitude</span>
+                          <strong className="text-forestGreen">{realMetadataResult.gps.latitude} ({realMetadataResult.gps.latitude_ref})</strong>
+                        </div>
+                        <div className="p-2 rounded bg-cardBg border border-shieldBorder">
+                          <span className="text-secondaryText block text-[10px]">Decimal Longitude</span>
+                          <strong className="text-forestGreen">{realMetadataResult.gps.longitude} ({realMetadataResult.gps.longitude_ref})</strong>
+                        </div>
+                        <div className="p-2 rounded bg-cardBg border border-shieldBorder flex flex-col justify-between">
+                          <span className="text-secondaryText block text-[10px]">Coordinates / Map</span>
+                          <div className="flex items-center justify-between gap-2">
+                            <strong className="text-primaryText truncate">{realMetadataResult.gps.coordinates_str}</strong>
+                            {realMetadataResult.gps.map_url && (
+                              <a
+                                href={realMetadataResult.gps.map_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-electricCyan underline font-semibold shrink-0"
+                              >
+                                Map
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-secondaryText">
+                        {realMetadataResult.gps?.message || 'No GPS geolocation metadata found in this evidence file.'}
+                      </p>
+                    )}
                   </div>
 
                   {/* Extracted EXIF Table */}
@@ -1780,7 +1822,7 @@ export const ForensicsPortal: React.FC = () => {
       {activeTab === 'ciphers' && (
         <div className="space-y-6">
           <Card className="p-6 bg-cardBg shadow-card border-shieldBorder space-y-6">
-
+            
             {/* Header */}
             <div className="border-b border-shieldBorder pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -1827,7 +1869,7 @@ export const ForensicsPortal: React.FC = () => {
 
             {/* Input Form */}
             <div className="p-5 rounded-2xl bg-secondaryBg border border-shieldBorder space-y-4">
-
+              
               {hashInputMode === 'text' ? (
                 <div>
                   <label className="text-xs font-bold text-forestGreen uppercase tracking-wider block mb-1">
@@ -1890,7 +1932,7 @@ export const ForensicsPortal: React.FC = () => {
             {/* Hash Calculation Results Display */}
             {hashResult && (
               <div className="p-6 bg-cardBg rounded-2xl border border-shieldBorder shadow-card space-y-4 font-mono text-xs">
-
+                
                 <div className="flex items-center justify-between border-b border-shieldBorder pb-3 font-sans">
                   <span className="font-bold text-forestGreen uppercase tracking-wider text-xs">
                     Cryptographic Digest Output
@@ -1913,16 +1955,16 @@ export const ForensicsPortal: React.FC = () => {
 
                 {/* Hash Table with Copy Buttons */}
                 <div className="space-y-2.5">
-
+                  
                   {/* MD5 */}
                   <div className="p-3 bg-secondaryBg rounded-xl border border-shieldBorder flex items-center justify-between gap-3">
                     <div className="overflow-hidden">
                       <span className="text-[10px] text-secondaryText uppercase block font-bold">MD5 (128-Bit)</span>
                       <span className="text-primaryText font-bold text-xs select-all break-all">{hashResult.md5}</span>
                     </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
                       onClick={() => handleCopyHash(hashResult.md5, 'md5')}
                       className="text-xs shrink-0 py-1"
                     >
@@ -1936,9 +1978,9 @@ export const ForensicsPortal: React.FC = () => {
                       <span className="text-[10px] text-secondaryText uppercase block font-bold">SHA-1 (160-Bit)</span>
                       <span className="text-primaryText font-bold text-xs select-all break-all">{hashResult.sha1}</span>
                     </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
                       onClick={() => handleCopyHash(hashResult.sha1, 'sha1')}
                       className="text-xs shrink-0 py-1"
                     >
@@ -1952,9 +1994,9 @@ export const ForensicsPortal: React.FC = () => {
                       <span className="text-[10px] text-forestGreen uppercase block font-bold">SHA-256 (256-Bit — Recommended Forensic Standard)</span>
                       <span className="text-forestGreen font-bold text-xs select-all break-all">{hashResult.sha256}</span>
                     </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
                       onClick={() => handleCopyHash(hashResult.sha256, 'sha256')}
                       className="text-xs shrink-0 py-1"
                     >
@@ -1968,9 +2010,9 @@ export const ForensicsPortal: React.FC = () => {
                       <span className="text-[10px] text-primaryText uppercase block font-bold">SHA-512 (512-Bit Maximum Security)</span>
                       <span className="text-primaryText font-bold text-[11px] select-all break-all">{hashResult.sha512}</span>
                     </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
                       onClick={() => handleCopyHash(hashResult.sha512, 'sha512')}
                       className="text-xs shrink-0 py-1"
                     >

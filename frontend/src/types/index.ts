@@ -761,6 +761,8 @@ export interface SteganographyInvestigation {
   payload_extraction: {
     detected?: boolean;
     extracted?: boolean;
+    classification_status?: string;
+    scanner_limitations?: string;
     technique?: string;
     method_name?: string;
     marker_boundary?: string;
@@ -802,3 +804,6 @@ export interface SteganographyInvestigation {
   created_at?: string;
   updated_at?: string;
 }
+
+
+

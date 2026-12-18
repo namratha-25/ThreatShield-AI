@@ -97,7 +97,7 @@ class SafetyEngineService:
         is_private_ssrf = False
         if hostname.lower() in ["localhost", "127.0.0.1", "0.0.0.0", "::1"]:
             is_private_ssrf = True
-
+        
         if re.match(ip_regex, hostname):
             is_ip_host = True
             try:
@@ -137,7 +137,7 @@ class SafetyEngineService:
             if hostname.endswith(tld):
                 matched_tld = tld
                 break
-
+        
         if matched_tld:
             risk_score += 30
             detected_flags.append({
@@ -546,26 +546,26 @@ class SafetyEngineService:
                 "disclaimer": "Unable to screen corrupt or unsupported image."
             }
 
-        # Determine Verdict
+        # Determine Heuristic Screening Tier (without fabricated neural confidence probabilities)
         if is_ai_generated:
             verdict = "AI-generated"
-            confidence_score = 0.94
+            confidence_score = 0.0
             confidence_tier = "HIGH"
         elif is_manipulated:
             verdict = "likely manipulated"
-            confidence_score = 0.82
+            confidence_score = 0.0
             confidence_tier = "MEDIUM"
         elif is_inconclusive:
             verdict = "inconclusive"
-            confidence_score = 0.35
+            confidence_score = 0.0
             confidence_tier = "LOW"
         elif camera_make and len(metadata_tags_found) >= 3 and ela_variance < 30.0:
             verdict = "no indicators detected"
-            confidence_score = 0.88
+            confidence_score = 0.0
             confidence_tier = "MEDIUM"
         else:
             verdict = "no indicators detected" if not anomalies else "inconclusive"
-            confidence_score = 0.65 if verdict == "no indicators detected" else 0.40
+            confidence_score = 0.0
             confidence_tier = "LOW"
 
         if not anomalies:
@@ -731,3 +731,4 @@ class SafetyEngineService:
                 "Professional voice verification requires biometric multi-sample acoustic baseline matching."
             )
         }
+

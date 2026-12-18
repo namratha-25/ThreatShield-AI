@@ -97,7 +97,7 @@ async def list_incidents(
     stmt = select(Incident).order_by(desc(Incident.created_at))
     if severity and severity != "all":
         stmt = stmt.where(Incident.severity == severity)
-
+    
     result = await db.execute(stmt)
     incidents = result.scalars().all()
     return [i.to_dict() for i in incidents]
@@ -184,6 +184,7 @@ async def analyze_security_logs(
         observed_facts=analysis["observed_facts"],
         attack_hypothesis=analysis["attack_hypothesis"],
         recommended_containment=analysis["recommended_containment"],
+        alerts=analysis.get("alerts", []),
         analysis_engine=analysis["analysis_engine"],
         timestamp=analysis["timestamp"]
     )
@@ -271,7 +272,7 @@ async def get_investigation_scenario(
 ):
     if scenario_id == "active":
         return await get_active_investigation(current_user=current_user, db=db)
-
+    
     # Check if scenario_id matches an Incident in the database
     stmt = select(Incident).where((Incident.id == scenario_id) | (Incident.case_id == scenario_id))
     res = await db.execute(stmt)
@@ -1064,3 +1065,4 @@ async def attach_logs_to_incident(
     )
 
     return incident.to_dict()
+

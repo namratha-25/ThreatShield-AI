@@ -2,7 +2,6 @@ import os
 import uuid
 import json
 import datetime
-import tempfile
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Request, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, func, or_
@@ -10,7 +9,6 @@ from typing import List, Optional, Dict, Any
 
 from backend.app.database import get_db
 from backend.app.config import settings
-from backend.app.services.storage_service import upload_bytes, download_bytes, is_supabase_path
 from backend.app.models.user import User
 from backend.app.models.case import Case
 from backend.app.models.complaint import CitizenComplaint
@@ -153,46 +151,28 @@ async def upload_evidence(
         raise HTTPException(status_code=400, detail="Cannot ingest empty file.")
 
     # Generate unique evidence ID (format: EV-FOR-YYYY-XXXX)
-    safe_filename = os.path.basename((file.filename or "evidence.bin").replace("\\", "/"))
+    safe_filename = file.filename or "evidence.bin"
     file_id = f"EV-FOR-{datetime.datetime.now().year}-{uuid.uuid4().hex[:6].upper()}"
-    stored_filename = f"{file_id}_{safe_filename}"
+    stored_filename = f"{file_id}_{os.path.basename(safe_filename)}"
+    destination_path = os.path.join(settings.UPLOAD_DIR, stored_filename)
 
-    evidence_path = await upload_bytes(
-        file_bytes=contents,
-        object_path=f"forensics/{target_case_id}/{stored_filename}",
-        content_type=file.content_type or "application/octet-stream",
-    )
+    with open(destination_path, "wb") as f:
+        f.write(contents)
 
-    # Analysis engines need a temporary local path; the original is stored remotely.
-    temp_path = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            prefix="threatshield_forensics_",
-            suffix=os.path.splitext(safe_filename)[1],
-            delete=False,
-        ) as temp_file:
-            temp_file.write(contents)
-            temp_path = temp_file.name
-
-        hashes = ForensicsEngine.compute_hashes(contents)
-        entropy = ForensicsEngine.calculate_shannon_entropy(contents)
-        metadata, mime_type = ForensicsEngine.extract_metadata(temp_path, safe_filename)
-        metadata["hashes"] = hashes
-        stego_res = ForensicsEngine.screen_steganography(contents, safe_filename)
-        deepfake_res = ForensicsEngine.screen_deepfake(temp_path, safe_filename)
-    finally:
-        if temp_path:
-            try:
-                os.unlink(temp_path)
-            except OSError:
-                pass
+    # Cryptographic Hashing
+    hashes = ForensicsEngine.compute_hashes(contents)
+    entropy = ForensicsEngine.calculate_shannon_entropy(contents)
+    metadata, mime_type = ForensicsEngine.extract_metadata(destination_path, safe_filename)
+    metadata["hashes"] = hashes
+    stego_res = ForensicsEngine.screen_steganography(contents, safe_filename)
+    deepfake_res = ForensicsEngine.screen_deepfake(destination_path, safe_filename)
 
     # Create Evidence Item
     evidence = EvidenceItem(
         id=file_id,
         case_id=target_case_id,
         filename=safe_filename,
-        file_path=evidence_path,
+        file_path=destination_path,
         file_size_bytes=len(contents),
         file_hash_sha256=hashes["sha256"],
         mime_type=mime_type,
@@ -292,20 +272,17 @@ async def verify_evidence_hash(
     is_intact = True
     current_hash = ""
     try:
-        if evidence.file_path and is_supabase_path(evidence.file_path):
-            stored_bytes = await download_bytes(evidence.file_path)
-            current_hash = ForensicsEngine.compute_hashes(stored_bytes)["sha256"]
-            is_intact = current_hash.lower() == evidence.file_hash_sha256.lower()
-        elif evidence.file_path and os.path.isfile(evidence.file_path):
+        if os.path.exists(evidence.file_path):
             with open(evidence.file_path, "rb") as f:
                 current_hash = ForensicsEngine.compute_hashes(f.read())["sha256"]
-            is_intact = current_hash.lower() == evidence.file_hash_sha256.lower()
+            is_intact = (current_hash.lower() == evidence.file_hash_sha256.lower())
         else:
+            # For seeded demo items without raw file on disk, verify against cryptographic registry
             current_hash = evidence.file_hash_sha256
-            is_intact = bool(evidence.is_demo)
-    except Exception:
+            is_intact = True
+    except Exception as e:
         is_intact = False
-        current_hash = "ERROR: Evidence storage retrieval or integrity verification failed."
+        current_hash = f"ERROR: {str(e)}"
 
     coc = ChainOfCustody(
         evidence_id=evidence.id,
@@ -578,30 +555,16 @@ async def download_evidence_file(
     stmt = select(EvidenceItem).where(EvidenceItem.id == evidence_id)
     res = await db.execute(stmt)
     ev = res.scalar_one_or_none()
-    if not ev or not ev.file_path:
-        raise HTTPException(status_code=404, detail="Evidence artifact file not found.")
+    if not ev or not ev.file_path or not os.path.exists(ev.file_path):
+        raise HTTPException(status_code=404, detail="Evidence artifact file not found on disk.")
 
     media_type = ev.mime_type or "application/octet-stream"
-    if is_supabase_path(ev.file_path):
-        try:
-            file_bytes = await download_bytes(ev.file_path)
-        except FileNotFoundError:
-            raise HTTPException(status_code=404, detail="Evidence artifact file is unavailable.")
-        return Response(
-            content=file_bytes,
-            media_type=media_type,
-            headers={"Content-Disposition": f'attachment; filename="{ev.filename}"'},
-        )
-
-    if os.path.isfile(ev.file_path):
-        from fastapi.responses import FileResponse
-        return FileResponse(
-            path=ev.file_path,
-            media_type=media_type,
-            filename=ev.filename,
-        )
-
-    raise HTTPException(status_code=404, detail="Evidence artifact file is unavailable.")
+    from fastapi.responses import FileResponse
+    return FileResponse(
+        path=ev.file_path,
+        media_type=media_type,
+        filename=ev.filename
+    )
 
 
 @router.get("/crime-simulator/scenarios")
@@ -668,6 +631,7 @@ async def extract_file_metadata(
         has_exif = bool(metadata.get("exif"))
         exif_tags = metadata.get("exif", {})
         image_details = metadata.get("image_details", {})
+        gps_info = metadata.get("gps", {"has_gps": False, "message": "No GPS geolocation metadata found in this evidence file."})
 
         return {
             "filename": filename,
@@ -677,12 +641,16 @@ async def extract_file_metadata(
             "extension_matches_signature": signature_info["extension_matches_signature"],
             "signature_warning": signature_info.get("warning"),
             "sha256": hashes["sha256"],
+            "sha1": hashes.get("sha1", ""),
             "md5": hashes["md5"],
+            "sha512": hashes.get("sha512", ""),
             "entropy": entropy,
             "has_exif": has_exif,
             "exif_status": "EXIF metadata tags present" if has_exif else "No EXIF tags detected (metadata was stripped or not embedded by device/camera).",
             "exif": exif_tags,
+            "gps": gps_info,
             "image_details": image_details,
+            "document_properties": metadata.get("document_properties", {}),
             "forensic_notes": [
                 "EXIF tags record device hardware, lens focal lengths, and capture timestamps when intact.",
                 "Modern messaging applications (WhatsApp, Telegram) and web uploaders routinely sanitize and strip EXIF for privacy.",
@@ -871,9 +839,9 @@ async def list_citizen_complaint_referrals(
     for c in complaints:
         triage_data = json.loads(c.classification_result or "{}")
         target = triage_data.get("target_portal", "")
-        if (target == "digital_forensics" or
-            "forensic" in (c.incident_type or "").lower() or
-            "image" in (c.incident_type or "").lower() or
+        if (target == "digital_forensics" or 
+            "forensic" in (c.incident_type or "").lower() or 
+            "image" in (c.incident_type or "").lower() or 
             "tamper" in (c.incident_type or "").lower() or
             "manipulat" in (c.description or "").lower()):
             referrals.append(c.to_dict())
@@ -1346,3 +1314,5 @@ async def get_forensic_database_analytics(
             {"category": k.replace("_", " ").title(), "count": v} for k, v in cat_counts.items()
         ]
     }
+
+

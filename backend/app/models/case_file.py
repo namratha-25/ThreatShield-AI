@@ -1,7 +1,6 @@
-from backend.app.database_types import UTCDateTime
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Integer, Text, Boolean, ForeignKey
+from sqlalchemy import Column, String, Integer, DateTime, Text, Boolean, ForeignKey
 from backend.app.database import Base
 
 
@@ -29,7 +28,7 @@ class CaseFile(Base):
     volume_label = Column(String, nullable=True)
     read_only_verified = Column(Boolean, default=True)
     extracted_indicators = Column(Text, default="[]")  # JSON list
-    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         import json

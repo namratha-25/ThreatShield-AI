@@ -1,8 +1,7 @@
-from backend.app.database_types import UTCDateTime
 import uuid
 import json
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Text, Boolean, ForeignKey
+from sqlalchemy import Column, String, DateTime, Text, Boolean, ForeignKey
 from backend.app.database import Base
 
 
@@ -18,8 +17,8 @@ class Notification(Base):
     notification_type = Column(String, default="case_assignment")  # case_assignment, message, file_upload, supervisor_instruction, status_update, deadline_approaching, follow_up_request
     priority = Column(String, default="medium")  # low, medium, high, critical
     is_read = Column(Boolean, default=False, nullable=False)
-    read_at = Column(UTCDateTime, nullable=True)
-    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
+    read_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     metadata_json = Column(Text, default="{}")
 
     def to_dict(self):

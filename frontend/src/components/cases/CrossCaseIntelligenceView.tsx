@@ -71,7 +71,7 @@ export const CrossCaseIntelligenceView: React.FC<{ activeCaseId?: string }> = ({
 
   return (
     <div className="space-y-6">
-
+      
       {/* Top Banner */}
       <div className="p-5 rounded-xl bg-gradient-to-r from-secondaryBg/80 to-cardBg border border-shieldBorder shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">

@@ -170,3 +170,4 @@ class HashVerifyRequest(BaseModel):
     calculated_hash: str
     expected_hash: str
     algorithm: Optional[str] = "sha256"
+

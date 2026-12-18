@@ -1,21 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Shield,
-  Search,
-  Plus,
-  AlertTriangle,
-  CheckCircle2,
-  FileText,
-  MessageSquare,
-  Sparkles,
-  Activity,
-  CheckSquare,
-  ShieldAlert,
+import { 
+  Shield, 
+  Search, 
+  Plus, 
+  AlertTriangle, 
+  CheckCircle2, 
+  FileText, 
+  MessageSquare, 
+  Sparkles, 
+  Activity, 
+  CheckSquare, 
+  ShieldAlert, 
   ShieldCheck,
-  ArrowLeft,
-  User,
-  Calendar,
-  RefreshCw,
+  ArrowLeft, 
+  User, 
+  Calendar, 
+  RefreshCw, 
   AlertCircle,
   ChevronRight,
   Briefcase,
@@ -225,7 +225,7 @@ export const DefensePortal: React.FC = () => {
 
   // Filter cases based on search and status
   const filteredCases = cases.filter(c => {
-    const matchesSearch =
+    const matchesSearch = 
       c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.case_number.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (c.primary_suspect && c.primary_suspect.toLowerCase().includes(searchQuery.toLowerCase())) ||
@@ -245,7 +245,7 @@ export const DefensePortal: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto px-4 sm:px-6">
-
+      
       {/* Top Header & Role Identity Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-2xl bg-cardBg border border-shieldBorder shadow-card">
         <div className="flex items-center gap-3">
@@ -306,72 +306,78 @@ export const DefensePortal: React.FC = () => {
 
       {/* Authenticated Officer Credentials & Warrant Profile */}
       {user && (
-        <PersonnelProfileCard
-          user={user}
-          onSelectCase={(id) => handleSelectCaseById(id)}
+        <PersonnelProfileCard 
+          user={user} 
+          onSelectCase={(id) => handleSelectCaseById(id)} 
         />
       )}
 
-      {/* Workspace Sub-View Tabs (when not viewing single case details) */}
+      {/* Workspace Sub-View Tabs (Role-Gated, when not viewing single case details) */}
       {!selectedCase && (
         <div className="flex flex-wrap items-center gap-2 border-b border-shieldBorder pb-3">
-          <button
-            type="button"
-            onClick={() => setSubView('cases')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
-              subView === 'cases'
-                ? 'bg-[#3D5A45] text-white shadow-sm'
-                : 'bg-cardBg border border-shieldBorder text-secondaryText hover:text-primaryText'
-            }`}
-          >
-            <Briefcase className="w-4 h-4" />
-            Active Investigation Dockets ({cases.length})
-          </button>
+          {(user?.role === 'cyber_defense' || user?.role === 'supervisor' || user?.role === 'admin') && (
+            <button
+              type="button"
+              onClick={() => setSubView('cases')}
+              className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
+                subView === 'cases'
+                  ? 'bg-[#3D5A45] text-white shadow-sm'
+                  : 'bg-cardBg border border-shieldBorder text-secondaryText hover:text-primaryText'
+              }`}
+            >
+              <Briefcase className="w-4 h-4 shrink-0" />
+              <span>Active Investigation Dockets ({cases.length})</span>
+            </button>
+          )}
+          
+          {(user?.role === 'soc_analyst' || user?.role === 'supervisor' || user?.role === 'admin') && (
+            <button
+              type="button"
+              onClick={() => setSubView('soc')}
+              className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
+                subView === 'soc'
+                  ? 'bg-[#3D5A45] text-white shadow-sm'
+                  : 'bg-cardBg border border-shieldBorder text-secondaryText hover:text-primaryText'
+              }`}
+            >
+              <Activity className="w-4 h-4 shrink-0" />
+              <span>SOC Security Monitoring & Ingress</span>
+            </button>
+          )}
 
-          <button
-            type="button"
-            onClick={() => setSubView('soc')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
-              subView === 'soc'
-                ? 'bg-[#3D5A45] text-white shadow-sm'
-                : 'bg-cardBg border border-shieldBorder text-secondaryText hover:text-primaryText'
-            }`}
-          >
-            <Activity className="w-4 h-4" />
-            SOC Security Monitoring & Ingress
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSubView('supervisor')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
-              subView === 'supervisor'
-                ? 'bg-[#3D5A45] text-white shadow-sm'
-                : 'bg-cardBg border border-shieldBorder text-secondaryText hover:text-primaryText'
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4" />
-            Supervisory Command Desk
-          </button>
+          {(user?.role === 'supervisor' || user?.role === 'admin') && (
+            <button
+              type="button"
+              onClick={() => setSubView('supervisor')}
+              className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
+                subView === 'supervisor'
+                  ? 'bg-[#3D5A45] text-white shadow-sm'
+                  : 'bg-cardBg border border-shieldBorder text-secondaryText hover:text-primaryText'
+              }`}
+            >
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <span>Supervisory Command Desk</span>
+            </button>
+          )}
 
           <button
             type="button"
             onClick={() => setSubView('internal_messages')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ml-auto ${
+            className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 sm:ml-auto ${
               subView === 'internal_messages'
                 ? 'bg-[#3D5A45] text-white shadow-sm'
                 : 'bg-cardBg border border-shieldBorder text-secondaryText hover:text-primaryText'
             }`}
           >
-            <MessageSquare className="w-4 h-4" />
-            Internal Staff Channel
+            <MessageSquare className="w-4 h-4 shrink-0" />
+            <span>Internal Staff Channel</span>
           </button>
         </div>
       )}
 
-      {/* Render Selected Sub-View */}
-      {!selectedCase && subView === 'soc' && <SOCAnalystWorkspace />}
-      {!selectedCase && subView === 'supervisor' && (
+      {/* Render Selected Sub-View with RBAC enforcement */}
+      {!selectedCase && subView === 'soc' && (user?.role === 'soc_analyst' || user?.role === 'supervisor' || user?.role === 'admin') && <SOCAnalystWorkspace />}
+      {!selectedCase && subView === 'supervisor' && (user?.role === 'supervisor' || user?.role === 'admin') && (
         <SupervisorWorkspace onSelectCase={setSelectedCase} onRefreshCases={fetchCases} />
       )}
       {!selectedCase && subView === 'internal_messages' && <InternalStaffMessenger />}
@@ -383,7 +389,7 @@ export const DefensePortal: React.FC = () => {
         <div className="space-y-6">
           {/* Controls Bar: Search, Filters, and New Case button */}
           <div className="p-4 rounded-2xl bg-cardBg border border-shieldBorder shadow-card flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-
+            
             {/* Search Input */}
             <div className="relative flex-1 max-w-md">
               <Search className="w-4 h-4 text-secondaryText absolute left-3 top-1/2 -translate-y-1/2" />
@@ -560,7 +566,7 @@ export const DefensePortal: React.FC = () => {
       {/* ========================================================================= */}
       {selectedCase && (
         <div className="space-y-6 animate-in fade-in duration-150">
-
+          
           {/* Workspace Header & Quick Actions */}
           <div className="p-5 rounded-2xl bg-cardBg border border-shieldBorder shadow-card space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

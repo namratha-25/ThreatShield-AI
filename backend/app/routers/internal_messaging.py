@@ -74,7 +74,7 @@ async def create_internal_conversation(
     """
     # Build participant list (creator + recipients)
     p_ids = list(set([current_user.id] + payload.recipient_user_ids))
-
+    
     # Resolve names
     stmt = select(User).where(User.id.in_(p_ids))
     res = await db.execute(stmt)

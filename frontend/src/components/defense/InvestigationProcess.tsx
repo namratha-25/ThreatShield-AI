@@ -1,20 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import {
-  CheckCircle2,
-  Circle,
-  Clock,
-  AlertTriangle,
-  Shield,
-  Search,
-  Cpu,
-  Activity,
-  Share2,
-  ListOrdered,
-  FileCheck,
-  Lock,
-  CheckSquare,
-  ChevronRight,
-  Play,
+import { 
+  CheckCircle2, 
+  Circle, 
+  Clock, 
+  AlertTriangle, 
+  Shield, 
+  Search, 
+  Cpu, 
+  Activity, 
+  Share2, 
+  ListOrdered, 
+  FileCheck, 
+  Lock, 
+  CheckSquare, 
+  ChevronRight, 
+  Play, 
   Server
 } from 'lucide-react';
 import { Case } from '../../types';
@@ -214,7 +214,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
             </span>
           </div>
           <div className="w-24 h-2 rounded-full bg-secondaryBg overflow-hidden border border-shieldBorder">
-            <div
+            <div 
               className="h-full bg-[#344C38] dark:bg-[#789A80] transition-all duration-300"
               style={{
                 width: `${(STAGES.filter(s => getStageStatus(s.id) === 'completed').length / 12) * 100}%`
@@ -236,7 +236,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
 
       {/* Main Grid: Left Stage Navigator (1-12) & Right Stage Console */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
+        
         {/* Left Column: 12-Stage Step Navigator */}
         <div className="lg:col-span-4 p-4 rounded-2xl bg-cardBg border border-shieldBorder shadow-card space-y-2">
           <div className="pb-2 border-b border-shieldBorder text-xs font-bold text-secondaryText uppercase tracking-wider">
@@ -294,7 +294,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
 
         {/* Right Column: Stage Details & Interactive Tools */}
         <div className="lg:col-span-8 p-6 rounded-2xl bg-cardBg border border-shieldBorder shadow-card space-y-6">
-
+          
           {/* Stage Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-shieldBorder">
             <div className="flex items-center gap-3">
@@ -346,7 +346,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
               <p className="text-secondaryText leading-relaxed">
                 Verify jurisdiction, formal intake classification, affected technical perimeter, and establish initial evidentiary scope.
               </p>
-
+              
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-2">
                   <span className="font-bold text-primaryText block uppercase text-[11px]">Primary Victim Entity</span>

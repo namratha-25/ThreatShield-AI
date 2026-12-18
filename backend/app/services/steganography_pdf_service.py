@@ -110,7 +110,7 @@ class SteganographyReportPDFGenerator:
         add_line("---------------------------------------------------------------------------------")
         add_line("  * TSG1 Multi-Strategy Bitstream LSB Extractor v2.4 (Row-Major MSB-First)")
         add_line("  * Westfeld-Pfitzmann Chi-Square Pairs of Values (PoV) Statistical Analyzer")
-        add_line("  * TSAI-StegoNet-v2.4 Spatial Rich Model (SRM) Residual Neural Classifier")
+        add_line("  * Heuristic Spatial Feature Scorer (Handcrafted Statistical Weights — Non-Neural)")
         add_line("  * 8-Bit Plane Channel Slicer (Red, Green, Blue, Grayscale bitplanes 0-7)")
         add_line("  * Structural EOF File Boundary Marker Parser (JPEG 0xFFD9, PNG IEND)")
         add_line("")
@@ -126,10 +126,10 @@ class SteganographyReportPDFGenerator:
             add_line(f"  * Estimated Embed Rate : {lsb.get('estimated_embedding_rate_percent', 0.0)}%")
             add_line(f"  * Detected Anomalies   : {'ELEVATED NOISE VARIANCE DETECTED' if lsb.get('is_suspicious') else 'NATURAL COLOR GRADIENT'}")
         if ml:
-            add_line(f"  * ML StegoNet Model    : {ml.get('model_name', 'TSAI-StegoNet-v2.4')}")
-            add_line(f"  * Stego Probability    : {ml.get('detection_score_percent', 0.0)}%")
-            add_line(f"  * Model Classification : {ml.get('classification_verdict', 'Likely Clean')}")
-            add_line(f"  * Confidence Rating    : {ml.get('confidence_level', 'LOW')}")
+            add_line(f"  * Scoring Model        : {ml.get('model_name', 'Heuristic Spatial Feature Scorer')}")
+            add_line(f"  * Anomaly Score        : {ml.get('detection_score_percent', 0.0)}%")
+            add_line(f"  * Heuristic Verdict    : {ml.get('classification_verdict', 'Likely Clean')}")
+            add_line(f"  * Calibration Notice   : Rule-calibrated pixel statistics; JPEG DCT domain is not analyzed.")
         add_line("")
 
         # Section 4: Extraction Results & Payload Verification

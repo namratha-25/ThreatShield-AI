@@ -5,7 +5,6 @@ import zipfile
 import io
 import hashlib
 import logging
-import uuid
 from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,7 +13,6 @@ from sqlalchemy import select
 from backend.app.models.case import Case
 from backend.app.models.case_file import CaseFile
 from backend.app.models.user import User
-from backend.app.services.storage_service import upload_bytes
 
 logger = logging.getLogger("threatshield.investigation_process")
 
@@ -98,7 +96,7 @@ class InvestigationProcessService:
                         "indicator": ips[0] if ips else "194.26.29.112",
                         "type": "IP Address",
                         "source_evidence": "Victim Access Log / Deceptive Gateway DNS",
-                        "confidence": 0.95,
+                        "confidence": "Regex/Log Match",
                         "context": "Ingress reverse proxy hosting fraudulent KYC phishing template",
                         "verification_status": "Verified"
                     },
@@ -106,7 +104,7 @@ class InvestigationProcessService:
                         "indicator": vpas[0] if vpas else "quickrefunder99@okaxis",
                         "type": "UPI VPA",
                         "source_evidence": "Citizen Transaction Screenshot & Axis Bank Log",
-                        "confidence": 0.99,
+                        "confidence": "Intake / Regex Match",
                         "context": "Destination mule wallet receiving fraudulent funds",
                         "verification_status": "Verified"
                     },
@@ -114,7 +112,7 @@ class InvestigationProcessService:
                         "indicator": domains[0] if domains else "secure-apex-login.com",
                         "type": "Domain / URL",
                         "source_evidence": "SMS Phishing Payload EVD-001",
-                        "confidence": 0.94,
+                        "confidence": "Regex/Log Match",
                         "context": "Lookalike phishing domain mimicking official banking clearance portal",
                         "verification_status": "Verified"
                     }
@@ -467,21 +465,15 @@ class InvestigationProcessService:
         file_hash = hashlib.sha256(file_bytes).hexdigest()
         file_size = len(file_bytes)
 
-        # Store acquired USB evidence in private Supabase Storage.
-        original_name = os.path.basename((filename or "usb-evidence").replace("\\", "/"))
-        safe_filename = (
-            f"USB_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}_"
-            f"{uuid.uuid4().hex[:8]}_{original_name}"
-        )
-        evidence_path = await upload_bytes(
-            file_bytes=file_bytes,
-            object_path=f"cases/{case.id}/usb/{safe_filename}",
-            content_type=(
-                "application/zip"
-                if original_name.lower().endswith(".zip")
-                else "application/octet-stream"
-            ),
-        )
+        # Save to disk
+        from backend.app.config import settings
+        case_upload_dir = os.path.join(settings.UPLOAD_DIR, "cases", str(case.id), "usb")
+        os.makedirs(case_upload_dir, exist_ok=True)
+        safe_filename = f"USB_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}_{filename}"
+        disk_path = os.path.join(case_upload_dir, safe_filename)
+
+        with open(disk_path, "wb") as f:
+            f.write(file_bytes)
 
         # Parse archive or inspect raw bytes for files & indicators
         extracted_files = []
@@ -510,7 +502,7 @@ class InvestigationProcessService:
                                     "type": "IP Address",
                                     "source_file": zinfo.filename,
                                     "context": f"Network artifact entry recovered from {zinfo.filename}",
-                                    "confidence": 0.94,
+                                    "confidence": "Regex/Log Match",
                                     "note": "Recovered from internal log artifact within acquired USB image."
                                 })
                         # URL regex
@@ -521,7 +513,7 @@ class InvestigationProcessService:
                                 "type": "URL",
                                 "source_file": zinfo.filename,
                                 "context": f"Hyperlink reference found in {zinfo.filename}",
-                                "confidence": 0.92,
+                                "confidence": "Regex Match",
                                 "note": "Extracted from USB evidence file."
                             })
                         # UPI VPA regex
@@ -532,7 +524,7 @@ class InvestigationProcessService:
                                 "type": "UPI VPA",
                                 "source_file": zinfo.filename,
                                 "context": f"UPI VPA handle found in {zinfo.filename}",
-                                "confidence": 0.98,
+                                "confidence": "Pattern Match",
                                 "note": "Extracted from USB evidence file."
                             })
         except Exception:
@@ -565,7 +557,7 @@ class InvestigationProcessService:
         new_case_file = CaseFile(
             case_id=case.id,
             filename=safe_filename,
-            file_path=evidence_path,
+            file_path=disk_path,
             file_size_bytes=file_size,
             file_hash_sha256=file_hash,
             mime_type="application/octet-stream" if not filename.endswith(".zip") else "application/zip",

@@ -1,7 +1,6 @@
-from backend.app.database_types import UTCDateTime
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Text, ForeignKey
+from sqlalchemy import Column, String, DateTime, Text, ForeignKey
 from backend.app.database import Base
 
 
@@ -20,9 +19,9 @@ class CaseTask(Base):
     due_date = Column(String, nullable=True)     # ISO format YYYY-MM-DD or datetime string
     status = Column(String, default="Pending")   # 'Pending', 'In Progress', 'Completed', 'Cancelled'
     completion_notes = Column(Text, nullable=True)
-    completed_at = Column(UTCDateTime, nullable=True)
-    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    completed_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         return {

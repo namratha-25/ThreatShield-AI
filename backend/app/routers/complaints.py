@@ -1,7 +1,5 @@
 import json
 import random
-import os
-import uuid
 from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
@@ -16,7 +14,6 @@ from backend.app.models.conversation import CaseMessage
 from backend.app.models.user import User
 from backend.app.core.dependencies import get_current_user_optional, require_role
 from backend.app.services.case_service import CaseService
-from backend.app.services.storage_service import upload_bytes
 
 
 router = APIRouter(prefix="/complaints", tags=["Citizen Complaints & Safety"])
@@ -108,7 +105,7 @@ async def submit_citizen_complaint(
             matched_user = user_res.scalar_one_or_none()
             if matched_user:
                 citizen_user_id = matched_user.id
-
+    
     # 1. Run AI Triage Evaluation
     triage_eval = TriageService.evaluate_triage(
         incident_type=payload.incident_type,
@@ -481,12 +478,14 @@ async def upload_citizen_complaint_evidence(
     """
     Allows citizens to upload additional transaction screenshots, bank statements, or EML files
     to their existing complaint reference. Files are sealed with SHA-256 and added to the case vault.
-
+    
     PRIVACY & ACCESS CONTROL:
     - If user is authenticated as citizen, they MUST be the owner of this complaint.
     - An unauthorized citizen (e.g. Rahul Sharma) cannot upload to Aarav Mehta's complaint.
     """
     import hashlib
+    import os
+    from backend.app.config import settings
     from backend.app.models.case_file import CaseFile
 
     stmt = select(CitizenComplaint).where(
@@ -512,13 +511,12 @@ async def upload_citizen_complaint_evidence(
     file_hash = hashlib.sha256(contents).hexdigest()
     file_size = len(contents)
 
-    original_name = os.path.basename((file.filename or "evidence").replace("\\", "/"))
-    safe_name = f"CITIZEN_{uuid.uuid4().hex[:8]}_{original_name}"
-    evidence_path = await upload_bytes(
-        file_bytes=contents,
-        object_path=f"complaints/{complaint.reference_id}/{safe_name}",
-        content_type=file.content_type or "application/octet-stream",
-    )
+    save_dir = os.path.join(settings.UPLOAD_DIR, "complaints", str(complaint.reference_id))
+    os.makedirs(save_dir, exist_ok=True)
+    safe_name = f"CITIZEN_{file.filename}"
+    disk_path = os.path.join(save_dir, safe_name)
+    with open(disk_path, "wb") as f:
+        f.write(contents)
 
     # Update complaint metadata
     ev_meta = {}
@@ -542,7 +540,7 @@ async def upload_citizen_complaint_evidence(
         case_file = CaseFile(
             case_id=complaint.assigned_case_id,
             filename=safe_name,
-            file_path=evidence_path,
+            file_path=disk_path,
             file_size_bytes=file_size,
             file_hash_sha256=file_hash,
             mime_type=file.content_type or "application/octet-stream",
@@ -573,7 +571,7 @@ async def get_complaint_messages(
 ):
     """
     Retrieves the conversation thread for a complaint.
-
+    
     CRITICAL PRIVACY & RBAC ENFORCEMENT:
     - Complainants (citizens) can ONLY access messages for complaints THEY OWN.
     - An unauthorized citizen (e.g. Rahul Sharma) querying another citizen's complaint (e.g. Aarav Mehta) receives 403 Forbidden.
@@ -643,7 +641,7 @@ async def post_complaint_message(
 ):
     """
     Adds a message or internal note to the complaint/case thread.
-
+    
     STRICT PRIVACY ENFORCEMENT:
     - Complainants can only message their assigned investigator in their own complaint.
     - Other citizens get 403 Forbidden.

@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  Eye,
-  UploadCloud,
-  Layers,
-  FileDown,
-  Cpu,
-  FileSearch,
-  Bot,
-  FolderGit2,
-  FileText,
-  Key,
+import { 
+  Eye, 
+  UploadCloud, 
+  Layers, 
+  FileDown, 
+  Cpu, 
+  FileSearch, 
+  Bot, 
+  FolderGit2, 
+  FileText, 
+  Key, 
   LayoutDashboard,
   ShieldCheck,
   AlertTriangle,
@@ -386,7 +386,7 @@ export const SteganographyStudioPage: React.FC = () => {
       `Primary Examiner: ${activeInvestigation.investigator_name} (${activeInvestigation.investigator_badge})`,
       `========================================================================`,
       `TRANSFER & CUSTODY LOG:`,
-      ...(activeInvestigation.chain_of_custody || []).map((c, i) =>
+      ...(activeInvestigation.chain_of_custody || []).map((c, i) => 
         `[${i + 1}] ${c.timestamp} | ${c.officer} | Action: ${c.action} | Integrity: ${c.integrity} | Hash: ${c.hash_recorded}`
       ),
       `========================================================================`,
@@ -423,11 +423,11 @@ export const SteganographyStudioPage: React.FC = () => {
 
   return (
     <div className="py-6 max-w-7xl mx-auto px-4 space-y-6">
-
+      
       {/* 1. Verified Personnel Profile Banner */}
       {user && (
-        <PersonnelProfileCard
-          user={user}
+        <PersonnelProfileCard 
+          user={user} 
           variant="embedded"
         />
       )}
@@ -464,10 +464,10 @@ export const SteganographyStudioPage: React.FC = () => {
                 <span className="font-mono font-bold text-forestGreen">{activeInvestigation.investigation_id}</span>
               </div>
               <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                activeInvestigation.verdict === 'CONFIRMED_STEGANOGRAPHY'
-                  ? 'bg-statusRedBg text-statusRedText border border-statusRedBorder'
-                  : (activeInvestigation.verdict === 'SUSPICIOUS'
-                      ? 'bg-statusYellowBg text-statusYellowText border border-statusYellowBorder'
+                activeInvestigation.verdict === 'CONFIRMED_STEGANOGRAPHY' 
+                  ? 'bg-statusRedBg text-statusRedText border border-statusRedBorder' 
+                  : (activeInvestigation.verdict === 'SUSPICIOUS' 
+                      ? 'bg-statusYellowBg text-statusYellowText border border-statusYellowBorder' 
                       : 'bg-statusGreenBg text-statusGreenText border border-statusGreenBorder')
               }`}>
                 {activeInvestigation.verdict}
@@ -495,7 +495,7 @@ export const SteganographyStudioPage: React.FC = () => {
             <CheckCircle2 className="w-4 h-4 text-[#0F766E]" />
             {statusMessage}
           </span>
-          <button
+          <button 
             onClick={() => setStatusMessage(null)}
             className="text-xs font-bold text-secondaryText hover:text-primaryText"
           >
@@ -673,7 +673,7 @@ export const SteganographyStudioPage: React.FC = () => {
             </div>
 
             {/* Drag & Drop Zone */}
-            <div
+            <div 
               onClick={() => fileInputRef.current?.click()}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
@@ -684,16 +684,16 @@ export const SteganographyStudioPage: React.FC = () => {
               }}
               className="p-10 rounded-2xl border-2 border-dashed border-[#CFD8CC] dark:border-[#2E3E30] hover:border-[#0F766E] dark:hover:border-[#2DD4BF] bg-secondaryBg/40 hover:bg-secondaryBg transition cursor-pointer text-center space-y-3"
             >
-              <input
-                type="file"
-                ref={fileInputRef}
+              <input 
+                type="file" 
+                ref={fileInputRef} 
                 onChange={(e) => {
                   if (e.target.files && e.target.files[0]) {
                     handleFileUpload(e.target.files[0]);
                   }
                 }}
-                accept=".png,.jpg,.jpeg,.bmp,.tiff,.tif"
-                className="hidden"
+                accept=".png,.jpg,.jpeg,.bmp,.tiff,.tif" 
+                className="hidden" 
               />
               <div className="w-12 h-12 rounded-full bg-cardBg flex items-center justify-center text-[#0F766E] mx-auto border border-shieldBorder shadow-xs">
                 <Microscope className="w-6 h-6" />
@@ -792,7 +792,7 @@ export const SteganographyStudioPage: React.FC = () => {
 
           {/* Detailed Detection Findings Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-
+            
             {/* 1. Chi-Square Attack on Pairs of Values (PoVs) */}
             <Card className="p-5 bg-cardBg border-shieldBorder shadow-card space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-shieldBorder">
@@ -933,9 +933,9 @@ export const SteganographyStudioPage: React.FC = () => {
                     Plane {plane.plane} {plane.plane === 0 ? '(LSB)' : (plane.plane === 7 ? '(MSB)' : '')}
                   </span>
                   {plane.preview_b64 ? (
-                    <img
-                      src={plane.preview_b64}
-                      alt={`Plane ${plane.plane}`}
+                    <img 
+                      src={plane.preview_b64} 
+                      alt={`Plane ${plane.plane}`} 
                       className="w-14 h-14 object-cover rounded border border-shieldBorder"
                     />
                   ) : (
@@ -957,10 +957,10 @@ export const SteganographyStudioPage: React.FC = () => {
                   <span className="text-xs font-bold text-primaryText mb-2">
                     {currentPlane.label} ({selectedChannel.toUpperCase()} Channel)
                   </span>
-                  <img
-                    src={currentPlane.preview_b64}
+                  <img 
+                    src={currentPlane.preview_b64} 
                     alt={currentPlane.label}
-                    className="max-w-xs w-full h-auto rounded-lg border border-shieldBorder shadow-sm"
+                    className="max-w-xs w-full h-auto rounded-lg border border-shieldBorder shadow-sm" 
                   />
                   <span className="text-[11px] text-secondaryText mt-2 font-mono">
                     Binary Plane • Ones Density: {currentPlane.ones_percentage}%
@@ -1062,15 +1062,26 @@ export const SteganographyStudioPage: React.FC = () => {
                   <div className="p-3.5 rounded-xl bg-statusRedBg/60 border border-statusRedBorder flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2 text-statusRedText font-bold">
                       <AlertTriangle className="w-4 h-4 text-statusRedText shrink-0" />
-                      <span>CHECKSUM MISMATCH (POTENTIALLY CORRUPTED OR TAMPERED)</span>
+                      <span>RECOGNIZED CONTAINER — CHECKSUM MISMATCH</span>
                     </div>
                     <div className="font-mono text-[11px] text-statusRedText">
                       Found: {activeInvestigation.payload_extraction.checksum_hex} | Expected: {activeInvestigation.payload_extraction.expected_checksum_hex}
                     </div>
                   </div>
+                ) : activeInvestigation.payload_extraction.extraction_status === 'POSSIBLE_HIDDEN_CONTENT' ||
+                    activeInvestigation.payload_extraction.classification_status === 'POSSIBLE_HIDDEN_CONTENT' ? (
+                  <div className="p-3.5 rounded-xl bg-statusYellowBg/60 border border-statusYellowBorder flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2 text-statusYellowText font-bold">
+                      <AlertTriangle className="w-4 h-4 text-statusYellowText shrink-0" />
+                      <span>POSSIBLE HIDDEN CONTENT (UNVERIFIED RAW LSB STREAM — NO CHECKSUM)</span>
+                    </div>
+                    <span className="font-mono text-[11px] text-statusYellowText">
+                      SHA-256: {activeInvestigation.payload_extraction.payload_sha256?.slice(0, 16) || 'N/A'}...
+                    </span>
+                  </div>
                 ) : (
                   <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder flex items-center justify-between text-xs text-secondaryText font-mono">
-                    <span>Integrity Status: {activeInvestigation.payload_extraction.integrity_status || 'STRUCTURAL_EXTRACTION_SUCCESS'}</span>
+                    <span>Classification: RECOGNIZED PAYLOAD ({activeInvestigation.payload_extraction.integrity_status || 'STRUCTURAL_EXTRACTION_SUCCESS'})</span>
                   </div>
                 )}
 
@@ -1192,24 +1203,24 @@ export const SteganographyStudioPage: React.FC = () => {
       )}
 
       {/* =====================================================================
-          TAB 6: MACHINE LEARNING SPATIAL RESIDUAL CLASSIFIER
+          TAB 6: HEURISTIC SPATIAL FEATURE SCORER (NON-NEURAL)
          ===================================================================== */}
       {activeTab === 'ml_classifier' && activeInvestigation && (
         <div className="space-y-6">
           <Card className="p-5 bg-cardBg border-shieldBorder shadow-card space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-shieldBorder">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-shieldBorder">
               <div>
-                <h3 className="text-sm font-bold text-primaryText">TSAI-StegoNet-v2.4 Spatial Residual Classifier</h3>
+                <h3 className="text-sm font-bold text-primaryText">Heuristic Spatial Feature Scorer</h3>
                 <p className="text-xs text-secondaryText">
-                  Machine learning detection model based on Spatial Rich Model (SRM) residuals and higher-order statistics.
+                  Rule-weighted statistical scorer over spatial pixel residuals, LSB bit-plane entropy, and PoV chi-square outputs (not a trained neural network).
                 </p>
               </div>
-              <Badge variant="cyan">{activeInvestigation.ml_detection?.model_version || 'v2.4.1'}</Badge>
+              <Badge variant="cyan">{activeInvestigation.ml_detection?.model_version || '1.0-heuristic'}</Badge>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
               <div className="md:col-span-5 p-6 rounded-2xl bg-secondaryBg border border-shieldBorder text-center space-y-2">
-                <span className="text-xs uppercase font-bold text-secondaryText block">Model Stego Probability</span>
+                <span className="text-xs uppercase font-bold text-secondaryText block">Heuristic Anomaly Score</span>
                 <div className="text-4xl font-extrabold font-mono text-forestGreen">
                   {activeInvestigation.ml_detection?.detection_score_percent ?? 0}%
                 </div>
@@ -1225,23 +1236,23 @@ export const SteganographyStudioPage: React.FC = () => {
               </div>
 
               <div className="md:col-span-7 space-y-3">
-                <h4 className="text-xs font-bold text-forestGreen uppercase tracking-wider">Benchmark Evaluation Metrics</h4>
-                <div className="grid grid-cols-2 gap-3 text-xs">
+                <h4 className="text-xs font-bold text-forestGreen uppercase tracking-wider">Calibration & Scope Disclosures</h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                    <span className="text-[10px] text-secondaryText uppercase font-bold block">ROC-AUC Score</span>
-                    <span className="text-base font-extrabold font-mono text-primaryText">0.962</span>
+                    <span className="text-[10px] text-secondaryText uppercase font-bold block">Model Architecture</span>
+                    <span className="font-semibold text-primaryText">Handcrafted Linear Heuristic (No CNN)</span>
                   </div>
                   <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                    <span className="text-[10px] text-secondaryText uppercase font-bold block">Validation Accuracy</span>
-                    <span className="text-base font-extrabold font-mono text-primaryText">94.6%</span>
+                    <span className="text-[10px] text-secondaryText uppercase font-bold block">External Benchmarks</span>
+                    <span className="font-semibold text-primaryText">Not benchmarked on external corpora</span>
                   </div>
                   <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                    <span className="text-[10px] text-secondaryText uppercase font-bold block">Precision Rating</span>
-                    <span className="text-base font-extrabold font-mono text-primaryText">93.1%</span>
+                    <span className="text-[10px] text-secondaryText uppercase font-bold block">Supported Carriers</span>
+                    <span className="font-semibold text-primaryText">Lossless RGB LSB + EOF Trailers</span>
                   </div>
                   <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                    <span className="text-[10px] text-secondaryText uppercase font-bold block">Recall (Sensitivity)</span>
-                    <span className="text-base font-extrabold font-mono text-primaryText">96.0%</span>
+                    <span className="text-[10px] text-secondaryText uppercase font-bold block">Scanner Limitations</span>
+                    <span className="font-semibold text-primaryText">JPEG DCT domain NOT analyzed</span>
                   </div>
                 </div>
               </div>
@@ -1461,7 +1472,7 @@ export const SteganographyStudioPage: React.FC = () => {
       {activeTab === 'reports' && activeInvestigation && (
         <div className="space-y-6 max-w-5xl mx-auto">
           <Card className="p-6 bg-cardBg border-shieldBorder shadow-card space-y-6">
-
+            
             {/* Report Header Bar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-shieldBorder gap-3">
               <div>
@@ -1476,18 +1487,18 @@ export const SteganographyStudioPage: React.FC = () => {
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => window.print()}
+                <Button 
+                  size="sm" 
+                  variant="secondary" 
+                  onClick={() => window.print()} 
                   className="text-xs"
                 >
                   Print Summary
                 </Button>
-                <Button
-                  size="sm"
-                  variant="primary"
-                  onClick={handleDownloadPdf}
+                <Button 
+                  size="sm" 
+                  variant="primary" 
+                  onClick={handleDownloadPdf} 
                   isLoading={isDownloadingPdf}
                   className="text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white"
                 >
@@ -1579,7 +1590,7 @@ export const SteganographyStudioPage: React.FC = () => {
                 Evidence Status & Examination Phase Distinctions
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5 text-xs">
-
+                
                 {/* 1. Suspected Steganography */}
                 <div className={`p-3 rounded-xl border ${
                   activeInvestigation.verdict !== 'CLEAN'
@@ -1679,7 +1690,7 @@ export const SteganographyStudioPage: React.FC = () => {
               <ul className="list-disc list-inside space-y-1 text-secondaryText leading-relaxed">
                 <li><strong className="text-primaryText">Bit-Plane Spectral Slicing:</strong> 8-bit decomposition across grayscale, red, green, and blue raster channels.</li>
                 <li><strong className="text-primaryText">Westfeld-Pfitzmann Chi-Square Attack:</strong> Statistical analysis on Pairs of Values (PoV) equality and sample frequency variance.</li>
-                <li><strong className="text-primaryText">TSAI-StegoNet-v2.4 Classifier:</strong> Spatial Rich Model residual variance scoring and neural steganalysis.</li>
+                <li><strong className="text-primaryText">Heuristic Spatial Feature Scorer:</strong> Rule-weighted statistical scoring across entropy, PoV chi-square, and pixel residual differences.</li>
                 <li><strong className="text-primaryText">Multi-Strategy Structural Carving:</strong> Sequential TSG1 LSB decoding, TSAI header extraction, and appended EOF marker isolation.</li>
               </ul>
             </div>
@@ -1689,10 +1700,10 @@ export const SteganographyStudioPage: React.FC = () => {
               <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-2">
                 <span className="text-[10px] font-bold text-forestGreen uppercase tracking-wider block">Technical Observations</span>
                 <p className="text-secondaryText leading-relaxed">
-                  Shannon entropy of {activeInvestigation.entropy_score.toFixed(4)} bits/byte indicates
+                  Shannon entropy of {activeInvestigation.entropy_score.toFixed(4)} bits/byte indicates 
                   {activeInvestigation.entropy_score > 7.5 ? ' elevated bit-depth randomness consistent with payload concealment' : ' expected photographic distribution'}.
-                  {activeInvestigation.lsb_findings?.is_suspicious
-                    ? ` Chi-Square statistic ${activeInvestigation.lsb_findings.chi_square_statistic} strongly indicates artificial bit equalization.`
+                  {activeInvestigation.lsb_findings?.is_suspicious 
+                    ? ` Chi-Square statistic ${activeInvestigation.lsb_findings.chi_square_statistic} strongly indicates artificial bit equalization.` 
                     : ' Statistical variance remains within standard natural thresholds.'}
                 </p>
               </div>
@@ -1737,7 +1748,7 @@ export const SteganographyStudioPage: React.FC = () => {
       {activeTab === 'custody' && activeInvestigation && (
         <div className="space-y-6 max-w-5xl mx-auto">
           <Card className="p-6 bg-cardBg border-shieldBorder shadow-card space-y-6">
-
+            
             {/* Header with Download Log Button */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-shieldBorder gap-3">
               <div>
@@ -1752,10 +1763,10 @@ export const SteganographyStudioPage: React.FC = () => {
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={handleDownloadCustodyLog}
+                <Button 
+                  size="sm" 
+                  variant="secondary" 
+                  onClick={handleDownloadCustodyLog} 
                   className="text-xs"
                 >
                   <Download className="w-3.5 h-3.5 mr-1.5" /> Download Custody Certificate
@@ -1869,9 +1880,9 @@ export const SteganographyStudioPage: React.FC = () => {
                   <option value="SEAL_INTACT">SEAL_INTACT</option>
                   <option value="TRANSFERRED_SECURE">TRANSFERRED_SECURE</option>
                 </select>
-                <Button
-                  type="submit"
-                  variant="primary"
+                <Button 
+                  type="submit" 
+                  variant="primary" 
                   className="md:col-span-2 text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white"
                 >
                   Append Record

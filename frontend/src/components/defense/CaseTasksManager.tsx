@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import {
-  CheckCircle2,
-  Circle,
-  Plus,
-  User,
-  Calendar,
-  AlertCircle,
-  Trash2,
-  RefreshCw,
+import { 
+  CheckCircle2, 
+  Circle, 
+  Plus, 
+  User, 
+  Calendar, 
+  AlertCircle, 
+  Trash2, 
+  RefreshCw, 
   CheckSquare
 } from 'lucide-react';
 import { CaseTask } from '../../types';

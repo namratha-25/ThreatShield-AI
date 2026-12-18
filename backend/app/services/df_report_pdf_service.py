@@ -161,7 +161,7 @@ class DigitalForensicsReportPDFGenerator:
         add_line("  * Cryptographic Engine    : ThreatShield-AI NIST Cryptographic Subsystem (MD5, SHA-256, SHA-512)")
         add_line("  * Metadata Inspector      : ThreatShield EXIF & Geotag GPS Coordinate Resolver v3.2")
         add_line("  * Artifact Parser         : Document OpenXML & PDF Cross-Reference Table Parser")
-        add_line("  * Stego Screening Engine  : TSAI-StegoNet-v2.4 & Westfeld-Pfitzmann Chi-Square Analyzer")
+        add_line("  * Stego Screening Engine  : Spatial LSB Heuristic Scorer & Westfeld-Pfitzmann Chi-Square Analyzer")
 
         # 10. Technical Examination Results
         new_section("9. Technical Examination Results")
@@ -320,7 +320,7 @@ class DigitalForensicsReportPDFGenerator:
         catalog_obj = b"<< /Type /Catalog /Pages 2 0 R >>"
 
         all_objects = [catalog_obj, pages_root, font_obj] + objects
-
+        
         # Write PDF-1.4 file
         buf.write(b"%PDF-1.4\n")
         buf.write(b"%\xe2\xe3\xcf\xd3\n")

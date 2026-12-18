@@ -52,3 +52,4 @@ class URLCheckRequest(BaseModel):
 
 class GameCompletionRequest(BaseModel):
     answers: Dict[str, str] = {}
+

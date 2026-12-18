@@ -1,8 +1,7 @@
-from backend.app.database_types import UTCDateTime
 import uuid
 import json
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Integer, Float, Text, Boolean, ForeignKey
+from sqlalchemy import Column, String, Integer, Float, DateTime, Text, Boolean, ForeignKey
 from backend.app.database import Base
 
 class EvidenceItem(Base):
@@ -16,7 +15,7 @@ class EvidenceItem(Base):
     file_hash_sha256 = Column(String(64), nullable=False, index=True)
     mime_type = Column(String, nullable=True)
     entropy_score = Column(Float, default=0.0)
-
+    
     # Forensic Acquisition & Cataloging
     source_origin = Column(String, default="Seized Target Device")
     collector_name = Column(String, default="Senior Forensic Analyst Dr. Elena Vance")
@@ -26,12 +25,12 @@ class EvidenceItem(Base):
     is_original_upload = Column(Boolean, default=True)      # original vs forensic copy vs demo
     parent_evidence_id = Column(String, nullable=True)      # for derived items
     tags_json = Column(Text, default="[]")
-
+    
     metadata_json = Column(Text, default="{}")
     stego_analysis_json = Column(Text, default="{}")
     deepfake_analysis_json = Column(Text, default="{}")
     uploaded_by_id = Column(String, ForeignKey("users.id"), nullable=False)
-    uploaded_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
+    uploaded_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     is_demo = Column(Boolean, default=False)
 
     def to_dict(self):
@@ -71,7 +70,7 @@ class ChainOfCustody(Base):
     action = Column(String, nullable=False)          # 'intake', 'verification', 'analysis', 'transfer', 'export', 'returned'
     performed_by_id = Column(String, ForeignKey("users.id"), nullable=False)
     performed_by_name = Column(String, nullable=False)
-
+    
     # ISO/IEC 27037 Compliance Fields
     transferor_name = Column(String, nullable=True)
     transferee_name = Column(String, nullable=True)
@@ -82,10 +81,10 @@ class ChainOfCustody(Base):
     after_hash = Column(String(64), nullable=True)
     previous_status = Column(String, default="In Storage")
     resulting_status = Column(String, default="Under Examination")
-
+    
     hash_verified = Column(Boolean, default=True)
     notes = Column(Text, nullable=True)
-    timestamp = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
+    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         return {
@@ -120,7 +119,7 @@ class IntegrityVerificationRecord(Base):
     verified_by_id = Column(String, ForeignKey("users.id"), nullable=False)
     verified_by_name = Column(String, nullable=False)
     notes = Column(Text, nullable=True)
-    timestamp = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
+    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         return {
@@ -164,8 +163,8 @@ class ForensicInvestigation(Base):
     stage_8_findings_json = Column(Text, default="{}")      # Established facts, unresolved issues, case conclusion
     stage_9_report_json = Column(Text, default="{}")        # Judicial forensic report
 
-    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         return {

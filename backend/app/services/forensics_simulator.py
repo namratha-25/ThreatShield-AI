@@ -286,13 +286,13 @@ class ForensicsSimulatorService:
         # Check timeline order
         events = scenario["timeline_events"]
         correct_event_ids = [e["id"] for e in sorted(events, key=lambda x: x["correct_order"])]
-
+        
         timeline_score = 0
         total_events = len(correct_event_ids)
         for i, eid in enumerate(ordered_timeline[:total_events]):
             if i < len(correct_event_ids) and eid == correct_event_ids[i]:
                 timeline_score += 1
-
+        
         timeline_percentage = round((timeline_score / total_events) * 50, 1)
 
         # Check suspect choice
@@ -302,7 +302,7 @@ class ForensicsSimulatorService:
             suspect_score = 30
         elif scenario_id == "CRIME-SCN-002" and primary_suspect_id in ["SUS-103", "SUS-102"]:
             suspect_score = 30
-
+        
         # Check root cause length / keywords
         cause_score = 20 if len(identified_root_cause.strip()) > 10 else 5
 
@@ -777,3 +777,4 @@ class ForensicsSimulatorService:
                 "recommended_legal_action": "File formal charges under IPC Section 419 (Cheating by personation), IPC 420 (Cheating), and IT Act Section 66D. Issue notice to Axis Bank to freeze associated mule VPAs."
             }
         }
+

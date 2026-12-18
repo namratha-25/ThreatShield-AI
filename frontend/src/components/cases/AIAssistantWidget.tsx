@@ -40,7 +40,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
     setError(null);
 
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('threatshield_token') || localStorage.getItem('token');
       const res = await fetch(`/api/cases/${caseId}/ai-assistant`, {
         method: 'POST',
         headers: {
@@ -67,7 +67,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
 
   return (
     <div className="bg-cardBg border border-shieldBorder rounded-xl p-5 shadow-sm space-y-4">
-
+      
       {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-shieldBorder">
         <div className="flex items-center gap-2.5">
@@ -86,10 +86,10 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
             </p>
           </div>
         </div>
-        {response?.confidence_score && (
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-shieldSuccessBg border border-shieldSuccessBorder text-shieldSuccess text-xs font-semibold">
+        {response && (
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-statusGreenBg border border-statusGreenBorder text-statusGreenText text-xs font-semibold">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>{Math.round(response.confidence_score * 100)}% Evidence Grounded</span>
+            <span>{response.evidence_citations_count ?? response.citations?.length ?? 0} Evidence Citations</span>
           </div>
         )}
       </div>
@@ -153,7 +153,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
       {/* Response Display */}
       {response && (
         <div className="mt-4 p-4 rounded-xl bg-secondaryBg/40 border border-shieldBorder space-y-3 animate-fade-in">
-
+          
           <div className="prose prose-xs max-w-none text-xs text-primaryText leading-relaxed whitespace-pre-line font-sans">
             {response.response}
           </div>

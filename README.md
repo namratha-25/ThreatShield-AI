@@ -4,46 +4,53 @@
 >
 > *Theme: Cybersecurity, Fintech & Digital Trust*
 
-ThreatShield-AI is a unified, judge-ready cyber-intelligence and digital-trust platform built for hackathon demonstration. It integrates security incident triage, cryptographic digital forensics, and citizen scam prevention into one cohesive application with shared role-based authentication, an explainable AI pipeline, and an immutable security audit ledger.
+ThreatShield-AI is a role-isolated cybercrime investigation, digital forensics, steganography analysis, and citizen cyber-safety platform. It combines live security telemetry correlation, cryptographic evidence handling, SHA-256 hash-chained audit logging, and citizen complaint management across independent portals.
 
 ---
 
 ## 🏛️ System Architecture
 
-ThreatShield-AI brings together **three specialized portals** under one consistent command-center design system (`#080D18` midnight canvas):
+ThreatShield-AI enforces backend Role-Based Access Control (RBAC) across dedicated department and citizen workspaces in a consistent warm-ivory and sage-green light/dark theme (`Space Grotesk` + `Inter`):
 
 ```
 +-----------------------------------------------------------------------------------+
 |                                 THREATSHIELD-AI                                   |
-|                     Shared JWT Authentication & Role-Based RBAC                   |
-+--------------------------+------------------------------+-------------------------+
-|        PORTAL 1          |           PORTAL 2           |        PORTAL 3         |
-|     AI Cyber Defense     |     AI Digital Forensics     |  AI Public Cyber Safety |
-+--------------------------+------------------------------+-------------------------+
-| • SOC Incident Triage    | • Evidence Vault Intake      | • AI Scam Checker       |
-| • Security Log Parser    | • SHA-256 Hash Verification  | • 3-Stage UPI Shield    |
-| • MITRE ATT&CK Mapping   | • Immutable Chain of Custody | • Awareness Curriculum  |
-| • Facts vs. Hypotheses   | • Stego & Deepfake Screening | • Interactive Quizzes   |
-| • Simulated Containment  | • Investigation Reports      | • Saved Citizen Cases   |
-+--------------------------+------------------------------+-------------------------+
-|                           Backend API (FastAPI + Python 3.12)                     |
-|           Async SQLite / PostgreSQL Database • Immutable Audit Ledger             |
+|     JWT Auth • DEMO_MODE Guard • Rate-Limited Login & HMAC-SHA256 OTP (5/60s)     |
++--------------------+------------------+-------------------+-----------------------+
+|  Cybercrime / SOC  | Investigation    | Digital Forensics | Steganography Studio  |
+|  & Defense Portal  | Command          | Laboratory        |                       |
++--------------------+------------------+-------------------+-----------------------+
+| • Log Correlation  | • Case Assignment| • Evidence Vault  | • LSB & TSG1 Decoder  |
+|   (T1110 + T1078)  | • Workload & SLA | • MD5/SHA1/256/512| • Bit-Plane Viewer    |
+| • Case Dockets     | • Supervisory    | • EXIF & Decimal  | • Heuristic Spatial   |
+| • Evidence-Grounded|   Report Review  |   GPS Coordinates |   Screener (No CNN)   |
+|   AI Assistant     | • Audit Chain    | • EOF Carving     | • 12-Section PDFs     |
++--------------------+------------------+-------------------+-----------------------+
+|                     Citizen Safety & Complaint Portal (/safety)                   |
+|   10-Digit Mobile OTP • Private Case Threads • Scam/UPI Shield • 1930 Guidance    |
++-----------------------------------------------------------------------------------+
+|               FastAPI Backend + Async PostgreSQL / SQLite + Hash Audit            |
 +-----------------------------------------------------------------------------------+
 ```
 
 ---
 
-## 🔑 Demo Credentials (Judge Access)
+## 🔑 Security, `DEMO_MODE` & Authentication
 
-The platform includes **pre-provisioned demo accounts** for immediate evaluation without requiring cloud setup or manual signup:
+- **`DEMO_MODE` Control**: Controlled by environment variable `DEMO_MODE` (`true` for local/demo evaluation; defaults to `false` when `ENVIRONMENT=production`). When `DEMO_MODE=false`, `/api/auth/demo-accounts` returns `[]`, `/api/auth/demo-login` returns `403`, `/api/auth/citizen/send-otp` never exposes OTPs, and public login screens hide demo shortcuts and credentials.
+- **Rate Limiting & Anti-Enumeration**: Staff login (`/api/auth/login`) and citizen OTP endpoints enforce sliding-window rate limits (5 attempts / 60 seconds per IP and account identifier, returning HTTP `429`) and uniform generic error messages.
+- **OTP Verification**: Citizen verification generates cryptographically random 6-digit HMAC-SHA256 challenges stored in `otp_challenges` with 5-minute TTL and a 5-attempt lockout. Real SMS gateway delivery is **not configured**; demo OTP display occurs only when `DEMO_MODE=true`.
+- **RBAC & Private Case Isolation**: Citizens access only their own complaints, private messages, and attachments via backend ownership verification. Investigation Command and supervisory endpoints strictly require `supervisor`/`admin` roles.
 
-| Portal | Role | Email | Password | Target Dashboard |
-| :--- | :--- | :--- | :--- | :--- |
-| **Portal 1: Cyber Defense** | `cyber_defense` | `defense@threatshield.demo` | `TS-Defense-Demo-2026!` | `/defense` |
-| **Portal 2: Digital Forensics** | `digital_forensics` | `forensics@threatshield.demo` | `TS-Forensics-Demo-2026!` | `/forensics` |
-| **Portal 3: Public Cyber Safety** | `public_safety` | `safety@threatshield.demo` | `TS-Safety-Demo-2026!` | `/safety` |
-
-> 💡 **Quick Sign-In Feature**: On the `/login` page, click **"Instant Demo Sign In"** on any card to authenticate server-side and enter that portal immediately.
+| Department Portal | Role Key | Target Route |
+| :--- | :--- | :--- |
+| **Cybercrime Investigation** | `cyber_defense` | `/defense` |
+| **Security Operations Centre (SOC)** | `soc_analyst` | `/defense` |
+| **Investigation Command** | `supervisor` | `/defense` |
+| **Digital Forensics Laboratory** | `digital_forensics` | `/forensics` |
+| **Steganography Studio** | `steganography_analyst` | `/steganography` |
+| **Public Cyber Safety / Citizen Portal** | `citizen` / `public_safety` | `/safety` |
+| **Hash-Chained Audit Trail** | `cyber_defense` / `forensics` / `steganography` / `supervisor` | `/audit` |
 
 ---
 
@@ -140,49 +147,29 @@ npm run dev
 
 ---
 
-## 🧪 Verification & Testing
+## 🚀 Deployment & Configuration (Vercel + Render/Supabase)
 
-Run the automated integration test suite (14 test cases covering all workflows):
+- **SPA Routing (`vercel.json` & `frontend/vercel.json`)**: Configures rewrites for `/`, `/login`, `/defense`, `/forensics`, `/steganography`, `/safety`, and `/audit` to `/index.html`, plus security headers (`Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`).
+- **Required Production Environment Variables**:
+  - `ENVIRONMENT=production`
+  - `DEMO_MODE=false` (set `true` only for controlled demonstration deployments)
+  - `JWT_SECRET=<strong-random-secret>`
+  - `DATABASE_URL=postgresql+asyncpg://...` (supports Supabase/Neon PostgreSQL or local SQLite fallback)
+  - `VITE_API_URL=https://<backend-host>/api`
+
+---
+
+## 🧪 Verification, Observed Testing & Known Limitations
+
+Run the automated backend integration suite and frontend production build:
 ```bash
-python3 -m pytest backend/tests/test_backend.py -v
-```
-
-Test coverage includes:
-- System health check & demo accounts provisioning
-- RBAC role enforcement (blocks unauthorized access to defense/forensics)
-- AI Scam scoring & suspect token highlighting
-- UPI cardinal rule check ("receiving money never requires PIN")
-- 8-stage cyber incident investigation workflow & closure
-- Dual-mode cryptography suite (Caesar, Vigenère, AES-GCM roundtrips)
-- Simulated firewall rule CRUD, packet test dropping, and audit logging
-- 9-stage digital forensics investigation workflow & chain of custody
-- Cryptographic integrity verification & tamper alarm detection
-- Real database-backed analytics queries
-
-Verify the frontend build:
-```bash
+python3 -m pytest backend/tests -v
 cd frontend && npm run build
 ```
 
----
-
-## 🎨 Design System Palette
-
-Adheres to a professional cyber-intelligence command-center theme:
-- **Midnight Background**: `#080D18`
-- **Secondary Background**: `#101827`
-- **Card Background**: `#151F31`
-- **Electric Cyan (Actions/Defense)**: `#28D7F2`
-- **Shield Violet (Forensics)**: `#8B5CF6`
-- **Shield Success (Safety)**: `#35D49A`
-- **Shield Warning (Alerts)**: `#FFB84D`
-- **Shield Critical (Threats)**: `#FF5364`
-- **Borders & Dividers**: `#28364B`
-
----
-
-## ⚖️ Ethical & Safety Standards
-1. **Simulated Containment**: All firewall/IP-blocking actions are executed in a safe software sandbox and clearly tagged `[SIMULATED]`.
-2. **Heuristic Labeling**: AI analysis engines and heuristic fallbacks are transparently identified as `"ThreatShield Behavioral Heuristic Engine v1.2"`.
-3. **No Credential Harvesting**: The UPI Fraud Shield strictly analyzes risk patterns and NEVER requests or stores UPI PINs, passwords, or OTPs.
-4. **Fictional Data**: Demonstration datasets are explicitly tagged with `[DEMO DATA]`.
+### Observed Capabilities & Limitations (No Fabricated Metrics)
+1. **Hash-Chained Audit Ledger (`/api/audit/verify-chain`)**: Records compute sequential `entry_hash = SHA-256(prev_hash | seq | timestamp | actor | action | details | ip)` and flag row tampering via `TAMPER_DETECTED`. Note: This is an application-level SQL hash chain rather than hardware/WORM immutability; direct database superuser deletion from the tail remains a relational DB constraint.
+2. **Steganography Studio**: Performs lossless PNG RGB sequential LSB extraction (`TSG1` authenticated checksum payloads and raw ASCII bitstream carving) and empirical rule-calibrated spatial feature inspection (`Heuristic Spatial Feature Scorer`). JPEG DCT-domain steganography extraction is **not implemented**, and external BOSSbase / ALASKA2 datasets were **not tested**.
+3. **Digital Forensics Lab**: Computes real MD5/SHA-1/SHA-256/SHA-512 hashes, decodes EXIF `Make`/`Model`/`DateTimeOriginal` and DMS GPS tags into decimal latitude/longitude, and carves appended bytes past PNG `IEND`. Hardware write-blockers and raw disk (`dd`/`E01`) imaging are explicitly labeled **Simulated**.
+4. **AI Investigation Assistant**: Queries live database cases, complaints, financial loss figures, evidence hashes, and DB-backed cross-case overlaps directly rather than calling an external generative model; fabricated confidence scores (`0.94`) and external LLM hallucination vectors have been removed.
+5. **Security Telemetry & Scam Scoring**: Log correlation flags repeated SSH/auth failures escalating into root/admin login (`T1110` + `T1078`) and `curl | bash` (`T1059` + `T1105`); bespoke application payloads outside configured rules are outside scope. Scam scoring checks text indicators and never captures UPI PINs.

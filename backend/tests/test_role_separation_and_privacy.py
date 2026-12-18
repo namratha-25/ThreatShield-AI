@@ -27,13 +27,14 @@ async def test_02_citizen_send_otp_valid_number():
         data = res.json()
         assert data["success"] is True
         assert data["mobile_number"] == "9876543210"
-        assert data["demo_otp"] == "123456"
+        assert "demo_otp" in data and len(data["demo_otp"]) == 6 and data["demo_otp"].isdigit()
 
 
 @pytest.mark.asyncio
 async def test_03_citizen_verify_otp_invalid_code():
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        await ac.post("/api/auth/citizen/send-otp", json={"mobile_number": "9876543210"})
         res = await ac.post("/api/auth/citizen/verify-otp", json={"mobile_number": "9876543210", "otp": "000000"})
         assert res.status_code == 400
         assert "invalid otp" in res.json()["detail"].lower()
@@ -43,7 +44,10 @@ async def test_03_citizen_verify_otp_invalid_code():
 async def test_04_citizen_verify_otp_success_returns_jwt():
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        res = await ac.post("/api/auth/citizen/verify-otp", json={"mobile_number": "9876543210", "otp": "123456"})
+        send_res = await ac.post("/api/auth/citizen/send-otp", json={"mobile_number": "9876543210"})
+        assert send_res.status_code == 200
+        server_otp = send_res.json()["demo_otp"]
+        res = await ac.post("/api/auth/citizen/verify-otp", json={"mobile_number": "9876543210", "otp": server_otp})
         assert res.status_code == 200
         data = res.json()
         assert "access_token" in data

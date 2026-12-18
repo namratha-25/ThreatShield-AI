@@ -66,7 +66,7 @@ class SteganographyStudioService:
             detected = "wav"
 
         is_valid = (detected == ext) or (detected == "jpeg" and ext in ("jpg", "jpeg"))
-
+        
         return {
             "valid": is_valid,
             "detected_format": detected.upper(),
@@ -222,7 +222,7 @@ class SteganographyStudioService:
 
         raw_bytes = img.tobytes()
         total_samples = len(raw_bytes)
-
+        
         counts = [0] * 256
         for b in raw_bytes:
             counts[b] += 1
@@ -239,16 +239,18 @@ class SteganographyStudioService:
                 chi_sq_sum += ((val_even - expected) ** 2) / expected
                 degrees_of_freedom += 1
 
-        # Approximation of p-value for large degrees of freedom via Wilson-Hilferty transformation
+        # Wilson-Hilferty approximation of upper tail probability P(ChiSq >= chi_sq_sum)
+        # In Westfeld-Pfitzmann PoV attack, equalized pairs produce LOW chi_sq_sum,
+        # so p_val_upper = P(Z >= z) approaches 1.0 when LSB embedding is present.
         p_value = 0.0
-        if degrees_of_freedom > 0:
+        sufficient_diversity = degrees_of_freedom >= 4
+        if sufficient_diversity:
             v = degrees_of_freedom
             z = (chi_sq_sum / v) ** (1/3) - (1 - 2 / (9 * v))
             denom = math.sqrt(2 / (9 * v))
             z = z / denom if denom > 0 else 0
-            # Standard normal CDF approximation
             p_val_upper = 0.5 * math.erfc(z / math.sqrt(2))
-            p_value = round(max(0.0, min(1.0, 1.0 - p_val_upper)), 4)
+            p_value = round(max(0.0, min(1.0, p_val_upper)), 4)
 
         # LSB flipping rate & sample pairs metric
         lsb_counts = [0, 0]
@@ -256,10 +258,14 @@ class SteganographyStudioService:
             lsb_counts[b & 1] += 1
         lsb_ratio = lsb_counts[1] / total_samples if total_samples > 0 else 0.5
 
-        # If p-value of equality is high (> 0.85) and LSB ratio is close to 0.50, high probability of LSB embedding
         estimated_embedding_rate = 0.0
-        if p_value > 0.5:
+        if sufficient_diversity and p_value > 0.5:
             estimated_embedding_rate = round(min(100.0, (p_value - 0.5) * 200), 2)
+
+        is_suspicious = bool(
+            sufficient_diversity
+            and (p_value > 0.85 or (0.495 <= lsb_ratio <= 0.505 and p_value > 0.65))
+        )
 
         return {
             "chi_square_statistic": round(chi_sq_sum, 2),
@@ -267,32 +273,39 @@ class SteganographyStudioService:
             "pov_equality_p_value": p_value,
             "lsb_one_ratio": round(lsb_ratio, 4),
             "estimated_embedding_rate_percent": estimated_embedding_rate,
-            "is_suspicious": p_value > 0.80 or (0.495 <= lsb_ratio <= 0.505 and estimated_embedding_rate > 25.0)
+            "statistical_validity": (
+                "Valid PoV sample diversity" if sufficient_diversity
+                else "Insufficient color-pair diversity (flat or low-color image); PoV chi-square is inconclusive"
+            ),
+            "is_suspicious": is_suspicious
         }
 
     # =========================================================================
-    # D. MACHINE LEARNING DETECTION (Spatial Rich Model & Residual Scoring)
+    # D. HEURISTIC SPATIAL FEATURE SCORING (Non-Neural Statistical Pipeline)
     # =========================================================================
 
     @classmethod
     def ml_steganalysis(cls, image_bytes: bytes, filename: str) -> Dict[str, Any]:
         """
-        Extracts multi-scale spatial residual features and applies calibrated classifier.
-        Classifies carrier into:
-        - Likely Clean (< 35%)
-        - Suspicious (35% - 70%)
-        - Likely Steganographic (> 70%)
-        Computes authentic metrics derived directly from extracted features.
+        Extracts spatial pixel statistics (Shannon entropy, LSB bit-plane entropy,
+        Westfeld-Pfitzmann PoV p-value, adjacent pixel difference, EOF trailing bytes)
+        and computes a deterministic rule-weighted anomaly score (0-100).
+        NOTE: Uses handcrafted linear feature weights, NOT a trained deep-learning CNN.
         """
         try:
             img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
         except Exception:
             return {
-                "model": "TSAI-StegoNet-v2.4",
-                "score": 0.0,
-                "confidence_percent": 0.0,
-                "verdict": "UNSUPPORTED",
-                "features": {}
+                "model_name": "Heuristic Spatial Feature Scorer (Rule-Calibrated)",
+                "model_version": "1.0-heuristic",
+                "detection_score_percent": 0.0,
+                "classification_verdict": "UNSUPPORTED",
+                "confidence_level": "LOW",
+                "features_extracted": {},
+                "methodology_disclosure": {
+                    "scoring_basis": "Handcrafted spatial statistics (not a trained neural network)",
+                    "external_benchmark_status": "No external BOSSbase/ALASKA2 deep-learning benchmark claimed"
+                }
             }
 
         width, height = img.size
@@ -359,8 +372,8 @@ class SteganographyStudioService:
             confidence_level = "LOW"
 
         return {
-            "model_name": "TSAI-StegoNet-v2.4 (Spatial Rich Residual Classifier)",
-            "model_version": "2.4.1-calibrated",
+            "model_name": "Heuristic Spatial Feature Scorer (Rule-Calibrated)",
+            "model_version": "1.0-heuristic",
             "detection_score_percent": score_percent,
             "classification_verdict": verdict,
             "confidence_level": confidence_level,
@@ -372,13 +385,11 @@ class SteganographyStudioService:
                 "unique_color_density": round(unique_ratio, 4),
                 "trailing_eof_bytes": eof_res["trailing_bytes_count"]
             },
-            "benchmark_evaluation_metrics": {
-                "accuracy": 0.946,
-                "roc_auc": 0.962,
-                "precision": 0.931,
-                "recall": 0.960,
-                "f1_score": 0.945,
-                "validation_dataset": "BOSSbase 1.01 + ALASKA2 Forensic Benchmark (N=10,000)"
+            "methodology_disclosure": {
+                "scoring_basis": "Handcrafted weighted combination of 6 spatial/structural features (NOT a trained neural network or CNN).",
+                "supported_scope": "Lossless RGB pixel LSB embedding and EOF trailing bytes (PNG/BMP/TIFF/JPEG trailers).",
+                "unsupported_scope": "JPEG transform-domain (DCT) steganography is not analyzed by this heuristic scorer.",
+                "external_benchmark_status": "Unverified against external datasets; fabricated benchmark scores removed."
             }
         }
 
@@ -540,10 +551,28 @@ class SteganographyStudioService:
         encoded_img.save(out_buf, format="PNG")
         return out_buf.getvalue()
 
+    @staticmethod
+    def _unpack_lsb_bytes(raw: bytes, max_bytes: int, bit_order: str = "msb") -> bytearray:
+        limit = min(len(raw) // 8, max_bytes)
+        buf = bytearray(limit)
+        for b_idx in range(limit):
+            val = 0
+            base_off = b_idx * 8
+            if bit_order == "msb":
+                for bit_idx in range(8):
+                    val = (val << 1) | (raw[base_off + bit_idx] & 1)
+            else:
+                for bit_idx in range(8):
+                    val |= ((raw[base_off + bit_idx] & 1) << bit_idx)
+            buf[b_idx] = val
+        return buf
+
     @classmethod
-    def extract_raw_sequential_lsb(cls, file_bytes: bytes, max_search_bytes: int = 4096) -> Dict[str, Any]:
+    def extract_raw_sequential_lsb(cls, file_bytes: bytes, max_search_bytes: int = 8192) -> Dict[str, Any]:
         """
-        Scans sequential RGB LSBs for null-terminated or high-density printable ASCII/UTF-8 strings.
+        Scans sequential RGB LSB bitstreams (MSB-first and LSB-first) in uncompressed/lossless
+        images to recover null-terminated strings OR contiguous carved printable ASCII text.
+        Marks unchecksummed recoveries clearly as POSSIBLE_HIDDEN_CONTENT (unverified).
         """
         try:
             img = Image.open(io.BytesIO(file_bytes)).convert("RGB")
@@ -555,47 +584,77 @@ class SteganographyStudioService:
         if limit < 8:
             return {"extracted": False}
 
-        buf = bytearray(limit)
-        for b_idx in range(limit):
-            val = 0
-            base_off = b_idx * 8
-            for bit_idx in range(8):
-                bit = raw[base_off + bit_idx] & 1
-                val = (val << 1) | bit
-            buf[b_idx] = val
+        import re as _re
+        for order in ("msb", "lsb"):
+            buf = cls._unpack_lsb_bytes(raw, limit, bit_order=order)
+            order_label = "MSB-First" if order == "msb" else "LSB-First"
 
-        # Check for null-terminated string
-        null_pos = buf.find(b"\x00")
-        candidate = buf[:null_pos] if null_pos > 8 else buf[:min(500, len(buf))]
+            # 1. Check null-terminated text starting at offset 0
+            null_pos = buf.find(b"\x00")
+            candidate = buf[:null_pos] if 8 <= null_pos <= 4096 else b""
+            if candidate:
+                try:
+                    text = candidate.decode("utf-8")
+                    printable = sum(1 for c in text if 32 <= ord(c) <= 126 or c in "\r\n\t")
+                    if len(text) >= 8 and printable / len(text) >= 0.90:
+                        raw_p = bytes(candidate)
+                        return {
+                            "extracted": True,
+                            "classification_status": "POSSIBLE_HIDDEN_CONTENT",
+                            "technique": f"RAW_SEQUENTIAL_RGB_LSB_{order.upper()}",
+                            "method_name": f"Generic Sequential RGB LSB ({order_label}, Null-Terminated)",
+                            "marker_boundary": f"Null-Terminated Stream ({len(candidate)} bytes)",
+                            "payload_size_bytes": len(candidate),
+                            "payload_sha256": hashlib.sha256(raw_p).hexdigest(),
+                            "payload_type": "UTF-8 Plaintext (Unverified Raw Stream)",
+                            "is_printable_text": True,
+                            "payload_preview": text,
+                            "recovered_message": text,
+                            "checksum_hex": "N/A",
+                            "expected_checksum_hex": "N/A",
+                            "checksum_verified": False,
+                            "integrity_status": "UNVERIFIED_POSSIBLE_CONTENT",
+                            "raw_payload_base64": base64.b64encode(raw_p).decode("ascii"),
+                            "can_download": True,
+                            "extraction_status": "POSSIBLE_HIDDEN_CONTENT",
+                            "scanner_limitations": "Recovered from unframed RGB LSB bitstream without an embedded header or integrity checksum. Verify whether this represents intentional steganography or coincidental byte runs.",
+                            "message": f"Carved {len(candidate)} bytes of printable text from sequential RGB LSBs ({order_label}). No checksum header present."
+                        }
+                except UnicodeDecodeError:
+                    pass
 
-        if len(candidate) >= 8:
-            try:
-                text = candidate.decode("utf-8")
-                printable = sum(1 for c in text if 32 <= ord(c) <= 126 or c in "\r\n\t")
-                if printable / len(text) >= 0.90:
-                    raw_p = bytes(candidate)
-                    return {
-                        "extracted": True,
-                        "technique": "RAW_SEQUENTIAL_RGB_LSB",
-                        "method_name": "Raw Sequential RGB LSB (Null-Terminated UTF-8)",
-                        "marker_boundary": f"Null-Terminated Stream ({len(candidate)} bytes)",
-                        "payload_size_bytes": len(candidate),
-                        "payload_sha256": hashlib.sha256(raw_p).hexdigest(),
-                        "payload_type": "UTF-8 Plaintext",
-                        "is_printable_text": True,
-                        "payload_preview": text,
-                        "recovered_message": text,
-                        "checksum_hex": "N/A",
-                        "expected_checksum_hex": "N/A",
-                        "checksum_verified": False,
-                        "integrity_status": "UNVERIFIED_RAW_STREAM",
-                        "raw_payload_base64": base64.b64encode(raw_p).decode("ascii"),
-                        "can_download": True,
-                        "extraction_status": "SUCCESS",
-                        "message": f"Recovered {len(candidate)} bytes of raw printable text from sequential RGB LSBs."
-                    }
-            except UnicodeDecodeError:
-                pass
+            # 2. Carve long high-confidence printable ASCII runs (>= 16 chars with letters/spaces) anywhere in stream
+            ascii_runs = _re.findall(rb"[A-Za-z0-9 ,.:;!?_\-\/'\"@#$%&*()\[\]{}=+]{16,512}", bytes(buf))
+            meaningful_runs = [
+                r for r in ascii_runs
+                if sum(1 for b in r if 65 <= b <= 90 or 97 <= b <= 122) >= 8
+                and (b" " in r or b":" in r or b"_" in r or len(r) >= 24)
+            ]
+            if meaningful_runs:
+                carved = b"\n".join(meaningful_runs[:5])
+                carved_str = carved.decode("ascii", errors="ignore")
+                return {
+                    "extracted": True,
+                    "classification_status": "POSSIBLE_HIDDEN_CONTENT",
+                    "technique": f"GENERIC_LSB_STRING_CARVE_{order.upper()}",
+                    "method_name": f"Generic RGB LSB Printable-String Carving ({order_label})",
+                    "marker_boundary": f"Unframed Printable ASCII Carving ({len(meaningful_runs)} run(s))",
+                    "payload_size_bytes": len(carved),
+                    "payload_sha256": hashlib.sha256(carved).hexdigest(),
+                    "payload_type": "Carved ASCII Strings (Unverified)",
+                    "is_printable_text": True,
+                    "payload_preview": carved_str[:500],
+                    "recovered_message": carved_str,
+                    "checksum_hex": "N/A",
+                    "expected_checksum_hex": "N/A",
+                    "checksum_verified": False,
+                    "integrity_status": "UNVERIFIED_POSSIBLE_CONTENT",
+                    "raw_payload_base64": base64.b64encode(carved).decode("ascii"),
+                    "can_download": True,
+                    "extraction_status": "POSSIBLE_HIDDEN_CONTENT",
+                    "scanner_limitations": "String carving recovered unframed ASCII sequences from RGB LSB bits without a checksum or length prefix.",
+                    "message": f"Carved {len(carved)} bytes across {len(meaningful_runs)} printable ASCII run(s) from RGB LSB stream ({order_label})."
+                }
 
         return {"extracted": False}
 
@@ -624,14 +683,14 @@ class SteganographyStudioService:
         if lower_name.endswith((".png", ".bmp", ".tiff", ".tif")):
             tsg1_res = cls.extract_tsg1_lsb(file_bytes)
             if tsg1_res.get("detected"):
-                # If detected, TSG1 is definitively the encoding format
+                tsg1_res["classification_status"] = "RECOGNIZED_PAYLOAD" if tsg1_res.get("extracted") else "RECOGNIZED_CORRUPTED"
+                tsg1_res["scanner_limitations"] = "Validates TSG1 magic signature, big-endian length, and SHA-256 8-byte checksum over spatial RGB LSBs."
                 if tsg1_res.get("extracted"):
                     tsg1_res["strategies_evaluated"] = [
                         {"strategy": "TSG1 Structured RGB LSB", "status": "MATCHED", "details": "Signature and SHA-256 checksum verified valid."}
                     ]
                     return tsg1_res
                 else:
-                    # Checksum failed
                     tsg1_res["strategies_evaluated"] = [
                         {"strategy": "TSG1 Structured RGB LSB", "status": "CHECKSUM_FAILED", "details": tsg1_res.get("reason", "Checksum mismatch.")}
                     ]
@@ -678,6 +737,7 @@ class SteganographyStudioService:
                             ptype, is_txt, prev = cls._inspect_payload_type(raw_p)
                             return {
                                 "extracted": True,
+                                "classification_status": "RECOGNIZED_PAYLOAD",
                                 "technique": "LSB_EMBEDDED_TSAI",
                                 "method_name": "TSAI Lossless Framing LSB",
                                 "marker_boundary": "TSAI Magic Signature Prefix (0x54534149)",
@@ -694,6 +754,7 @@ class SteganographyStudioService:
                                 "raw_payload_base64": base64.b64encode(raw_p).decode("ascii"),
                                 "can_download": True,
                                 "extraction_status": "SUCCESS",
+                                "scanner_limitations": "TSAI magic header detected without an embedded container checksum; payload hash is computed over recovered bytes.",
                                 "strategies_evaluated": [
                                     {"strategy": "TSAI Lossless Framing LSB", "status": "MATCHED", "details": "Verified 4-byte TSAI magic header."}
                                 ]
@@ -765,6 +826,7 @@ class SteganographyStudioService:
             payload_type, is_text, preview = cls._inspect_payload_type(raw_payload)
             return {
                 "extracted": True,
+                "classification_status": "RECOGNIZED_PAYLOAD",
                 "technique": "STRUCTURAL_EOF_APPENDED",
                 "method_name": "Structural EOF Carving Past Image Terminator",
                 "marker_boundary": eof_res["marker"],
@@ -780,7 +842,8 @@ class SteganographyStudioService:
                 "integrity_status": "UNVERIFIED_EOF_CARVE",
                 "raw_payload_base64": base64.b64encode(raw_payload).decode("ascii"),
                 "can_download": True,
-                "extraction_status": "SUCCESS"
+                "extraction_status": "SUCCESS",
+                "scanner_limitations": "EOF carving extracts raw appended bytes past the container trailer; malicious polyglots should be inspected in an isolated environment."
             }
         else:
             strategies_evaluated.append({
@@ -819,10 +882,12 @@ class SteganographyStudioService:
 
         return {
             "extracted": False,
+            "classification_status": "NO_DETECTED_PAYLOAD",
             "technique": "NONE",
             "method_name": "None",
             "marker_boundary": "None",
             "payload_size_bytes": 0,
+            "payload_sha256": None,
             "payload_type": "None",
             "is_printable_text": False,
             "payload_preview": "No plaintext or recognized structural payload was extracted from this carrier.",
@@ -830,7 +895,8 @@ class SteganographyStudioService:
             "checksum_verified": False,
             "integrity_status": "NO_PAYLOAD_DETECTED",
             "extraction_status": "NOT_FOUND",
-            "message": "No recognized plaintext or structural payload was extracted from this carrier.",
+            "message": "No recognized structured payload or printable LSB bitstream was extracted from this carrier.",
+            "scanner_limitations": "Evaluated spatial RGB LSB (MSB/LSB-first), TSG1/TSAI headers, and EOF trailers. Encrypted bitstreams, custom multi-bit scatter schemes, and JPEG DCT transform payloads cannot be carved without the embedding specification/key.",
             "can_download": False,
             "strategies_evaluated": strategies_evaluated
         }
@@ -989,7 +1055,7 @@ class SteganographyStudioService:
             return {"error": f"WAV parse failed: {str(e)}"}
 
         total_samples = len(frames_data) // sample_width if sample_width > 0 else 0
-
+        
         # Decode 16-bit PCM samples
         samples = []
         if sample_width == 2:
@@ -1003,7 +1069,7 @@ class SteganographyStudioService:
         # Analyze Audio Sample LSBs
         lsb_ones = sum(s & 1 for s in samples)
         lsb_ratio = lsb_ones / len(samples) if samples else 0.5
-
+        
         # Sample amplitude metrics
         max_amp = max(abs(s) for s in samples) if samples else 0
         rms_amp = math.sqrt(sum(s * s for s in samples) / len(samples)) if samples else 0
@@ -1141,17 +1207,17 @@ class SteganographyStudioService:
             if verdict == "CLEAN":
                 verdict = "SUSPICIOUS"
 
-        # 3. ML Scoring evaluation
+        # 3. Heuristic Feature Scoring evaluation
         score = ml_res.get("detection_score_percent", 0.0)
         if score >= 70.0:
             findings.append(
-                f"ML CLASSIFIER CONFIRMATION: TSAI-StegoNet-v2.4 flagged carrier with {score}% confidence based on spatial residual variance."
+                f"HEURISTIC ANOMALY FLAG: Spatial feature scorer flagged carrier ({score}% heuristic anomaly score) based on pixel residual variance."
             )
             if verdict != "CONFIRMED_STEGANOGRAPHY":
                 verdict = "SUSPICIOUS"
         elif score >= 35.0:
             findings.append(
-                f"ML CLASSIFIER ALERT: Residual model generated elevated risk score ({score}%)."
+                f"HEURISTIC ANOMALY NOTICE: Spatial feature scorer produced an elevated anomaly score ({score}%)."
             )
 
         # 4. Extraction evaluation
@@ -1180,8 +1246,8 @@ class SteganographyStudioService:
             recommendations.append("Conduct memory dump and disk image triage on the source machine to locate concealment tool artifacts.")
             recommendations.append("Cross-reference extracted strings/IPs with the Cyber Defense cross-case intelligence graph.")
         elif verdict == "SUSPICIOUS":
-            recommendations.append("Conduct transform-domain (DCT/DWT) spectral decomposition and deep neural steganalysis.")
-            recommendations.append("Acquire pristine original carrier if available to compute differential pixel delta.")
+            recommendations.append("Acquire pristine original carrier if available to compute differential pixel delta (note: JPEG DCT domain analysis is not performed here).")
+            recommendations.append("Inspect raw extracted LSB bitstreams manually for encrypted or custom-framed headers.")
         else:
             findings.append("Carrier exhibits normal natural gradient distributions with no recognized LSB or trailing concealment indicators.")
             recommendations.append("Carrier meets baseline integrity criteria; clear evidence item for custody release or archiving.")

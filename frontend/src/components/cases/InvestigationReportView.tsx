@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import {
-  FileText,
-  Printer,
-  RefreshCw,
+import { 
+  FileText, 
+  Printer, 
+  RefreshCw, 
   History
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
@@ -208,7 +208,7 @@ export const InvestigationReportView: React.FC<InvestigationReportViewProps> = (
         </div>
       ) : (
         <div className="bg-cardBg border border-shieldBorder rounded-xl shadow-card overflow-hidden print:border-none print:shadow-none p-6 sm:p-10 space-y-8 font-serif text-primaryText">
-
+          
           {/* SECTION 1: COVER PAGE & CASE DETAILS */}
           <div className="border-b-2 border-shieldBorder pb-8 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-shieldBorder/60 pb-4 gap-3">

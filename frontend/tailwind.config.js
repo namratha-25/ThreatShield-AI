@@ -29,7 +29,7 @@ export default {
         shieldBorder: 'var(--border-shield)',
         shieldBorderStrong: 'var(--border-shield-strong)',
         inputBg: 'var(--input-bg)',
-
+        
         statusRedBg: 'var(--status-red-bg)',
         statusRedBorder: 'var(--status-red-border)',
         statusRedText: 'var(--status-red-text)',
@@ -42,7 +42,7 @@ export default {
         statusPurpleBg: 'var(--status-purple-bg)',
         statusPurpleBorder: 'var(--status-purple-border)',
         statusPurpleText: 'var(--status-purple-text)',
-
+        
         gray: {
           950: 'var(--gray-950)',
           900: 'var(--gray-900)',

@@ -151,7 +151,8 @@ async def test_contextual_ai_assistant_and_narrative():
         assert "citations" in ai_data
         assert len(ai_data["citations"]) >= 1
         assert "suggested_actions" in ai_data
-        assert ai_data["confidence_score"] > 0.8
+        assert ai_data["evidence_citations_count"] >= 1
+        assert "confidence_score" not in ai_data
 
         # Query executive narrative
         res_nar = await client.get("/api/cases/CAS-2026-7820/narrative", headers=headers)

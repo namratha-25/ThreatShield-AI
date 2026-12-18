@@ -8,7 +8,7 @@ from PIL import Image, UnidentifiedImageError
 class SteganographyService:
     """
     Forensic Steganography & Structural File Carrier Analysis Service.
-
+    
     Provides:
     1. Lossless LSB (Least Significant Bit) encode & decode for PNG/BMP images.
     2. Structural EOF (End-of-File) marker parsing for JPEG (0xFFD9), PNG (IEND), and GIF (0x3B).
@@ -29,7 +29,7 @@ class SteganographyService:
         "Lossless LSB analysis checks least-significant bit planes of uncompressed color channels (PNG, BMP). Lossy formats like JPEG degrade LSB data.",
         "Structural EOF parsing detects unauthorized payload bytes appended past valid format terminators (JPEG 0xFFD9, PNG IEND chunk, GIF 0x3B trailer).",
         "Shannon entropy measures information density (0-8 bits/byte); values > 7.9 indicate compressed or encrypted payload concealment.",
-        "Forensic limitation: Advanced transform-domain steganography (DCT/DWT frequency space) or spread-spectrum modulation requires specialized deep spectral modeling."
+        "Forensic limitation: JPEG transform-domain (DCT) and frequency-domain steganography are outside the scope of this spatial LSB and EOF scanner."
     ]
 
     @staticmethod
@@ -40,7 +40,7 @@ class SteganographyService:
         byte_counts = [0] * 256
         for b in file_bytes:
             byte_counts[b] += 1
-
+        
         entropy = 0.0
         total_len = len(file_bytes)
         for count in byte_counts:
@@ -306,7 +306,7 @@ class SteganographyService:
         disclaimer_text = (
             "Heuristic Structural Screening: Forensic methodology notice: Steganography detection without a pristine ground-truth reference image is heuristic. "
             "No hidden payload was detected by structural and entropy heuristics if marked clean. "
-            "This does not guarantee that the carrier is completely devoid of advanced transform-domain (DCT/DWT) or spread-spectrum steganography."
+            "This does not guarantee the carrier is free of JPEG transform-domain or spread-spectrum steganography, which are outside this scanner's spatial LSB/EOF scope."
         )
 
         # Step 1: Structural EOF Boundary Analysis
@@ -317,7 +317,7 @@ class SteganographyService:
             )
             if eof_res["payload_preview"]:
                 findings.append(f"Extracted trailing payload preview: '{eof_res['payload_preview'][:80]}'")
-
+            
             confidence = "HIGH" if eof_res["is_printable_text"] else "MEDIUM"
             return {
                 "classification": "APPENDED_PAYLOAD",
@@ -385,7 +385,7 @@ class SteganographyService:
             )
             if lsb_res.get("payload_preview"):
                 findings.append(f"Decoded LSB secret text: '{lsb_res.get('payload_preview')[:80]}'")
-
+            
             return {
                 "classification": "LSB_PAYLOAD",
                 "method": method_desc,

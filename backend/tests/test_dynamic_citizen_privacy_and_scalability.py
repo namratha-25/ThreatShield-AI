@@ -4,6 +4,18 @@ from httpx import AsyncClient, ASGITransport
 from backend.app.main import app
 
 
+async def _auth_citizen_with_otp(ac: AsyncClient, mobile: str):
+    send_res = await ac.post("/api/auth/citizen/send-otp", json={"mobile_number": mobile})
+    assert send_res.status_code == 200
+    server_otp = send_res.json()["demo_otp"]
+    verify_res = await ac.post("/api/auth/citizen/verify-otp", json={
+        "mobile_number": mobile,
+        "otp": server_otp
+    })
+    assert verify_res.status_code == 200
+    return verify_res
+
+
 @pytest.mark.asyncio
 async def test_dynamic_citizens_arbitrary_registration_and_otp():
     """
@@ -25,11 +37,12 @@ async def test_dynamic_citizens_arbitrary_registration_and_otp():
             send_res = await ac.post("/api/auth/citizen/send-otp", json={"mobile_number": c["mobile"]})
             assert send_res.status_code == 200
             assert send_res.json()["success"] is True
+            server_otp = send_res.json()["demo_otp"]
 
             # 2. Verify OTP
             verify_res = await ac.post("/api/auth/citizen/verify-otp", json={
                 "mobile_number": c["mobile"],
-                "otp": "123456"
+                "otp": server_otp
             })
             assert verify_res.status_code == 200
             data = verify_res.json()
@@ -53,7 +66,7 @@ async def test_dynamic_citizens_can_submit_multiple_complaints_with_unique_refer
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         mobile_a = f"98{random.randint(10000000, 99999999)}"
-        auth_res = await ac.post("/api/auth/citizen/verify-otp", json={"mobile_number": mobile_a, "otp": "123456"})
+        auth_res = await _auth_citizen_with_otp(ac, mobile_a)
         token_a = auth_res.json()["access_token"]
         user_id_a = auth_res.json()["user"]["id"]
         headers_a = {"Authorization": f"Bearer {token_a}"}
@@ -122,12 +135,12 @@ async def test_dynamic_citizens_pairwise_isolation_and_rejection():
         mobile_2 = f"98{random.randint(10000000, 99999999)}"
 
         # Authenticate Citizen 1
-        res1 = await ac.post("/api/auth/citizen/verify-otp", json={"mobile_number": mobile_1, "otp": "123456"})
+        res1 = await _auth_citizen_with_otp(ac, mobile_1)
         token_1 = res1.json()["access_token"]
         headers_1 = {"Authorization": f"Bearer {token_1}"}
 
         # Authenticate Citizen 2
-        res2 = await ac.post("/api/auth/citizen/verify-otp", json={"mobile_number": mobile_2, "otp": "123456"})
+        res2 = await _auth_citizen_with_otp(ac, mobile_2)
         token_2 = res2.json()["access_token"]
         headers_2 = {"Authorization": f"Bearer {token_2}"}
 
@@ -204,12 +217,12 @@ async def test_dynamic_investigator_citizen_conversation_flow():
         mobile_intruder = f"98{random.randint(10000000, 99999999)}"
 
         # Authenticate citizen
-        c_res = await ac.post("/api/auth/citizen/verify-otp", json={"mobile_number": mobile_citizen, "otp": "123456"})
+        c_res = await _auth_citizen_with_otp(ac, mobile_citizen)
         c_token = c_res.json()["access_token"]
         c_headers = {"Authorization": f"Bearer {c_token}"}
 
         # Authenticate intruder citizen
-        i_res = await ac.post("/api/auth/citizen/verify-otp", json={"mobile_number": mobile_intruder, "otp": "123456"})
+        i_res = await _auth_citizen_with_otp(ac, mobile_intruder)
         i_token = i_res.json()["access_token"]
         i_headers = {"Authorization": f"Bearer {i_token}"}
 
@@ -281,13 +294,13 @@ async def test_case_promotion_links_case_to_actual_citizen_owner():
         mobile_other = f"98{random.randint(10000000, 99999999)}"
 
         # Citizen 1
-        c1_res = await ac.post("/api/auth/citizen/verify-otp", json={"mobile_number": mobile_citizen, "otp": "123456"})
+        c1_res = await _auth_citizen_with_otp(ac, mobile_citizen)
         c1_token = c1_res.json()["access_token"]
         c1_id = c1_res.json()["user"]["id"]
         c1_headers = {"Authorization": f"Bearer {c1_token}"}
 
         # Citizen 2
-        c2_res = await ac.post("/api/auth/citizen/verify-otp", json={"mobile_number": mobile_other, "otp": "123456"})
+        c2_res = await _auth_citizen_with_otp(ac, mobile_other)
         c2_token = c2_res.json()["access_token"]
         c2_headers = {"Authorization": f"Bearer {c2_token}"}
 

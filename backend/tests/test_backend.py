@@ -830,7 +830,7 @@ async def test_cyber_defense_steganography_demo_embed_access():
         import hashlib
         original_carrier_fixture = b"\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x01\x00H\x00H\x00\x00\xFF\xDB\xFF\xD9"
         hash_before = hashlib.sha256(original_carrier_fixture).hexdigest()
-
+        
         # Call the demo embedding multiple times
         for msg in ["TEST_1", "TEST_2", "TAMPER_PROBE"]:
             res_repeat = await client.post("/api/defense/steganography/demo-embed", json={"secret_message": msg}, headers=defense_headers)
@@ -840,3 +840,8 @@ async def test_cyber_defense_steganography_demo_embed_access():
 
         hash_after = hashlib.sha256(original_carrier_fixture).hexdigest()
         assert hash_before == hash_after, "Original carrier fixture must not be mutated"
+
+
+
+
+

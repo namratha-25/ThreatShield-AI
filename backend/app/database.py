@@ -8,27 +8,18 @@ from backend.app.config import settings
 Path(settings.DATA_DIR).mkdir(parents=True, exist_ok=True)
 Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
 
-# Normalize database URL for async SQLAlchemy drivers
-database_url = settings.DATABASE_URL
+# Normalize Postgres URL for asyncpg if user passes postgres:// or postgresql://
+db_url = settings.DATABASE_URL
+if db_url.startswith("postgres://"):
+    db_url = db_url.replace("postgres://", "postgresql+asyncpg://", 1)
+elif db_url.startswith("postgresql://") and "+asyncpg" not in db_url:
+    db_url = db_url.replace("postgresql://", "postgresql+asyncpg://", 1)
 
-if database_url.startswith("postgres://"):
-    database_url = database_url.replace(
-        "postgres://", "postgresql+asyncpg://", 1
-    )
-elif database_url.startswith("postgresql://"):
-    database_url = database_url.replace(
-        "postgresql://", "postgresql+asyncpg://", 1
-    )
-
-# Create async database engine
+# Create engine
 engine = create_async_engine(
-    database_url,
+    db_url,
     echo=False,
-    connect_args=(
-        {"check_same_thread": False}
-        if database_url.startswith("sqlite")
-        else {}
-    )
+    connect_args={"check_same_thread": False} if "sqlite" in db_url else {}
 )
 
 # Async session factory
@@ -45,14 +36,39 @@ Base = declarative_base()
 
 def run_safe_migrations(sync_conn):
     """
-    Cross-database, non-destructive schema migrations.
-    Supports SQLite and PostgreSQL.
+    Checks existing tables and applies non-destructive ALTER TABLE ADD COLUMN
+    for any missing fields across SQLite and PostgreSQL dialects.
     """
     import logging
-    import re
-    from sqlalchemy import inspect, text
-
+    from sqlalchemy import text, inspect
     logger = logging.getLogger("threatshield.migrations")
+    dialect_name = sync_conn.dialect.name
+    is_sqlite = dialect_name == "sqlite"
+
+    def get_existing_columns(table_name: str) -> set:
+        insp = inspect(sync_conn)
+        if not insp.has_table(table_name):
+            return set()
+        return {col["name"] for col in insp.get_columns(table_name)}
+
+    def add_missing_columns(table_name: str, cols: list):
+        try:
+            existing = get_existing_columns(table_name)
+            if not existing:
+                return
+            for col_name, col_def in cols:
+                if col_name not in existing:
+                    clean_def = col_def
+                    if not is_sqlite:
+                        clean_def = (
+                            col_def.replace("BOOLEAN DEFAULT 0", "BOOLEAN DEFAULT FALSE")
+                            .replace("BOOLEAN DEFAULT 1", "BOOLEAN DEFAULT TRUE")
+                            .replace("DATETIME", "TIMESTAMP")
+                        )
+                    sync_conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {clean_def};"))
+                    logger.info(f"Migrated {table_name} table: added {col_name}")
+        except Exception as e:
+            logger.warning(f"{table_name} migration notice: {e}")
 
     incident_cols = [
         ("description", "TEXT"),
@@ -81,6 +97,7 @@ def run_safe_migrations(sync_conn):
         ("stage_8_report_json", "TEXT DEFAULT '{}'"),
         ("updated_at", "DATETIME")
     ]
+    add_missing_columns("incidents", incident_cols)
 
     evidence_cols = [
         ("source_origin", "VARCHAR DEFAULT 'Seized Target Device'"),
@@ -92,6 +109,7 @@ def run_safe_migrations(sync_conn):
         ("parent_evidence_id", "VARCHAR"),
         ("tags_json", "TEXT DEFAULT '[]'")
     ]
+    add_missing_columns("evidence_items", evidence_cols)
 
     coc_cols = [
         ("transferor_name", "VARCHAR"),
@@ -104,6 +122,7 @@ def run_safe_migrations(sync_conn):
         ("previous_status", "VARCHAR DEFAULT 'In Storage'"),
         ("resulting_status", "VARCHAR DEFAULT 'Under Examination'")
     ]
+    add_missing_columns("chain_of_custody", coc_cols)
 
     case_cols = [
         ("lifecycle_stage", "VARCHAR DEFAULT 'reported'"),
@@ -144,12 +163,16 @@ def run_safe_migrations(sync_conn):
         ("citizen_status", "VARCHAR DEFAULT 'Case Assigned'"),
         ("citizen_user_id", "VARCHAR")
     ]
+    add_missing_columns("cases", case_cols)
 
     user_cols = [
         ("badge_number", "VARCHAR DEFAULT 'INV-001'"),
         ("department", "VARCHAR DEFAULT 'Cyber Defense Command'"),
-        ("mobile_number", "VARCHAR")
+        ("mobile_number", "VARCHAR"),
+        ("designation", "VARCHAR"),
+        ("specialization", "VARCHAR")
     ]
+    add_missing_columns("users", user_cols)
 
     complaint_cols = [
         ("incident_date", "VARCHAR"),
@@ -165,6 +188,7 @@ def run_safe_migrations(sync_conn):
         ("routing_history", "TEXT DEFAULT '[]'"),
         ("citizen_user_id", "VARCHAR")
     ]
+    add_missing_columns("citizen_complaints", complaint_cols)
 
     case_file_cols = [
         ("is_usb_evidence", "BOOLEAN DEFAULT 0"),
@@ -175,6 +199,7 @@ def run_safe_migrations(sync_conn):
         ("read_only_verified", "BOOLEAN DEFAULT 1"),
         ("extracted_indicators", "TEXT DEFAULT '[]'")
     ]
+    add_missing_columns("case_files", case_file_cols)
 
     case_msg_cols = [
         ("message_type", "VARCHAR DEFAULT 'standard'"),
@@ -184,81 +209,15 @@ def run_safe_migrations(sync_conn):
         ("sender_id", "VARCHAR"),
         ("recipient_id", "VARCHAR")
     ]
+    add_missing_columns("case_messages", case_msg_cols)
 
-    profile_cols = [
-        ("designation", "VARCHAR"),
-        ("specialization", "VARCHAR")
+    audit_cols = [
+        ("sequence_num", "INTEGER"),
+        ("prev_hash", "VARCHAR(64)"),
+        ("entry_hash", "VARCHAR(64)")
     ]
+    add_missing_columns("audit_logs", audit_cols)
 
-    def add_missing_columns(table_name, columns):
-        inspector = inspect(sync_conn)
-
-        if not inspector.has_table(table_name):
-            logger.info(
-                f"Skipping {table_name}: table will be created by SQLAlchemy."
-            )
-            return
-
-        existing = {
-            column["name"]
-            for column in inspector.get_columns(table_name)
-        }
-
-        for col_name, col_def in columns:
-            if col_name in existing:
-                continue
-
-            definition = col_def
-
-            if sync_conn.dialect.name == "postgresql":
-                definition = re.sub(
-                    r"\bBOOLEAN\s+DEFAULT\s+0\b",
-                    "BOOLEAN DEFAULT FALSE",
-                    definition,
-                    flags=re.IGNORECASE,
-                )
-                definition = re.sub(
-                    r"\bBOOLEAN\s+DEFAULT\s+1\b",
-                    "BOOLEAN DEFAULT TRUE",
-                    definition,
-                    flags=re.IGNORECASE,
-                )
-                definition = re.sub(
-                    r"\bDATETIME\b",
-                    "TIMESTAMP",
-                    definition,
-                    flags=re.IGNORECASE,
-                )
-
-            sync_conn.execute(
-                text(
-                    f"ALTER TABLE {table_name} "
-                    f"ADD COLUMN {col_name} {definition}"
-                )
-            )
-            logger.info(
-                f"Migrated {table_name}: added {col_name}"
-            )
-
-    migration_groups = [
-        ("incidents", incident_cols),
-        ("evidence_items", evidence_cols),
-        ("chain_of_custody", coc_cols),
-        ("cases", case_cols),
-        ("users", user_cols + profile_cols),
-        ("citizen_complaints", complaint_cols),
-        ("case_files", case_file_cols),
-        ("case_messages", case_msg_cols),
-    ]
-
-    for table_name, columns in migration_groups:
-        try:
-            add_missing_columns(table_name, columns)
-        except Exception:
-            logger.exception(
-                f"Migration failed for table {table_name}"
-            )
-            raise
 
 async def get_db():
     async with AsyncSessionLocal() as session:
@@ -268,5 +227,3 @@ async def get_db():
         except Exception:
             await session.rollback()
             raise
-        finally:
-            await session.close()

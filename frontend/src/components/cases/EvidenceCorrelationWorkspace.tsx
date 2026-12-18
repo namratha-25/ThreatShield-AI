@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Hash,
-  ShieldCheck,
-  Clock,
+import { 
+  Hash, 
+  ShieldCheck, 
+  Clock, 
   Plus
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';

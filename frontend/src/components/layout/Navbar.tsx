@@ -44,10 +44,10 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 bg-cardBg/95 backdrop-blur-md border-b border-shieldBorder shadow-subtle">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+        
         {/* Brand & Tagline */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 min-w-0">
           <BrandLogo size="md" linkTo="/" taglineResponsive={true} />
         </div>
 
@@ -74,21 +74,21 @@ export const Navbar: React.FC = () => {
         </nav>
 
         {/* User Identity / Actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <ThemeToggle />
 
           {isAuthenticated && user ? (
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setIsProfileModalOpen(true)}
                 title="View Authenticated Personnel Credentials"
-                className="flex items-center gap-2 text-left p-1.5 rounded-xl hover:bg-secondaryBg border border-transparent hover:border-shieldBorder transition group"
+                className="flex items-center gap-2 text-left p-1 sm:p-1.5 rounded-xl hover:bg-secondaryBg border border-transparent hover:border-shieldBorder transition group"
               >
-                <div className="w-8 h-8 rounded-lg bg-[#E8EFE5] dark:bg-[#1E2B21] border border-[#CFD8CC] dark:border-[#2F4233] flex items-center justify-center text-[#3D5A45] dark:text-[#8BB094] group-hover:scale-105 transition-transform">
+                <div className="w-8 h-8 rounded-lg bg-[#E8EFE5] dark:bg-[#1E2B21] border border-[#CFD8CC] dark:border-[#2F4233] flex items-center justify-center text-[#3D5A45] dark:text-[#8BB094] group-hover:scale-105 transition-transform shrink-0">
                   <UserIcon className="w-4 h-4" />
                 </div>
-                <div className="hidden sm:flex flex-col">
+                <div className="hidden md:flex flex-col">
                   <span className="text-xs font-bold text-primaryText group-hover:text-forestGreen transition">
                     {user.full_name}
                   </span>
@@ -99,7 +99,10 @@ export const Navbar: React.FC = () => {
                   </span>
                 </div>
               </button>
-              <Badge variant={user.role === 'citizen' ? 'success' : user.role === 'cyber_defense' ? 'cyan' : user.role === 'supervisor' ? 'cyan' : user.role === 'digital_forensics' ? 'violet' : 'success'}>
+              <Badge
+                variant={user.role === 'citizen' ? 'success' : user.role === 'cyber_defense' ? 'cyan' : user.role === 'supervisor' ? 'cyan' : user.role === 'digital_forensics' ? 'violet' : 'success'}
+                className="hidden md:inline-flex"
+              >
                 {user.role === 'citizen' ? 'Citizen' : user.role === 'soc_analyst' ? 'SOC Analyst' : user.role === 'supervisor' ? 'Supervisor' : user.role.replace('_', ' ')}
               </Badge>
               <button
@@ -113,9 +116,10 @@ export const Navbar: React.FC = () => {
           ) : (
             <Link
               to="/login"
-              className="px-3 sm:px-4 py-1.5 text-xs font-semibold rounded-lg bg-[#3D5A45] hover:bg-[#2E4534] text-white shadow-sm transition"
+              className="px-2.5 sm:px-4 py-1.5 text-xs font-semibold rounded-lg bg-[#3D5A45] hover:bg-[#2E4534] text-white shadow-sm transition whitespace-nowrap"
             >
-              Sign In / Citizen Portal
+              <span className="sm:hidden">Sign In</span>
+              <span className="hidden sm:inline">Sign In / Citizen Portal</span>
             </Link>
           )}
 
@@ -167,8 +171,8 @@ export const Navbar: React.FC = () => {
           onClose={() => setIsProfileModalOpen(false)}
           title="Official Personnel Credentials & Warrant Profile"
         >
-          <PersonnelProfileCard
-            user={user}
+          <PersonnelProfileCard 
+            user={user} 
             onClose={() => setIsProfileModalOpen(false)}
             onSelectCase={(caseId) => {
               setIsProfileModalOpen(false);

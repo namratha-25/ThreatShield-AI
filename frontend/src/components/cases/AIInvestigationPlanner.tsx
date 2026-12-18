@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
-import {
-  Bot,
-  Sparkles,
-  HelpCircle,
-  AlertTriangle,
-  Mail,
-  Globe,
-  Paperclip,
-  Activity,
+import { 
+  Bot, 
+  Sparkles, 
+  HelpCircle, 
+  AlertTriangle, 
+  Mail, 
+  Globe, 
+  Paperclip, 
+  Activity, 
   RefreshCw,
   Info,
   Check,
@@ -32,12 +32,12 @@ export const AIInvestigationPlanner: React.FC<AIInvestigationPlannerProps> = ({
 
   if (!caseData) return null;
 
-  const aiAnalysis = caseData.ai_analysis && typeof caseData.ai_analysis === 'object'
-    ? caseData.ai_analysis
+  const aiAnalysis = caseData.ai_analysis && typeof caseData.ai_analysis === 'object' 
+    ? caseData.ai_analysis 
     : {};
 
-  const recommendations: any[] = Array.isArray(aiAnalysis.recommendations)
-    ? aiAnalysis.recommendations
+  const recommendations: any[] = Array.isArray(aiAnalysis.recommendations) 
+    ? aiAnalysis.recommendations 
     : [];
 
   const handleGeneratePlan = async () => {
@@ -178,8 +178,8 @@ export const AIInvestigationPlanner: React.FC<AIInvestigationPlannerProps> = ({
         <Info className="w-4 h-4 text-electricCyan shrink-0 mt-0.5" />
         <div>
           <strong className="text-primaryText font-semibold">Investigative AI Transparency Notice:</strong>{' '}
-          All findings below are generated locally by ThreatShield rule-based pattern matching and simulated heuristics.
-          Extracted indicators are explicitly separated from confirmed malicious infrastructure.
+          All findings below are generated locally by ThreatShield rule-based pattern matching and simulated heuristics. 
+          Extracted indicators are explicitly separated from confirmed malicious infrastructure. 
           SOC Investigators retain complete authority to accept, reject, or mark each hypothesis for forensic verification.
         </div>
       </div>
@@ -209,7 +209,7 @@ export const AIInvestigationPlanner: React.FC<AIInvestigationPlannerProps> = ({
             const currentDecision = rec.decision || 'pending';
 
             return (
-              <div
+              <div 
                 key={rec.id || idx}
                 className="p-4 rounded-xl border border-shieldBorder bg-cardBg hover:border-electricCyan/40 transition-colors shadow-sm space-y-3"
               >

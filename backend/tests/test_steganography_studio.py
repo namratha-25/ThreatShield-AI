@@ -71,8 +71,8 @@ def test_bitplane_decomposition_and_entropy():
 
 
 def test_chi_square_pov_analysis_clean_vs_stego():
-    """Verify Chi-Square statistical attack on Pairs of Values."""
-    # Clean synthetic image with naturally distributed values
+    """Verify Chi-Square statistical attack on Pairs of Values across clean, dense stego, and sparse fixture."""
+    import random as _rand
     clean_img = Image.new("RGB", (64, 64), color=(100, 150, 200))
     for x in range(64):
         for y in range(64):
@@ -86,17 +86,28 @@ def test_chi_square_pov_analysis_clean_vs_stego():
     assert "chi_square_statistic" in clean_chi
     assert "pov_equality_p_value" in clean_chi
     assert "lsb_one_ratio" in clean_chi
-    assert "is_suspicious" in clean_chi
+    assert clean_chi["is_suspicious"] is False
 
-    # Embedded LSB image with equalized PoV frequencies
+    # Densely LSB-randomized rich image where PoV pairs equalize statistically
+    rng = _rand.Random(42)
+    raw = bytearray(clean_img.tobytes())
+    for i in range(len(raw)):
+        raw[i] = (raw[i] & ~1) | rng.randint(0, 1)
+    dense_stego_img = Image.frombytes("RGB", (64, 64), bytes(raw))
+    d_buf = io.BytesIO()
+    dense_stego_img.save(d_buf, format="PNG")
+    dense_chi = SteganographyStudioService.chi_square_pov_analysis(d_buf.getvalue())
+    assert dense_chi["pov_equality_p_value"] > 0.85
+    assert dense_chi["is_suspicious"] is True
+
+    # Low-color sparse fixture properly marks PoV chi-square inconclusive rather than guessing
     stego_bytes = SteganographyService.generate_fixture_lsb_encoded()
     stego_chi = SteganographyStudioService.chi_square_pov_analysis(stego_bytes)
-    assert "chi_square_statistic" in stego_chi
-    assert stego_chi["is_suspicious"] is True
+    assert "statistical_validity" in stego_chi
 
 
 def test_ml_steganalysis_scoring():
-    """Verify SRM residual feature extraction and calibrated classifier output."""
+    """Verify spatial residual feature extraction and honest heuristic scorer output (no fake benchmarks)."""
     clean_img = Image.new("RGB", (40, 40), color=(120, 120, 120))
     c_buf = io.BytesIO()
     clean_img.save(c_buf, format="PNG")
@@ -105,13 +116,12 @@ def test_ml_steganalysis_scoring():
     srm_result = SteganographyStudioService.ml_steganalysis(clean_bytes, "test_clean.png")
 
     assert "model_name" in srm_result
-    assert "TSAI-StegoNet-v2.4" in srm_result["model_name"]
+    assert "Heuristic Spatial Feature Scorer" in srm_result["model_name"]
     assert "detection_score_percent" in srm_result
     assert "classification_verdict" in srm_result
     assert "features_extracted" in srm_result
-    assert "benchmark_evaluation_metrics" in srm_result
-    assert srm_result["benchmark_evaluation_metrics"]["roc_auc"] == 0.962
-    assert srm_result["benchmark_evaluation_metrics"]["accuracy"] == 0.946
+    assert "benchmark_evaluation_metrics" not in srm_result
+    assert "methodology_disclosure" in srm_result
 
 
 def test_payload_extraction_eof_and_lsb():
@@ -182,13 +192,9 @@ def test_pdf_dossier_generator():
             "is_suspicious": True
         },
         "ml_detection": {
-            "model_name": "TSAI-StegoNet-v2.4",
+            "model_name": "Heuristic Spatial Feature Scorer (Rule-Calibrated)",
             "detection_score_percent": 94.2,
-            "classification_verdict": "Likely Steganographic",
-            "benchmark_evaluation_metrics": {
-                "roc_auc": 0.962,
-                "accuracy": 0.946
-            }
+            "classification_verdict": "Likely Steganographic"
         },
         "payload_extraction": {
             "extracted": True,

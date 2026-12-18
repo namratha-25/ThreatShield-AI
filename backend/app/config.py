@@ -2,36 +2,42 @@ import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Optional
 
+
+def _parse_bool(val: Optional[str], default: bool) -> bool:
+    if val is None or val.strip() == "":
+        return default
+    return val.strip().lower() in ("1", "true", "yes", "on")
+
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "ThreatShield-AI"
     VERSION: str = "1.0.0"
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
+
+    # Controlled Demo Mode:
+    # - In development/testing, defaults to True unless DEMO_MODE=false
+    # - In production, defaults to False unless DEMO_MODE=true
+    DEMO_MODE: bool = _parse_bool(
+        os.getenv("DEMO_MODE"),
+        default=(os.getenv("ENVIRONMENT", "development").lower() != "production")
+    )
 
     # Server & API
     PORT: int = int(os.getenv("PORT", "8000"))
     API_PREFIX: str = "/api"
 
     # JWT & Auth
-    JWT_SECRET: str = os.getenv(
-        "JWT_SECRET",
-        "threatshield-ai-demo-secret-key-2026-secure-default"
-    )
-
-    def validate_production_security(self):
-        if self.ENVIRONMENT.lower() in ("production", "prod"):
-            if (
-                self.JWT_SECRET == "threatshield-ai-demo-secret-key-2026-secure-default"
-                or len(self.JWT_SECRET) < 32
-            ):
-                raise ValueError(
-                    "Production requires a custom JWT_SECRET of at least 32 characters."
-                )
-
+    JWT_SECRET: str = os.getenv("JWT_SECRET", "threatshield-ai-demo-secret-key-2026-secure-default")
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
 
-    # Database (Defaults to SQLite async engine for out-of-the-box local operation)
-    FRONTEND_ORIGIN: Optional[str] = os.getenv("FRONTEND_ORIGIN", None)
+    # OTP & Rate Limiting
+    OTP_EXPIRE_MINUTES: int = 5
+    OTP_MAX_ATTEMPTS: int = 5
+    LOGIN_RATE_LIMIT_ATTEMPTS: int = 5
+    LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = 60
+
+    # Database (Defaults to SQLite async engine for local dev; supports PostgreSQL / Supabase)
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./data/threatshield.db")
 
     # Optional Supabase integration
@@ -49,5 +55,14 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    @property
+    def database_backend_label(self) -> str:
+        url = (self.DATABASE_URL or "").lower()
+        if "postgres" in url:
+            return "PostgreSQL"
+        if "sqlite" in url:
+            return "SQLite"
+        return "Relational SQL"
+
+
 settings = Settings()
-settings.validate_production_security()

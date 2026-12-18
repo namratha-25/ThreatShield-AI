@@ -1,12 +1,12 @@
 import React from 'react';
-import {
-  Shield,
-  Award,
-  Briefcase,
-  Key,
-  CheckCircle2,
-  Building2,
-  Crosshair,
+import { 
+  Shield, 
+  Award, 
+  Briefcase, 
+  Key, 
+  CheckCircle2, 
+  Building2, 
+  Crosshair, 
   Lock,
   ChevronRight,
   X,
@@ -141,7 +141,7 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
       'dossier:review': 'Judicial Dossier Review',
       'audit:view': 'Tamper-Evident Audit Inspection',
       'staff:manage': 'Personnel Command',
-      'evidence:intake': 'Hardware Write-Blocker Ingestion',
+      'evidence:intake': 'Simulated Write-Blocker Intake',
       'evidence:chain_of_custody': 'Chain of Custody Certification',
       'timeline:edit': 'Investigation Timeline Sequencing',
       'report:synthesize': '15-Section Report Synthesis',
@@ -244,18 +244,18 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
 
       {/* Middle Row: Assigned Cases Links & Security Permissions */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-4">
-
+        
         {/* Left Column: Assigned Cases Snippet */}
         <div className="lg:col-span-5 space-y-2">
           <span className="text-xs font-bold text-forestGreen uppercase tracking-wider flex items-center gap-1.5">
             <Briefcase className="w-3.5 h-3.5 text-[#3D5A45]" />
             Active Case Docket ({assignedCount})
           </span>
-
+          
           {user.assigned_cases && user.assigned_cases.length > 0 ? (
             <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
               {user.assigned_cases.map((c) => (
-                <div
+                <div 
                   key={c.id}
                   onClick={() => onSelectCase && onSelectCase(c.id)}
                   className="p-2.5 rounded-xl bg-secondaryBg/70 hover:bg-secondaryBg border border-shieldBorder transition flex items-center justify-between cursor-pointer group text-xs"
@@ -274,7 +274,7 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
             </div>
           ) : (
             <div className="p-3 rounded-xl bg-secondaryBg/40 border border-shieldBorder/60 text-xs text-secondaryText text-center font-mono">
-              {user.role === 'supervisor'
+              {user.role === 'supervisor' 
                 ? 'Supervisory oversight applies across all department cases.'
                 : 'No pending cases currently assigned to docket.'}
             </div>
@@ -289,7 +289,7 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
           </span>
           <div className="flex flex-wrap gap-1.5">
             {permissions.map((perm) => (
-              <span
+              <span 
                 key={perm}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#E8EFE5] dark:bg-[#1E2B21] text-[#1B3322] dark:text-[#A8C7AF] border border-[#CFD8CC] dark:border-[#2F4233] shadow-2xs"
               >

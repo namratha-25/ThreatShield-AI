@@ -72,6 +72,9 @@ async def mark_notification_as_read(
     if not notif:
         raise HTTPException(status_code=404, detail="Notification not found.")
 
+    if notif.user_id not in (current_user.id, current_user.email):
+        raise HTTPException(status_code=403, detail="Access denied: Notification belongs to another user.")
+
     notif.is_read = True
     notif.read_at = datetime.now(timezone.utc)
     await db.commit()

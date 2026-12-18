@@ -23,6 +23,7 @@ class LogAnalysisResponse(BaseModel):
     observed_facts: List[str]
     attack_hypothesis: str
     recommended_containment: List[str]
+    alerts: List[Dict[str, Any]] = []
     analysis_engine: str
     timestamp: str
 

@@ -1,23 +1,23 @@
 import React, { useState, useEffect } from 'react';
-import {
-  ShieldCheck,
-  AlertTriangle,
-  PhoneCall,
-  CreditCard,
-  ArrowRight,
-  Sparkles,
-  FolderHeart,
-  Lock,
-  Key,
-  Globe,
-  Eye,
-  EyeOff,
-  Award,
-  CheckCircle,
-  RotateCcw,
-  AlertOctagon,
-  Check,
-  Zap,
+import { 
+  ShieldCheck, 
+  AlertTriangle, 
+  PhoneCall, 
+  CreditCard, 
+  ArrowRight, 
+  Sparkles, 
+  FolderHeart, 
+  Lock, 
+  Key, 
+  Globe, 
+  Eye, 
+  EyeOff, 
+  Award, 
+  CheckCircle, 
+  RotateCcw, 
+  AlertOctagon, 
+  Check, 
+  Zap, 
   Shield,
   Mic,
   Image as ImageIcon,
@@ -696,20 +696,22 @@ export const PublicSafetyPortal: React.FC = () => {
         </Card>
       )}
 
-      {/* Main Tab Navigation */}
-      <div className="flex border-b border-shieldBorder gap-2 overflow-x-auto pb-1">
+      {/* Main Tab Navigation - Responsive Multi-Line Wrapping Pills (zero overlap on desktop & 390px mobile) */}
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-shieldBorder pb-3">
         <button
+          type="button"
           onClick={() => setActiveTab('file_complaint')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
             activeTab === 'file_complaint'
-              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border-b-2 border-forestGreen font-bold'
-              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg'
+              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border border-forestGreen/50 font-bold shadow-xs'
+              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg border border-transparent'
           }`}
         >
-          <FileText className="w-4 h-4 text-forestGreen" />
-          File Cybercrime Complaint
+          <FileText className="w-3.5 h-3.5 text-forestGreen shrink-0" />
+          <span>File Cybercrime Complaint</span>
         </button>
         <button
+          type="button"
           onClick={() => {
             setActiveTab('track_complaint');
             if (!trackedComplaint) {
@@ -717,113 +719,122 @@ export const PublicSafetyPortal: React.FC = () => {
               if (targetRef) handleTrackComplaint(targetRef);
             }
           }}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
             activeTab === 'track_complaint'
-              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border-b-2 border-forestGreen font-bold'
-              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg'
+              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border border-forestGreen/50 font-bold shadow-xs'
+              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg border border-transparent'
           }`}
         >
-          <Search className="w-4 h-4 text-forestGreen" />
-          Track My Complaint
+          <Search className="w-3.5 h-3.5 text-forestGreen shrink-0" />
+          <span>Track My Complaint</span>
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('scam_checker')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
             activeTab === 'scam_checker'
-              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border-b-2 border-forestGreen font-bold'
-              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg'
+              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border border-forestGreen/50 font-bold shadow-xs'
+              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg border border-transparent'
           }`}
         >
-          <Sparkles className="w-4 h-4" />
-          AI Scam & Phishing Checker
+          <Sparkles className="w-3.5 h-3.5 shrink-0" />
+          <span>AI Scam & Phishing Checker</span>
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('password_strength')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
             activeTab === 'password_strength'
-              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border-b-2 border-forestGreen font-bold'
-              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg'
+              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border border-forestGreen/50 font-bold shadow-xs'
+              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg border border-transparent'
           }`}
         >
-          <Lock className="w-4 h-4" />
-          Password Strength Analyser
+          <Lock className="w-3.5 h-3.5 shrink-0" />
+          <span>Password Strength Analyser</span>
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('url_detector')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
             activeTab === 'url_detector'
-              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border-b-2 border-forestGreen font-bold'
-              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg'
+              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border border-forestGreen/50 font-bold shadow-xs'
+              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg border border-transparent'
           }`}
         >
-          <Globe className="w-4 h-4" />
-          Fake Website & URL Detector
+          <Globe className="w-3.5 h-3.5 shrink-0" />
+          <span>Fake Website & URL Detector</span>
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('upi_shield')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
             activeTab === 'upi_shield'
-              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border-b-2 border-forestGreen font-bold'
-              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg'
+              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border border-forestGreen/50 font-bold shadow-xs'
+              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg border border-transparent'
           }`}
         >
-          <CreditCard className="w-4 h-4" />
-          3-Stage UPI Fraud Shield
+          <CreditCard className="w-3.5 h-3.5 shrink-0" />
+          <span>3-Stage UPI Fraud Shield</span>
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('deepfake_screen')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
             activeTab === 'deepfake_screen'
-              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border-b-2 border-forestGreen font-bold'
-              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg'
+              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border border-forestGreen/50 font-bold shadow-xs'
+              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg border border-transparent'
           }`}
         >
-          <ImageIcon className="w-4 h-4" />
-          Deepfake Image Screening
+          <ImageIcon className="w-3.5 h-3.5 shrink-0" />
+          <span>Deepfake Image Screening</span>
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('audio_screen')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
             activeTab === 'audio_screen'
-              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border-b-2 border-forestGreen font-bold'
-              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg'
+              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border border-forestGreen/50 font-bold shadow-xs'
+              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg border border-transparent'
           }`}
         >
-          <Mic className="w-4 h-4" />
-          Voice Cloning Screening
+          <Mic className="w-3.5 h-3.5 shrink-0" />
+          <span>Voice Cloning Screening</span>
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('game')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
             activeTab === 'game'
-              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border-b-2 border-forestGreen font-bold'
-              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg'
+              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border border-forestGreen/50 font-bold shadow-xs'
+              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg border border-transparent'
           }`}
         >
-          <Award className="w-4 h-4" />
-          Cyber Awareness Game (Multi-Level)
+          <Award className="w-3.5 h-3.5 shrink-0" />
+          <span>Cyber Awareness Game</span>
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('deepfake_guide')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
             activeTab === 'deepfake_guide'
-              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border-b-2 border-forestGreen font-bold'
-              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg'
+              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border border-forestGreen/50 font-bold shadow-xs'
+              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg border border-transparent'
           }`}
         >
-          <Zap className="w-4 h-4" />
-          Deepfake & Voice Clone Guide
+          <Zap className="w-3.5 h-3.5 shrink-0" />
+          <span>Deepfake & Voice Guide</span>
         </button>
         <button
+          type="button"
           onClick={() => setActiveTab('my_cases')}
-          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors whitespace-nowrap ${
+          className={`flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
             activeTab === 'my_cases'
-              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border-b-2 border-forestGreen font-bold'
-              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg'
+              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border border-forestGreen/50 font-bold shadow-xs'
+              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg border border-transparent'
           }`}
         >
-          <FolderHeart className="w-4 h-4" />
-          My Safety Reports ({myCases.length})
+          <FolderHeart className="w-3.5 h-3.5 shrink-0" />
+          <span>My Safety Reports ({myCases.length})</span>
         </button>
       </div>
 
@@ -1512,7 +1523,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     Electricity Threat
                   </button>
                   <button
-                    onClick={() => setMessageText("Part-Time Job Opportunity! Earn Rs. 3500 - 5000 daily from home by simply liking YouTube videos. Contact recruiter on Telegram @TaskManagerBonus.")}
+                    onClick={() => setMessageText("Part-Time Job Opportunity! Earn Rs. 3500 - 5000 daily from home by simply liking YouTube videos. Pay a refundable Rs. 500 registration fee to start. Contact recruiter on Telegram @TaskManagerBonus.")}
                     className="px-2 py-1 rounded bg-[#DCE5D4] hover:bg-[#C8D5BD] border border-shieldBorder text-[11px] text-primaryText"
                   >
                     Telegram Job Scam
@@ -2027,10 +2038,10 @@ export const PublicSafetyPortal: React.FC = () => {
                     Recipient is in my saved phone contacts
                   </label>
                 </div>
-                <Button
-                  className="w-full"
-                  size="sm"
-                  variant="primary"
+                <Button 
+                  className="w-full" 
+                  size="sm" 
+                  variant="primary" 
                   disabled={isAnalyzingUPI}
                   onClick={handleAnalyzeUPI}
                 >
@@ -2207,9 +2218,11 @@ export const PublicSafetyPortal: React.FC = () => {
                         </div>
                       </div>
                       <div className="sm:text-right">
-                        <span className="text-secondaryText text-[10px] uppercase block">Probabilistic Confidence</span>
-                        <span className="text-sm font-bold text-indigo-300">
-                          {(deepfakeResult.confidence_score * 100).toFixed(0)}% ({deepfakeResult.confidence_tier} CONFIDENCE)
+                        <span className="text-secondaryText text-[10px] uppercase block">Heuristic Screening Tier</span>
+                        <span className="text-sm font-bold text-indigo-400">
+                          {deepfakeResult.confidence_score > 0
+                            ? `${(deepfakeResult.confidence_score * 100).toFixed(0)}% (${deepfakeResult.confidence_tier})`
+                            : `${deepfakeResult.confidence_tier} HEURISTIC TIER`}
                         </span>
                       </div>
                     </div>

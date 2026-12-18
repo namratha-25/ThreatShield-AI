@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import {
-  FileText,
-  Clock,
-  UserCheck,
-  CheckCircle2,
-  History,
-  Edit3,
-  Link as LinkIcon,
+import { 
+  FileText, 
+  Clock, 
+  UserCheck, 
+  CheckCircle2, 
+  History, 
+  Edit3, 
+  Link as LinkIcon, 
   Activity
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
@@ -31,8 +31,8 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
   if (!caseData) return null;
 
   // Strict linked complaint contract: CMP-2026-XXXX or "Not Linked" (never invent an ID)
-  const linkedComplaintId = caseData.complaint_reference_id && caseData.complaint_reference_id.trim()
-    ? caseData.complaint_reference_id
+  const linkedComplaintId = caseData.complaint_reference_id && caseData.complaint_reference_id.trim() 
+    ? caseData.complaint_reference_id 
     : 'Not Linked';
 
   const priority = (caseData.severity || 'medium').toLowerCase();

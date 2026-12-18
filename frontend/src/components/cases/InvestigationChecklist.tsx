@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import {
-  CheckCircle2,
-  Clock,
-  CircleDot,
-  User,
-  Calendar,
-  CheckSquare,
+import { 
+  CheckCircle2, 
+  Clock, 
+  CircleDot, 
+  User, 
+  Calendar, 
+  CheckSquare, 
   AlertCircle
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
@@ -93,7 +93,7 @@ export const InvestigationChecklist: React.FC<InvestigationChecklistProps> = ({
 
         {/* Dynamic Progress Bar */}
         <div className="w-full bg-secondaryBg h-2.5 rounded-full overflow-hidden border border-shieldBorder/40">
-          <div
+          <div 
             className="bg-electricCyan h-full rounded-full transition-all duration-300"
             style={{ width: `${completionPercentage}%` }}
           />
@@ -127,22 +127,22 @@ export const InvestigationChecklist: React.FC<InvestigationChecklistProps> = ({
           const isInProgress = task.status === 'In Progress';
 
           return (
-            <div
+            <div 
               key={task.id || idx}
               className={`p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-colors ${
-                isCompleted
-                  ? 'bg-secondaryBg/20'
-                  : isInProgress
-                  ? 'bg-blue-500/5'
+                isCompleted 
+                  ? 'bg-secondaryBg/20' 
+                  : isInProgress 
+                  ? 'bg-blue-500/5' 
                   : 'bg-cardBg hover:bg-secondaryBg/10'
               }`}
             >
               <div className="flex items-start gap-3">
                 <div className={`mt-0.5 shrink-0 font-mono text-xs font-bold w-6 h-6 rounded flex items-center justify-center border ${
-                  isCompleted
-                    ? 'bg-emerald-500 text-white border-emerald-600'
-                    : isInProgress
-                    ? 'bg-blue-500 text-white border-blue-600'
+                  isCompleted 
+                    ? 'bg-emerald-500 text-white border-emerald-600' 
+                    : isInProgress 
+                    ? 'bg-blue-500 text-white border-blue-600' 
                     : 'bg-secondaryBg text-secondaryText border-shieldBorder'
                 }`}>
                   {idx + 1}
@@ -186,10 +186,10 @@ export const InvestigationChecklist: React.FC<InvestigationChecklistProps> = ({
                   disabled={updatingTaskId === task.id}
                   onChange={(e) => handleStatusChange(task.id, e.target.value)}
                   className={`text-xs font-semibold px-2.5 py-1.5 rounded-lg border focus:outline-none focus:ring-1 focus:ring-electricCyan cursor-pointer transition ${
-                    isCompleted
-                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
-                      : isInProgress
-                      ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/40'
+                    isCompleted 
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40' 
+                      : isInProgress 
+                      ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/40' 
                       : 'bg-inputBg text-secondaryText border-shieldBorder hover:text-primaryText'
                   }`}
                 >
