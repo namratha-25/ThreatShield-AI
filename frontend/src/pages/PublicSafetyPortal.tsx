@@ -37,6 +37,8 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { CaseConversationThread } from '../components/cases/CaseConversationThread';
+import { LiveScamRoom } from '../components/safety/LiveScamRoom';
+import type { ComplaintPrefill } from '../components/safety/scamRoom';
 import { ScamResult, UPISafetyResult, Case, URLCheckResult, GameLevel, GameEvaluationResult } from '../types';
 import { useAuth } from '../context/AuthContext';
 
@@ -81,7 +83,6 @@ export const PublicSafetyPortal: React.FC = () => {
   const [isKnownContact, setIsKnownContact] = useState(false);
   const [upiResult, setUpiResult] = useState<UPISafetyResult | null>(null);
   const [isAnalyzingUPI, setIsAnalyzingUPI] = useState(false);
-  const [checkedChecklist, setCheckedChecklist] = useState<Record<number, boolean>>({});
 
   // Playable Cyber Awareness Game State
   const [gameLevels, setGameLevels] = useState<GameLevel[]>([]);
@@ -533,6 +534,20 @@ export const PublicSafetyPortal: React.FC = () => {
     } finally {
       setIsAnalyzingUPI(false);
     }
+  };
+
+  // Live Scam Room: open the complaint form pre-filled from the checked message
+  const handleScamRoomComplaint = (prefill: ComplaintPrefill) => {
+    const today = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
+    setComplaintType(prefill.incidentType);
+    setComplaintDescription(prefill.description);
+    setSuspectVpa(prefill.suspectVpa || '');
+    setSuspectPhone(prefill.suspectPhone || '');
+    setSuspectUrl(prefill.suspectUrl || '');
+    setIncidentDate(today);
+    setDiscoveryDate(today);
+    setActiveTab('file_complaint');
+    window.scrollTo({ top: 0 });
   };
 
   // ----------------------------------------------------
@@ -1976,30 +1991,8 @@ export const PublicSafetyPortal: React.FC = () => {
           </div>
 
           {upiStage === 'before' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card className="p-5 border-shieldBorder bg-cardBg shadow-card space-y-3">
-                <h4 className="text-sm font-bold text-primaryText flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-shieldSuccess" /> Pre-Payment Verification Checklist
-                </h4>
-                <div className="space-y-2 text-xs text-primaryText">
-                  {[
-                    'Did an online marketplace buyer claim they sent money via QR code? (99.9% Fraud)',
-                    'Verify the merchant VPA name matches their genuine registered business.',
-                    'Check for misspelled handles like @okaxis-refund or @ybl-claim.',
-                    'Remember: Genuine refunds never require reverse scan authorization.'
-                  ].map((item, idx) => (
-                    <label key={idx} className="flex items-start gap-2 p-2 rounded bg-cardBg border border-shieldBorder cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={!!checkedChecklist[idx]}
-                        onChange={() => setCheckedChecklist({ ...checkedChecklist, [idx]: !checkedChecklist[idx] })}
-                        className="mt-0.5 rounded text-emerald-600 focus:ring-0"
-                      />
-                      <span>{item}</span>
-                    </label>
-                  ))}
-                </div>
-              </Card>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+              <LiveScamRoom onFileComplaint={handleScamRoomComplaint} />
 
               <Card className="p-5 border-shieldBorder bg-cardBg shadow-card space-y-3">
                 <h4 className="text-sm font-bold text-primaryText flex items-center gap-2">

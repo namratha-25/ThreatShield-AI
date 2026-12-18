@@ -1,8 +1,10 @@
+import json
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from backend.app.config import settings
 from backend.app.database import engine, Base, AsyncSessionLocal
@@ -127,6 +129,20 @@ async def health_check():
         "database_backend": db_type,
         "ai_engine": "rule_and_evidence_grounded_pipeline"
     }
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request, exc):
+    """
+    422 without echoing the rejected input: the default handler repeats it back, which
+    leaks whatever was sent (passwords, PINs) and turns NaN or broken unicode into a 500.
+    """
+    errors = [{"type": e["type"], "loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]
+    return Response(
+        content=json.dumps({"detail": errors}),  # ASCII-escaped, so any text is encodable
+        status_code=422,
+        media_type="application/json",
+    )
 
 
 @app.exception_handler(Exception)

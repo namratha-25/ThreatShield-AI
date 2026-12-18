@@ -478,6 +478,9 @@ class ThreatShieldAIEngine:
         text = message_or_vpa.lower()
         is_scam = False
         warning = ""
+        matched_terms: List[str] = []
+        remote_terms = [t for t in ("anydesk", "teamviewer", "rustdesk", "screen") if t in text]
+        lure_terms = [t for t in ("refund", "support", "cashback") if t in text]
 
         # Fundamental Rule Check: Receiving money never requires PIN
         if direction == "receiving":
@@ -487,14 +490,16 @@ class ThreatShieldAIEngine:
                 "In the Indian UPI architecture (NPCI), RECEIVING MONEY NEVER REQUIRES ENTERING A UPI PIN. "
                 "If someone sent a QR code, link, or 'Collect Request' claiming it is required to receive funds, IT IS 100% A FRAUD ATTEMPT."
             )
-        elif "anydesk" in text or "teamviewer" in text or "rustdesk" in text or "screen" in text:
+        elif remote_terms:
             is_scam = True
+            matched_terms = remote_terms
             warning = (
                 "CRITICAL FRAUD ALERT: The sender is requesting screen sharing or remote desktop access. "
                 "Fraudsters use this to observe your UPI PIN and drain your account balance. Immediately disconnect."
             )
-        elif not is_known and ("refund" in text or "support" in text or "cashback" in text):
+        elif not is_known and lure_terms:
             is_scam = True
+            matched_terms = lure_terms
             warning = (
                 "HIGH RISK: Unsolicited cashback, lottery, or refund claims from unknown parties are typical phishing bait. "
                 "Legitimate customer support never asks you to approve UPI requests."
@@ -526,5 +531,6 @@ class ThreatShieldAIEngine:
                 "National Cybercrime Helpline": "1930",
                 "National Cybercrime Reporting Portal": "https://cybercrime.gov.in",
                 "NPCI Dispute Portal": "https://www.npci.org.in/what-we-do/upi/dispute-redressal-mechanism"
-            }
+            },
+            "matched_terms": matched_terms,
         }

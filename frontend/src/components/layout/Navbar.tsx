@@ -75,7 +75,7 @@ export const Navbar: React.FC = () => {
 
         {/* User Identity / Actions */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-          <ThemeToggle />
+          <div className="hidden sm:block"><ThemeToggle /></div>
 
           {isAuthenticated && user ? (
             <div className="flex items-center gap-1.5 sm:gap-3">

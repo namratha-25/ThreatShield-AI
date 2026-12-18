@@ -23,9 +23,15 @@ class SlidingWindowRateLimiter:
         while bucket and bucket[0] <= cutoff:
             bucket.popleft()
 
-    def check_and_record(self, key: str, max_attempts: Optional[int] = None, window_seconds: Optional[int] = None) -> int:
+    def check_and_record(
+        self,
+        key: str,
+        max_attempts: Optional[int] = None,
+        window_seconds: Optional[int] = None,
+        detail: str = "Too many authentication attempts. Please wait a minute before trying again.",
+    ) -> int:
         """
-        Records an attempt for `key`. Raises HTTP 429 if limit exceeded.
+        Records an attempt for `key`. Raises HTTP 429 with `detail` if limit exceeded.
         Returns remaining attempts.
         """
         limit = max_attempts if max_attempts is not None else self.max_attempts
@@ -42,7 +48,7 @@ class SlidingWindowRateLimiter:
                 retry_after = max(1, int(win - (now - bucket[0])) + 1)
                 raise HTTPException(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    detail="Too many authentication attempts. Please wait a minute before trying again.",
+                    detail=detail,
                     headers={"Retry-After": str(retry_after)}
                 )
 

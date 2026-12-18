@@ -135,6 +135,7 @@ export interface UPISafetyResult {
   critical_rules: string[];
   recommended_checklist: string[];
   official_helplines: Record<string, string>;
+  matched_terms?: string[];
 }
 
 export interface Notification {

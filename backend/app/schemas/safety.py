@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Literal, Annotated
 
 class ScamCheckRequest(BaseModel):
     message_text: str = Field(..., min_length=5, description="Pasted SMS, WhatsApp message, email, or job offer")
@@ -37,6 +37,7 @@ class UPIContextResponse(BaseModel):
     critical_rules: List[str]
     recommended_checklist: List[str]
     official_helplines: Dict[str, str]
+    matched_terms: List[str] = []  # words in the input that triggered the verdict, for highlighting
 
 class QuizQuestion(BaseModel):
     id: str
@@ -52,4 +53,17 @@ class URLCheckRequest(BaseModel):
 
 class GameCompletionRequest(BaseModel):
     answers: Dict[str, str] = {}
+
+
+# --- Live Scam Room ---
+
+ScamRoomAction = Literal["pay", "reply", "block"]
+ScamRoomFlagId = Annotated[str, Field(min_length=1, max_length=32)]
+
+
+class ScamRoomAttemptRequest(BaseModel):
+    """Shape only. Unknown scenarios (404) and flags the scenario doesn't have (422) are checked when grading."""
+    scenario_id: str = Field(..., min_length=1, max_length=64)
+    actions: List[ScamRoomAction] = Field(..., min_length=1, max_length=2)
+    flags_spotted: List[ScamRoomFlagId] = Field(default_factory=list, max_length=20)
 

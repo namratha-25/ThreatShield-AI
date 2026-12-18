@@ -2,7 +2,8 @@ import json
 import datetime
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, desc, or_
+from sqlalchemy import select, desc, or_, case, insert, update
+from sqlalchemy.exc import IntegrityError
 from typing import List, Optional
 
 from backend.app.database import get_db
@@ -17,9 +18,13 @@ from backend.app.schemas.safety import (
     UPIContextResponse,
     QuizQuestion,
     URLCheckRequest,
-    GameCompletionRequest
+    GameCompletionRequest,
+    ScamRoomAttemptRequest
 )
-from backend.app.core.dependencies import get_optional_user, get_current_user, record_audit
+from backend.app.core.dependencies import get_optional_user, get_current_user, record_audit, require_role
+from backend.app.core.rate_limit import extract_client_ip
+from backend.app.models.scam_room import ScamRoomProgress
+from backend.app.services import scam_room_service
 from backend.app.services.ai_engine import ThreatShieldAIEngine
 from backend.app.services.safety_engine import SafetyEngineService
 
@@ -286,3 +291,131 @@ async def screen_synthetic_audio(
     return SafetyEngineService.screen_synthetic_audio(contents, filename)
 
 
+# ---------------------------------------------------------------------------
+# Live Scam Room: bilingual scam scenarios with server-side grading and
+# per-user progress. Scenarios are public; saving progress needs a citizen
+# (or public safety) account.
+# ---------------------------------------------------------------------------
+
+SCAM_ROOM_ROLES = ["citizen", "public_safety"]
+
+
+async def _scam_room_progress(db: AsyncSession, user_id: str) -> dict:
+    scenarios = scam_room_service.load_scenarios()
+    result = await db.execute(select(ScamRoomProgress).where(ScamRoomProgress.user_id == user_id))
+    rows = {r.scenario_id: r for r in result.scalars().all()}
+
+    levels = []
+    next_level = len(scenarios)
+    for idx, sc in enumerate(scenarios):
+        row = rows.get(sc["id"])
+        if row is None and next_level == len(scenarios):
+            next_level = idx
+        levels.append({
+            "level": idx + 1,
+            "scenario_id": sc["id"],
+            "played": row is not None,
+            "max_points": scam_room_service.max_points(sc),
+            **(row.to_dict() if row else {"attempts": 0, "best_points": 0, "ever_correct": False}),
+        })
+
+    return {
+        "levels": levels,
+        "total_levels": len(scenarios),
+        "completed_levels": sum(1 for lv in levels if lv["played"]),
+        "next_level": next_level,
+        "total_score": sum(lv["best_points"] for lv in levels),
+        "max_score": sum(lv["max_points"] for lv in levels),
+    }
+
+
+@router.get("/scam-room/scenarios")
+async def get_scam_room_scenarios():
+    """All Live Scam Room scenarios in play order, in English and Telugu."""
+    scenarios = scam_room_service.load_scenarios()
+    return {"scenarios": scenarios, "total_levels": len(scenarios)}
+
+
+@router.get("/scam-room/progress")
+async def get_scam_room_progress(
+    current_user: User = Depends(require_role(SCAM_ROOM_ROLES)),
+    db: AsyncSession = Depends(get_db)
+):
+    """The signed-in user's saved Live Scam Room progress and score."""
+    return await _scam_room_progress(db, current_user.id)
+
+
+async def _save_scam_room_attempt(db: AsyncSession, user_id: str, scenario_id: str, grade: dict) -> None:
+    """Records one play, keeping the best result. Safe when the same user submits twice at once."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    row = ScamRoomProgress
+    points, flags = grade["points"], len(grade["spotted_flags"])
+    values = {
+        "attempts": row.attempts + 1,
+        "best_points": case((row.best_points < points, points), else_=row.best_points),
+        "best_flags_spotted": case((row.best_flags_spotted < flags, flags), else_=row.best_flags_spotted),
+        "last_action": grade["final_action"],
+        "last_points": points,
+        "last_played_at": now,
+    }
+    if grade["correct"]:
+        values["ever_correct"] = True
+    bump = (
+        update(row)
+        .where(row.user_id == user_id, row.scenario_id == scenario_id)
+        .values(**values)
+        .execution_options(synchronize_session=False)
+    )
+    if (await db.execute(bump)).rowcount:
+        return
+    try:
+        await db.execute(insert(row).values(
+            user_id=user_id,
+            scenario_id=scenario_id,
+            attempts=1,
+            best_points=points,
+            ever_correct=grade["correct"],
+            best_flags_spotted=flags,
+            last_action=grade["final_action"],
+            last_points=points,
+            first_played_at=now,
+            last_played_at=now,
+        ))
+    except IntegrityError:
+        # A simultaneous first play created the row between our UPDATE and INSERT.
+        await db.rollback()
+        await db.execute(bump)
+
+
+@router.post("/scam-room/attempts")
+async def submit_scam_room_attempt(
+    payload: ScamRoomAttemptRequest,
+    request: Request,
+    current_user: User = Depends(require_role(SCAM_ROOM_ROLES)),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Grades one play of a level on the server and saves the user's best result.
+    Returns the grade and the updated progress.
+    """
+    scam_room_service.scam_room_rate_limiter.check_and_record(
+        f"scam_room:user:{current_user.id}",
+        detail="Too many Scam Room attempts. Please wait a minute before trying again.",
+    )
+    scam_room_service.scam_room_rate_limiter.check_and_record(
+        f"scam_room:ip:{extract_client_ip(request)}",
+        max_attempts=120,
+        detail="Too many Scam Room attempts. Please wait a minute before trying again.",
+    )
+
+    scenario = scam_room_service.get_scenario(payload.scenario_id)
+    if scenario is None:
+        raise HTTPException(status_code=404, detail="Unknown Scam Room scenario.")
+    try:
+        grade = scam_room_service.grade_attempt(scenario, list(payload.actions), payload.flags_spotted)
+    except scam_room_service.InvalidAttempt as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+    user_id = current_user.id  # read before any rollback expires current_user
+    await _save_scam_room_attempt(db, user_id, scenario["id"], grade)
+    return {**grade, "progress": await _scam_room_progress(db, user_id)}
