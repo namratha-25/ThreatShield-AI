@@ -33,11 +33,34 @@ import { CaseConversationThread } from '../components/cases/CaseConversationThre
 import { PersonnelProfileCard } from '../components/layout/PersonnelProfileCard';
 import { 
   EvidenceItem, 
-  ChainOfCustodyRecord, 
   ForensicInvestigation,
+  ForensicReportData,
   IntegrityVerificationResult,
   ForensicDatabaseAnalytics
 } from '../types';
+
+const NO_DATA = 'No data recorded';
+
+type PlanItem = NonNullable<ForensicInvestigation['stage_2_plan']['checklist']>[number];
+
+// A to-do list to start from. Nothing here is done until the examiner says so.
+const SUGGESTED_PLAN: PlanItem[] = [
+  { id: 't1', task: 'Acquire the original files', status: 'pending' },
+  { id: 't2', task: 'Verify the SHA-256 of every stored file', status: 'pending' },
+  { id: 't3', task: 'Read the EXIF metadata, camera model and GPS coordinates', status: 'pending' },
+  { id: 't4', task: 'Screen the files for hidden payloads', status: 'pending' },
+  { id: 't5', task: 'Put the events from all sources in order', status: 'pending' },
+  { id: 't6', task: 'Write the forensic report', status: 'pending' }
+];
+
+const screeningLabel = (anomaly?: boolean) =>
+  anomaly == null ? NO_DATA : anomaly ? 'ANOMALY DETECTED' : 'NO ANOMALY FOUND';
+
+const recordedList = (items?: string[]) => items?.length ? (
+  <ul className="list-disc list-inside space-y-1 text-secondaryText">
+    {items.map(item => <li key={item}>{item}</li>)}
+  </ul>
+) : <p className="text-secondaryText">{NO_DATA}</p>;
 
 export const ForensicsPortal: React.FC = () => {
   const { user } = useAuth();
@@ -62,6 +85,7 @@ export const ForensicsPortal: React.FC = () => {
   const [isSavingStage, setIsSavingStage] = useState(false);
   const [stageSaveSuccess, setStageSaveSuccess] = useState(false);
   const [closureModalOpen, setClosureModalOpen] = useState(false);
+  const [reportData, setReportData] = useState<ForensicReportData | null>(null);
   const [closureReason, setClosureReason] = useState('');
 
   // Citizen Complaint Referrals Queue for Stage 1
@@ -88,12 +112,11 @@ export const ForensicsPortal: React.FC = () => {
   // =========================================================================
   // CHAIN OF CUSTODY LEDGER STATE (EMBEDDED IN STAGE 8 & REPORT)
   // =========================================================================
-  const [chainOfCustody, setChainOfCustody] = useState<ChainOfCustodyRecord[]>([]);
   const [transferModalOpen, setTransferModalOpen] = useState(false);
-  const [transferAction, setTransferAction] = useState('Custody Transfer to Forensic Lab');
-  const [transferTransferee, setTransferTransferee] = useState('Lab Technician Priya Nair');
-  const [transferLocation, setTransferLocation] = useState('Forensic Vault B-02');
-  const [transferReason, setTransferReason] = useState('Court Presentation Preparation');
+  const [transferAction, setTransferAction] = useState('Custody transfer');
+  const [transferTransferee, setTransferTransferee] = useState('');
+  const [transferLocation, setTransferLocation] = useState('');
+  const [transferReason, setTransferReason] = useState('');
 
   // =========================================================================
   // METADATA & ARTIFACT INSPECTOR STATE (TAB EXIF)
@@ -137,6 +160,28 @@ export const ForensicsPortal: React.FC = () => {
     fetchDatabaseAnalytics();
   }, []);
 
+  // Stages 5 to 8 show the saved records. The server hashes every stored file again for this.
+  const investigationId = activeInvestigation?.id;
+  const fetchReportData = async () => {
+    if (!investigationId) return;
+    try {
+      setReportData(await apiRequest<ForensicReportData>(`/forensics/investigations/${investigationId}/report-data`));
+    } catch (err) {
+      setReportData(null);
+      console.error('Failed to load the report records:', err);
+    }
+  };
+  useEffect(() => {
+    if (activeStageNum >= 5) fetchReportData();
+  }, [investigationId, activeStageNum]);
+
+  const caseEvidence = evidenceList.filter(e => e.case_id === activeInvestigation?.case_id);
+  const openTransferModal = () => {
+    if (!caseEvidence.some(e => e.id === selectedEvidence?.id)) setSelectedEvidence(caseEvidence[0]);
+    setTransferModalOpen(true);
+  };
+  const findings = Object.entries(reportData?.findings || {}).filter(([, value]) => Array.isArray(value) ? value.length : value);
+
   const fetchCases = async () => {
     try {
       const data = await apiRequest<any[]>('/forensics/cases');
@@ -167,7 +212,6 @@ export const ForensicsPortal: React.FC = () => {
       setEvidenceList(items);
       if (items.length > 0) {
         setSelectedEvidence(items[0]);
-        fetchChainOfCustody(items[0].id);
       }
     } catch (err) {
       console.error('Failed to load evidence items:', err);
@@ -186,15 +230,6 @@ export const ForensicsPortal: React.FC = () => {
     }
   };
 
-  const fetchChainOfCustody = async (evidenceId: string) => {
-    try {
-      const records = await apiRequest<ChainOfCustodyRecord[]>(`/forensics/evidence/${evidenceId}/chain-of-custody`);
-      setChainOfCustody(records);
-    } catch (err) {
-      console.error('Failed to load chain of custody:', err);
-    }
-  };
-
   const fetchDatabaseAnalytics = async () => {
     setIsLoadingAnalytics(true);
     try {
@@ -209,12 +244,12 @@ export const ForensicsPortal: React.FC = () => {
 
   // Direct Evidence Upload Handler
   const handleDirectEvidenceUpload = async (file: File) => {
-    const targetCaseId = uploadCaseId || activeInvestigation?.case_id || (casesList[0]?.id || 'active');
+    const targetCaseId = activeInvestigation?.case_id || uploadCaseId || (casesList[0]?.id || 'active');
     setIsUploadingEvidence(true);
     try {
       const formData = new FormData();
       formData.append('case_id', targetCaseId);
-      formData.append('notes', 'Evidence artifact seized and uploaded to forensic vault');
+      formData.append('notes', 'Uploaded through the forensics portal');
       formData.append('file', file);
       const res = await apiRequest<any>('/forensics/evidence/upload', {
         method: 'POST',
@@ -243,7 +278,7 @@ export const ForensicsPortal: React.FC = () => {
     } else if (activeStageNum === 2) {
       stageData = activeInvestigation.stage_2_plan || {};
     } else if (activeStageNum === 3) {
-      stageData = { evidence_ids: evidenceList.map(e => e.id) };
+      stageData = { evidence_ids: caseEvidence.map(e => e.id) };
     } else if (activeStageNum === 4) {
       stageData = activeInvestigation.stage_4_integrity || {};
     } else if (activeStageNum === 5) {
@@ -287,7 +322,7 @@ export const ForensicsPortal: React.FC = () => {
     if (!activeInvestigation) return;
     try {
       const formData = new FormData();
-      formData.append('closure_reason', closureReason || 'Forensic examination finalized and statutory report filed.');
+      formData.append('closure_reason', closureReason.trim());
       const updated = await apiRequest<ForensicInvestigation>(
         `/forensics/investigations/${activeInvestigation.id}/close`,
         {
@@ -297,7 +332,7 @@ export const ForensicsPortal: React.FC = () => {
       );
       setActiveInvestigation(updated);
       setClosureModalOpen(false);
-      alert('Forensic investigation officially closed and archived in judicial evidence registry.');
+      alert('Forensic investigation closed.');
       fetchDatabaseAnalytics();
     } catch (err: any) {
       alert(`Failed to close investigation: ${err.message}`);
@@ -305,24 +340,15 @@ export const ForensicsPortal: React.FC = () => {
   };
 
   // Integrity Verification Handler
-  const handleVerifyIntegrity = async (evidence: EvidenceItem, testMismatchedHash: boolean = false) => {
+  const handleVerifyIntegrity = async (evidence: EvidenceItem) => {
     setIsVerifyingIntegrity(true);
     setIntegrityResult(null);
     try {
-      const hashToSend = testMismatchedHash
-        ? '0000000000000000000000000000000000000000000000000000000000000000'
-        : evidence.file_hash_sha256;
-
       const res = await apiRequest<IntegrityVerificationResult>('/forensics/evidence/verify-integrity', {
         method: 'POST',
-        body: JSON.stringify({
-          evidence_id: evidence.id,
-          comparison_filename: evidence.filename,
-          comparison_hash: hashToSend
-        })
+        body: JSON.stringify({ evidence_id: evidence.id })
       });
       setIntegrityResult(res);
-      fetchChainOfCustody(evidence.id);
       fetchDatabaseAnalytics();
     } catch (err: any) {
       alert(`Integrity verification failed: ${err.message}`);
@@ -339,15 +365,13 @@ export const ForensicsPortal: React.FC = () => {
         method: 'POST',
         body: JSON.stringify({
           action: transferAction,
-          performed_by_name: transferTransferee,
           transferee_name: transferTransferee,
-          dest_location: transferLocation,
-          reason: transferReason,
-          notes: `Formal evidence transfer to ${transferLocation} for ${transferReason}.`
+          dest_location: transferLocation || undefined,
+          reason: transferReason
         })
       });
       setTransferModalOpen(false);
-      fetchChainOfCustody(selectedEvidence.id);
+      fetchReportData();
       fetchDatabaseAnalytics();
       alert('Chain of custody ledger updated with new transfer transaction.');
     } catch (err: any) {
@@ -439,7 +463,7 @@ export const ForensicsPortal: React.FC = () => {
   const handleDownloadHashReport = () => {
     if (!hashResult) return;
     const lines = [
-      `THREATSHIELD-AI DIGITAL FORENSICS — CRYPTOGRAPHIC HASH AUDIT CERTIFICATE`,
+      `THREATSHIELD-AI DIGITAL FORENSICS — HASH REPORT`,
       `Generated: ${hashResult.timestamp || new Date().toISOString()}`,
       `Input Source: ${hashResult.source_identifier}`,
       `Input Type: ${hashResult.input_type.toUpperCase()}`,
@@ -458,7 +482,7 @@ export const ForensicsPortal: React.FC = () => {
         `Verification Verdict: ${hashResult.verification_message || 'N/A'}`
       ] : []),
       `========================================================================`,
-      `Examiner: Dr. Elena Vance | Senior Forensic Analyst | DEU-01`
+      `Created by: ${user?.full_name || NO_DATA}`
     ];
     const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -515,7 +539,7 @@ export const ForensicsPortal: React.FC = () => {
         throw new Error(errJson?.detail || `Failed to download PDF report (HTTP ${res.status}).`);
       }
       const blob = await res.blob();
-      let downloadFilename = `DF_Forensic_Report_${activeInvestigation.case_id || activeInvestigation.id.slice(0, 8)}.pdf`;
+      let downloadFilename = `DF_Forensic_Report_${activeInvestigation.case_number || activeInvestigation.id.slice(0, 8)}.pdf`;
       const disposition = res.headers.get('content-disposition');
       if (disposition && disposition.includes('filename=')) {
         const match = disposition.match(/filename="?([^";]+)"?/);
@@ -544,14 +568,14 @@ export const ForensicsPortal: React.FC = () => {
     const currentIntake = activeInvestigation.stage_1_intake || {};
     const updatedIntake = {
       ...currentIntake,
-      case_number: ref.reference_id,
+      complaint_reference_id: ref.reference_id,
       title: `${ref.incident_type}: ${ref.victim_name}`,
       complainant: ref.victim_name,
-      contact: ref.contact_phone || ref.contact_email || 'Not Provided',
+      contact: ref.contact_phone || ref.contact_email || '',
       reporting_source: `Citizen Portal (${ref.reference_id})`,
       allegation: ref.description,
-      reported_loss: ref.financial_loss_amount ? `₹${ref.financial_loss_amount.toLocaleString()}` : 'N/A',
-      incident_date: ref.incident_date || new Date().toISOString().slice(0, 10),
+      reported_loss: ref.financial_loss_amount ? `₹${ref.financial_loss_amount.toLocaleString()}` : '',
+      incident_date: ref.incident_date || '',
       priority: 'high'
     };
     setActiveInvestigation({
@@ -585,14 +609,14 @@ export const ForensicsPortal: React.FC = () => {
               <BrandLogo size="xs" showTagline={false} />
               <span className="text-secondaryText/40">•</span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-[#E6F4F1] dark:bg-[#132A26] text-[#0F766E] dark:text-[#2DD4BF] border border-[#0F766E]/30">
-                Statutory Laboratory Unit • DEU-01
+                Digital Forensics
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-brand font-extrabold text-forestGreen tracking-tight">
               Digital Forensics Laboratory
             </h1>
             <p className="text-xs text-secondaryText mt-0.5">
-              Court-admissible digital evidence extraction, EXIF geotag inspection, cryptographic hash verification, and 8-stage judicial investigation workflow.
+              Evidence intake, metadata and GPS inspection, SHA-256 checks of stored files, and an 8-stage investigation workflow.
             </p>
           </div>
         </div>
@@ -693,31 +717,31 @@ export const ForensicsPortal: React.FC = () => {
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#E6F4F1] dark:bg-[#132A26] text-[#0F766E] dark:text-[#2DD4BF] border border-[#0F766E]/30 font-mono">
-                  JUDICIAL FORENSIC DOSSIER
+                  FORENSIC CASE
                 </span>
                 {activeInvestigation?.is_closed ? (
-                  <Badge variant="success">JUDICIAL REPORT FILED (CLOSED)</Badge>
+                  <Badge variant="success">CLOSED</Badge>
                 ) : (
                   <Badge variant="warning">UNDER ACTIVE FORENSIC EXAMINATION</Badge>
                 )}
-                <Badge variant="danger">{activeInvestigation?.priority?.toUpperCase() || 'HIGH'} PRIORITY</Badge>
+                <Badge variant="danger">PRIORITY: {activeInvestigation?.priority?.toUpperCase() || 'NOT RECORDED'}</Badge>
               </div>
               <h2 className="text-lg font-extrabold text-forestGreen mt-1.5">
-                {activeInvestigation?.title || 'Digital Evidence Examination Docket'}
+                {activeInvestigation?.title || NO_DATA}
               </h2>
               <div className="text-xs text-secondaryText mt-1 flex items-center gap-4 flex-wrap">
-                <span>Unit: <strong className="text-primaryText">{activeInvestigation?.assigned_team || 'Digital Evidence Unit (DEU-01)'}</strong></span>
-                <span>Lead Examiner: <strong className="text-primaryText">{activeInvestigation?.investigator_name || 'Dr. Elena Vance'}</strong></span>
-                <span>Type: <strong className="text-primaryText">{activeInvestigation?.case_type || 'Digital Media & Image Forensics'}</strong></span>
+                <span>Case: <strong className="text-primaryText font-mono">{activeInvestigation?.case_number || NO_DATA}</strong></span>
+                <span>Lead Examiner: <strong className="text-primaryText">{activeInvestigation?.investigator_name || NO_DATA}</strong></span>
+                <span>Type: <strong className="text-primaryText">{activeInvestigation?.case_type || NO_DATA}</strong></span>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
               {activeInvestigation?.is_closed ? (
-                <Badge variant="success" className="px-3 py-1">Case Filed with Court</Badge>
+                <Badge variant="success" className="px-3 py-1">Case Closed</Badge>
               ) : (
                 <Button variant="danger" size="sm" onClick={() => setClosureModalOpen(true)} className="text-xs">
-                  <CheckCircle className="w-3.5 h-3.5 mr-1" /> Finalize & File Judicial Report
+                  <CheckCircle className="w-3.5 h-3.5 mr-1" /> Close Investigation
                 </Button>
               )}
             </div>
@@ -764,7 +788,7 @@ export const ForensicsPortal: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-shieldBorder pb-4 gap-3">
               <div>
                 <span className="text-xs font-bold text-forestGreen uppercase tracking-wider font-mono">
-                  STATUTORY STAGE {activeStageNum} OF 8
+                  STAGE {activeStageNum} OF 8
                 </span>
                 <h3 className="text-base font-extrabold text-primaryText mt-0.5">
                   {STAGE_NAMES[activeStageNum - 1]}
@@ -867,12 +891,9 @@ export const ForensicsPortal: React.FC = () => {
                     <label className="text-xs font-semibold text-primaryText block mb-1">Investigation Case Number / Docket ID</label>
                     <input
                       type="text"
-                      value={activeInvestigation.stage_1_intake?.case_number || activeInvestigation.case_id || 'FOR-2026-092'}
-                      onChange={e => setActiveInvestigation({
-                        ...activeInvestigation,
-                        stage_1_intake: { ...activeInvestigation.stage_1_intake, case_number: e.target.value }
-                      })}
-                      className="w-full bg-secondaryBg border border-shieldBorder rounded-xl px-3 py-2 text-primaryText font-mono"
+                      value={activeInvestigation.case_number || NO_DATA}
+                      readOnly
+                      className="w-full bg-secondaryBg/60 border border-shieldBorder rounded-xl px-3 py-2 text-secondaryText font-mono"
                     />
                   </div>
                   <div>
@@ -904,7 +925,7 @@ export const ForensicsPortal: React.FC = () => {
                     <label className="text-xs font-semibold text-primaryText block mb-1">Reporting Source</label>
                     <input
                       type="text"
-                      value={activeInvestigation.stage_1_intake?.reporting_source || 'Citizen Cybercrime Portal'}
+                      value={activeInvestigation.stage_1_intake?.reporting_source || ''}
                       onChange={e => setActiveInvestigation({
                         ...activeInvestigation,
                         stage_1_intake: { ...activeInvestigation.stage_1_intake, reporting_source: e.target.value }
@@ -916,7 +937,7 @@ export const ForensicsPortal: React.FC = () => {
                     <label className="text-xs font-semibold text-primaryText block mb-1">Assigned Investigator</label>
                     <input
                       type="text"
-                      value={activeInvestigation.investigator_name || 'Dr. Elena Vance'}
+                      value={activeInvestigation.investigator_name || NO_DATA}
                       readOnly
                       className="w-full bg-secondaryBg/60 border border-shieldBorder rounded-xl px-3 py-2 text-secondaryText"
                     />
@@ -963,10 +984,10 @@ export const ForensicsPortal: React.FC = () => {
               <div className="space-y-6">
                 <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-2 text-xs">
                   <span className="font-bold text-forestGreen uppercase tracking-wider block">
-                    Forensic Strategy Pursuant to ISO/IEC 27037 Standards
+                    Examination Plan
                   </span>
                   <p className="text-secondaryText">
-                    Define evidentiary targets, acquire write-blocked images, extract metadata, and systematically verify hypotheses.
+                    {activeInvestigation.stage_2_plan?.checklist ? 'Update each task as you work.' : 'This is a suggested list. Change a status or save the stage to make it the plan for this case.'}
                   </p>
                 </div>
 
@@ -976,14 +997,7 @@ export const ForensicsPortal: React.FC = () => {
                     Investigation Plan Objectives & Action Items
                   </span>
                   <div className="space-y-2">
-                    {(activeInvestigation.stage_2_plan?.checklist || [
-                      { id: 't1', task: 'Acquire original digital evidence containers with hardware write-blocking', status: 'completed', reason: 'Prevent modification of volatile timestamp metadata' },
-                      { id: 't2', task: 'Compute independent MD5, SHA-256, and SHA-512 cryptographic digests', status: 'completed', reason: 'Establish baseline chain of custody' },
-                      { id: 't3', task: 'Extract EXIF metadata, camera make/model, and GPS coordinate markers', status: 'in_progress', reason: 'Correlate reported physical location' },
-                      { id: 't4', task: 'Screen carrier files for structural LSB steganography or EOF appended payloads', status: 'in_progress', reason: 'Identify covert exfiltration channels' },
-                      { id: 't5', task: 'Synthesize cross-source event timeline across file system, EXIF, and SMS logs', status: 'pending', reason: 'Validate chronological sequence of alleged fraud' },
-                      { id: 't6', task: 'Generate 20-section statutory judicial report under Section 65B/79A Evidence Act', status: 'pending', reason: 'Statutory court presentation requirement' }
-                    ]).map((item: any, i: number) => (
+                    {(activeInvestigation.stage_2_plan?.checklist || SUGGESTED_PLAN).map((item: any, i: number) => (
                       <div key={item.id || i} className="p-3.5 bg-secondaryBg border border-shieldBorder rounded-xl flex items-center justify-between gap-3 text-xs">
                         <div className="flex-1">
                           <span className="font-bold text-primaryText block">{item.task}</span>
@@ -992,8 +1006,8 @@ export const ForensicsPortal: React.FC = () => {
                         <select
                           value={item.status}
                           onChange={e => {
-                            const updated = [...(activeInvestigation.stage_2_plan?.checklist || [])];
-                            if (updated[i]) updated[i].status = e.target.value as 'pending' | 'in_progress' | 'completed' | 'na';
+                            const updated = (activeInvestigation.stage_2_plan?.checklist || SUGGESTED_PLAN).map((row, n) =>
+                              n === i ? { ...row, status: e.target.value as PlanItem['status'] } : row);
                             setActiveInvestigation({
                               ...activeInvestigation,
                               stage_2_plan: { ...activeInvestigation.stage_2_plan, checklist: updated }
@@ -1021,22 +1035,12 @@ export const ForensicsPortal: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                   <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-2">
                     <span className="font-bold text-forestGreen uppercase tracking-wider block">Evidentiary Requirements</span>
-                    <ul className="list-disc list-inside space-y-1 text-secondaryText">
-                      <li>Unaltered high-resolution digital image / media files</li>
-                      <li>Associated transaction slip / bank notification screenshot</li>
-                      <li>Signed digital evidence intake certificate</li>
-                      <li>Cryptographic MD5, SHA-256, and SHA-512 verification records</li>
-                    </ul>
+                    {recordedList(activeInvestigation.stage_2_plan?.evidence_requirements)}
                   </div>
 
                   <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-2">
                     <span className="font-bold text-forestGreen uppercase tracking-wider block">Investigative Questions</span>
-                    <ul className="list-disc list-inside space-y-1 text-secondaryText">
-                      <li>Does camera EXIF support complainant's claimed capture timeline?</li>
-                      <li>Are valid decimal GPS coordinates present or stripped?</li>
-                      <li>Was the media file re-encoded or post-processed in photo software?</li>
-                      <li>Is there an embedded steganographic payload or forged overlay?</li>
-                    </ul>
+                    {recordedList(activeInvestigation.stage_2_plan?.key_questions)}
                   </div>
                 </div>
 
@@ -1088,7 +1092,7 @@ export const ForensicsPortal: React.FC = () => {
                 {isUploadingEvidence && (
                   <div className="p-3.5 rounded-xl bg-[#E6F4F1] dark:bg-[#132A26] border border-[#0F766E]/30 text-xs text-[#0F766E] flex items-center gap-2 justify-center font-mono">
                     <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>Executing write-blocking ingestion, computing SHA-512 digests, and registering evidence...</span>
+                    <span>Storing the file and calculating its hashes...</span>
                   </div>
                 )}
 
@@ -1125,11 +1129,8 @@ export const ForensicsPortal: React.FC = () => {
                           </div>
                         </div>
                         <div className="flex items-center justify-between pt-2 border-t border-shieldBorder/60">
-                          <Button size="sm" variant="outline" onClick={() => handleVerifyIntegrity(ev, false)} disabled={isVerifyingIntegrity} className="text-[11px] py-1">
+                          <Button size="sm" variant="outline" onClick={() => handleVerifyIntegrity(ev)} disabled={isVerifyingIntegrity} className="text-[11px] py-1">
                             Verify Digest
-                          </Button>
-                          <Button size="sm" variant="danger" onClick={() => handleVerifyIntegrity(ev, true)} disabled={isVerifyingIntegrity} className="text-[11px] py-1">
-                            Simulate Tamper
                           </Button>
                         </div>
                       </div>
@@ -1142,7 +1143,7 @@ export const ForensicsPortal: React.FC = () => {
                         ? 'bg-statusGreenBg text-statusGreenText border-statusGreenBorder'
                         : 'bg-statusRedBg text-statusRedText border-statusRedBorder'
                     }`}>
-                      Verdict: <strong>{integrityResult.result}</strong> — {integrityResult.explanation}
+                      {integrityResult.comparison_filename}: <strong>{integrityResult.is_match ? 'MATCHED' : 'FAILED'}</strong>. {integrityResult.explanation}.
                     </div>
                   )}
                 </div>
@@ -1192,7 +1193,7 @@ export const ForensicsPortal: React.FC = () => {
                         <div className="space-y-1.5">
                           <div className="flex justify-between border-b border-shieldBorder/60 pb-1">
                             <span className="text-secondaryText">Camera Make:</span>
-                            <span className="font-bold text-primaryText">{selectedEvidence.metadata?.exif?.Make || selectedEvidence.metadata?.camera_info?.make || 'N/A (Stripped / Unrecorded)'}</span>
+                            <span className="font-bold text-primaryText">{selectedEvidence.metadata?.exif?.Make || selectedEvidence.metadata?.camera_info?.make || NO_DATA}</span>
                           </div>
                           <div className="flex justify-between border-b border-shieldBorder/60 pb-1">
                             <span className="text-secondaryText">Camera Model:</span>
@@ -1207,7 +1208,7 @@ export const ForensicsPortal: React.FC = () => {
                             <span className="text-primaryText">
                               {selectedEvidence.metadata?.image_details?.dimensions 
                                 ? `${selectedEvidence.metadata.image_details.dimensions[0]} x ${selectedEvidence.metadata.image_details.dimensions[1]} px` 
-                                : 'Raster dimensions intact'}
+                                : NO_DATA}
                             </span>
                           </div>
                           <div className="flex justify-between">
@@ -1277,22 +1278,24 @@ export const ForensicsPortal: React.FC = () => {
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                         <div className="p-3 bg-cardBg rounded border border-shieldBorder">
                           <span className="text-secondaryText block text-[10px]">Shannon Entropy</span>
-                          <strong className="text-primaryText text-sm">{selectedEvidence.entropy_score?.toFixed(3) || '7.450'} / 8.000</strong>
+                          <strong className="text-primaryText text-sm">{selectedEvidence.entropy_score != null ? `${selectedEvidence.entropy_score.toFixed(3)} / 8.000` : NO_DATA}</strong>
                         </div>
                         <div className="p-3 bg-cardBg rounded border border-shieldBorder">
-                          <span className="text-secondaryText block text-[10px]">Magic Bytes Match</span>
-                          <strong className="text-statusGreenText text-sm">AUTHENTIC</strong>
+                          <span className="text-secondaryText block text-[10px]">File Type Matches Extension</span>
+                          <strong className="text-primaryText text-sm">
+                            {selectedEvidence.metadata?.signature ? (selectedEvidence.metadata.signature.extension_matches_signature ? 'YES' : 'NO') : NO_DATA}
+                          </strong>
                         </div>
                         <div className="p-3 bg-cardBg rounded border border-shieldBorder">
                           <span className="text-secondaryText block text-[10px]">Stego Screening</span>
                           <strong className="text-primaryText text-sm">
-                            {selectedEvidence.stego_analysis?.is_suspicious ? 'ANOMALY DETECTED' : 'CLEAR'}
+                            {screeningLabel(selectedEvidence.stego_analysis?.is_suspicious)}
                           </strong>
                         </div>
                         <div className="p-3 bg-cardBg rounded border border-shieldBorder">
                           <span className="text-secondaryText block text-[10px]">Deepfake Screening</span>
                           <strong className="text-primaryText text-sm">
-                            {selectedEvidence.deepfake_analysis?.anomaly_detected ? 'ANOMALY DETECTED' : 'VERIFIED AUTHENTIC'}
+                            {screeningLabel(selectedEvidence.deepfake_analysis?.anomaly_detected)}
                           </strong>
                         </div>
                       </div>
@@ -1318,28 +1321,26 @@ export const ForensicsPortal: React.FC = () => {
                     Cross-Source Chronological Event Correlation
                   </span>
                   <p className="text-secondaryText">
-                    Reconstruct the exact sequence of events by normalizing timestamps across file systems, camera EXIF, network packets, and bank alerts.
+                    Events saved for this investigation, and the custody events recorded by the application.
                   </p>
                 </div>
 
                 <div className="p-5 rounded-xl bg-secondaryBg border border-shieldBorder space-y-4">
-                  <div className="space-y-3 relative before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#0F766E]/40">
-                    {[
-                      { time: '2026-11-17 11:38:00 UTC', src: 'Telecommunications / WhatsApp', event: 'Suspect initiated contact claiming priority defense clearance and sent manipulated payment link.' },
-                      { time: '2026-11-17 11:40:15 UTC', src: 'Handset Media Storage', event: 'Covert collect QR code screenshot received and saved in handset cache memory.' },
-                      { time: '2026-11-17 11:41:00 UTC', src: 'Camera / EXIF Capture Time', event: 'Complainant photographed verification document (EXIF DateTimeOriginal verified).' },
-                      { time: '2026-11-17 11:42:15 UTC', src: 'Core Banking Gateway', event: 'Unauthorized debit of ₹75,000 processed to beneficiary VPA quickrefunder99@okaxis.' },
-                      { time: '2026-11-17 11:45:00 UTC', src: 'ATM Cash Switch', event: 'Immediate cash withdrawal of stolen funds executed at automated terminal.' },
-                      { time: '2026-11-17 14:15:30 UTC', src: 'Citizen Cybercrime Portal', event: 'Complainant lodged formal cyber incident complaint (Ref: CMP-2026-XXXX).' },
-                      { time: '2026-11-17 14:16:00 UTC', src: 'Forensics Laboratory Ingestion', event: 'Seized evidence container assigned Evidence ID EV-FOR-2026-XXXX with SHA-512 seal.' }
-                    ].map((item, i) => (
-                      <div key={i} className="pl-8 relative text-xs space-y-0.5 font-mono">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#0F766E] absolute left-2 top-1" />
-                        <span className="text-[#0F766E] dark:text-[#2DD4BF] text-[11px] font-bold block">{item.time} — {item.src}</span>
-                        <span className="text-primaryText font-sans">{item.event}</span>
-                      </div>
-                    ))}
-                  </div>
+                  {reportData?.timeline.length ? (
+                    <div className="space-y-3 relative before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-[#0F766E]/40">
+                      {reportData.timeline.map((item, i) => (
+                        <div key={i} className="pl-8 relative text-xs space-y-0.5 font-mono">
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#0F766E] absolute left-2 top-1" />
+                          <span className="text-[#0F766E] dark:text-[#2DD4BF] text-[11px] font-bold block">
+                            {item.time || item.timestamp || NO_DATA} — {item.source || NO_DATA}
+                          </span>
+                          <span className="text-primaryText font-sans">{item.event || NO_DATA}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-secondaryText">{NO_DATA}</p>
+                  )}
                 </div>
 
               </div>
@@ -1355,38 +1356,22 @@ export const ForensicsPortal: React.FC = () => {
                     Analysis of Competing Hypotheses (ACH)
                   </span>
                   <p className="text-secondaryText">
-                    Structured analytic technique evaluating evidentiary consistency against mutually exclusive investigative hypotheses.
+                    Hypotheses saved for this investigation, with the examiner's verdict.
                   </p>
                 </div>
 
                 <div className="space-y-3">
-                  {[
-                    {
-                      h: 'H1: Complainant was intentionally complicit in a mutual money-transfer transaction.',
-                      verdict: 'REJECTED',
-                      reason: 'Refuted by verified telecommunications logs demonstrating immediate panic, protest, and police filing within 3 hours.'
-                    },
-                    {
-                      h: 'H2: Malicious handset trojan or remote access tool (RAT) initiated debit directive.',
-                      verdict: 'REJECTED',
-                      reason: 'Forensic static APK package audit revealed zero unauthorized remote-control software or sideloaded malware.'
-                    },
-                    {
-                      h: 'H3: Deceptive social engineering induced victim to enter PIN believing it was receipt authorization.',
-                      verdict: 'PROVEN BEYOND REASONABLE DOUBT',
-                      reason: 'Substantiated by deceptive QR URI parameters, fake army defense badges, and rapid multi-hop beneficiary dissipation.'
-                    }
-                  ].map((row, i) => (
+                  {reportData?.hypotheses.length ? reportData.hypotheses.map((row, i) => (
                     <div key={i} className="p-4 bg-secondaryBg border border-shieldBorder rounded-xl text-xs space-y-2">
-                      <div className="flex items-center justify-between">
-                        <strong className="text-primaryText font-bold">{row.h}</strong>
-                        <Badge variant={row.verdict.includes('PROVEN') ? 'success' : 'danger'}>
-                          {row.verdict}
-                        </Badge>
+                      <div className="flex items-center justify-between gap-3">
+                        <strong className="text-primaryText font-bold">{row.hypothesis || row.statement || NO_DATA}</strong>
+                        <Badge variant="outline">{row.verdict || NO_DATA}</Badge>
                       </div>
-                      <p className="text-secondaryText leading-relaxed">{row.reason}</p>
+                      <p className="text-secondaryText leading-relaxed">{row.reasoning || NO_DATA}</p>
                     </div>
-                  ))}
+                  )) : (
+                    <p className="text-xs text-secondaryText">{NO_DATA}</p>
+                  )}
                 </div>
 
               </div>
@@ -1399,19 +1384,22 @@ export const ForensicsPortal: React.FC = () => {
               <div className="space-y-6">
                 <div className="p-5 bg-secondaryBg border border-shieldBorder rounded-xl space-y-4 text-xs">
                   <span className="font-bold text-forestGreen uppercase tracking-wider block">
-                    Established Forensic Conclusions & Statutory Findings
+                    Recorded Findings
                   </span>
-                  <div className="space-y-3 text-primaryText leading-relaxed">
-                    <p>
-                      <strong>1. Modus Operandi Identification:</strong> The subject cybercrime syndicate executed an organized social engineering reverse-charge collect operation utilizing forged military defense credentials and manipulated QR payment directives.
-                    </p>
-                    <p>
-                      <strong>2. Evidentiary Traceability:</strong> Cryptographic analysis of seized image files verified original EXIF camera signatures and substantiated complainant's chronological timeline. Zero tampering detected in evidentiary chain of custody.
-                    </p>
-                    <p className="p-3 rounded-lg bg-cardBg border border-shieldBorder font-bold text-forestGreen">
-                      Statutory Violations Established: Information Technology (IT) Act Section 66D (Cheating by personation using computer resource), Section 43 (Damage to computer system), and Indian Penal Code / Bharatiya Nyaya Sanhita Sections 318(4) and 319 (Cheating & Fraud).
-                    </p>
-                  </div>
+                  {findings.length ? (
+                    <dl className="space-y-3 text-primaryText leading-relaxed">
+                      {findings.map(([name, value]) => (
+                        <div key={name}>
+                          <dt className="font-bold capitalize">{name.replace(/_/g, ' ')}</dt>
+                          {(Array.isArray(value) ? value : [value]).map((line, i) => (
+                            <dd key={i}>{typeof line === 'object' ? JSON.stringify(line) : String(line)}</dd>
+                          ))}
+                        </div>
+                      ))}
+                    </dl>
+                  ) : (
+                    <p className="text-secondaryText">{NO_DATA}</p>
+                  )}
                 </div>
               </div>
             )}
@@ -1422,15 +1410,15 @@ export const ForensicsPortal: React.FC = () => {
             {activeStageNum === 8 && activeInvestigation && (
               <div className="space-y-6">
                 
-                {/* Statutory Judicial Report View */}
+                {/* Report view */}
                 <div className="bg-secondaryBg border border-shieldBorder p-6 rounded-2xl space-y-5 text-xs">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-shieldBorder pb-4 gap-3">
                     <div>
                       <h4 className="text-base font-extrabold text-primaryText">
-                        STATUTORY FORENSIC EXPERT REPORT
+                        DIGITAL FORENSIC EXAMINATION REPORT
                       </h4>
                       <span className="text-secondaryText text-[11px]">
-                        Pursuant to Section 79A & Section 65B of the Indian Evidence Act
+                        {reportData ? `${reportData.report_id}. Only recorded data is shown.` : 'Loading the records...'}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -1444,7 +1432,7 @@ export const ForensicsPortal: React.FC = () => {
                         isLoading={isDownloadingPdf}
                         className="text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white"
                       >
-                        <Download className="w-3.5 h-3.5 mr-1.5" /> Download 20-Section PDF
+                        <Download className="w-3.5 h-3.5 mr-1.5" /> Download PDF
                       </Button>
                     </div>
                   </div>
@@ -1452,25 +1440,36 @@ export const ForensicsPortal: React.FC = () => {
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3 font-mono text-[11px]">
                     <div className="p-2.5 bg-cardBg rounded border border-shieldBorder">
                       <span className="text-secondaryText block text-[10px]">CASE NUMBER</span>
-                      <strong className="text-forestGreen">{activeInvestigation.case_id || 'FOR-2026-092'}</strong>
+                      <strong className="text-forestGreen">{reportData?.case_number || NO_DATA}</strong>
                     </div>
                     <div className="p-2.5 bg-cardBg rounded border border-shieldBorder">
-                      <span className="text-secondaryText block text-[10px]">EXAMINER</span>
-                      <strong className="text-primaryText">{activeInvestigation.investigator_name || 'Dr. Elena Vance'}</strong>
+                      <span className="text-secondaryText block text-[10px]">ASSIGNED INVESTIGATOR</span>
+                      <strong className="text-primaryText">{activeInvestigation.investigator_name || NO_DATA}</strong>
                     </div>
                     <div className="p-2.5 bg-cardBg rounded border border-shieldBorder">
                       <span className="text-secondaryText block text-[10px]">DATE OF REPORT</span>
-                      <strong className="text-primaryText">{new Date().toISOString().slice(0, 10)}</strong>
+                      <strong className="text-primaryText">{reportData?.generated_at.slice(0, 10) || NO_DATA}</strong>
                     </div>
                     <div className="p-2.5 bg-cardBg rounded border border-shieldBorder">
-                      <span className="text-secondaryText block text-[10px]">INTEGRITY STATUS</span>
-                      <strong className="text-statusGreenText">100% PRESERVED</strong>
+                      <span className="text-secondaryText block text-[10px]">HASH CHECK OF STORED FILES</span>
+                      <strong className={reportData?.integrity.failed ? 'text-statusRedText' : 'text-primaryText'}>
+                        {reportData?.integrity.total ? `${reportData.integrity.matched} of ${reportData.integrity.total} matched` : NO_DATA}
+                      </strong>
                     </div>
                   </div>
 
-                  <p className="text-primaryText leading-relaxed">
-                    I, Dr. Elena Vance, Senior Forensic Analyst, certify that the digital evidence items cataloged in this matter have been acquired, imaged, and examined in compliance with standardized scientific protocols under unbroken cryptographic chain-of-custody. The findings establish that the complainant's device was subjected to deliberate social-engineering reverse collect manipulation.
-                  </p>
+                  <div className="space-y-1 text-primaryText">
+                    {reportData?.evidence.length ? reportData.evidence.map(ev => (
+                      <p key={ev.id}>
+                        <strong>{ev.filename}</strong>:{' '}
+                        <span className={ev.integrity.passed ? 'text-statusGreenText' : 'text-statusRedText'}>
+                          {ev.integrity.passed ? 'MATCHED' : 'FAILED'}. {ev.integrity.detail}
+                        </span>
+                      </p>
+                    )) : (
+                      <p className="text-secondaryText">Evidence: {NO_DATA}</p>
+                    )}
+                  </div>
                 </div>
 
                 {/* Embedded Chain of Custody Ledger */}
@@ -1479,14 +1478,13 @@ export const ForensicsPortal: React.FC = () => {
                     <div>
                       <div className="flex items-center gap-2">
                         <Clock className="w-4 h-4 text-forestGreen" />
-                        <h4 className="text-sm font-bold text-primaryText">Cryptographic Chain of Custody Ledger</h4>
-                        <Badge variant="success">SECTION 65B VERIFIED</Badge>
+                        <h4 className="text-sm font-bold text-primaryText">Chain of Custody</h4>
                       </div>
                       <p className="text-xs text-secondaryText mt-0.5">
-                        Statutory audit trail recording every evidence transfer and custody event with SHA-256 fingerprinting.
+                        Recorded custody events for the evidence in this case.
                       </p>
                     </div>
-                    <Button size="sm" variant="outline" onClick={() => setTransferModalOpen(true)} className="text-xs">
+                    <Button size="sm" variant="outline" onClick={openTransferModal} disabled={!caseEvidence.length} className="text-xs">
                       <Plus className="w-3.5 h-3.5 mr-1" /> Record Custody Transfer
                     </Button>
                   </div>
@@ -1496,31 +1494,37 @@ export const ForensicsPortal: React.FC = () => {
                       <thead className="bg-secondaryBg text-secondaryText border-b border-shieldBorder text-[11px]">
                         <tr>
                           <th className="p-2.5">Timestamp</th>
+                          <th className="p-2.5">Evidence</th>
                           <th className="p-2.5">Action Taken</th>
-                          <th className="p-2.5">Custodian / Transferee</th>
-                          <th className="p-2.5">Secure Location</th>
-                          <th className="p-2.5">Integrity Seal</th>
+                          <th className="p-2.5">Recorded By / Transferee</th>
+                          <th className="p-2.5">Location</th>
+                          <th className="p-2.5">Hash Check</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-shieldBorder">
-                        {chainOfCustody.length === 0 ? (
+                        {!reportData?.chain_of_custody.length ? (
                           <tr>
-                            <td colSpan={5} className="p-4 text-center text-secondaryText font-sans">
-                              Initial evidence intake logged in secure vault. No subsequent physical transfers recorded.
-                            </td>
+                            <td colSpan={6} className="p-4 text-center text-secondaryText font-sans">{NO_DATA}</td>
                           </tr>
                         ) : (
-                          chainOfCustody.map((rec, i) => (
+                          reportData.chain_of_custody.map((rec, i) => (
                             <tr key={rec.id || i} className="bg-cardBg">
                               <td className="p-2.5 text-secondaryText whitespace-nowrap">
                                 {new Date(rec.timestamp).toLocaleString()}
                               </td>
+                              <td className="p-2.5 text-primaryText font-sans">{rec.filename}</td>
                               <td className="p-2.5 text-primaryText font-sans font-medium">{rec.action}</td>
-                              <td className="p-2.5 font-bold text-forestGreen">{rec.performed_by_name}</td>
-                              <td className="p-2.5 text-secondaryText">{rec.dest_location || 'Vault B-02'}</td>
+                              <td className="p-2.5 font-bold text-forestGreen">
+                                {rec.performed_by_name}{rec.transferee_name ? ` → ${rec.transferee_name}` : ''}
+                              </td>
+                              <td className="p-2.5 text-secondaryText">{rec.dest_location || NO_DATA}</td>
                               <td className="p-2.5">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-statusGreenBg text-statusGreenText border border-statusGreenBorder">
-                                  {rec.hash_verified ? 'VERIFIED MATCH' : 'UNVERIFIED'}
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold border whitespace-nowrap ${
+                                  rec.integrity_check === 'matched' ? 'bg-statusGreenBg text-statusGreenText border-statusGreenBorder'
+                                    : rec.integrity_check === 'failed' ? 'bg-statusRedBg text-statusRedText border-statusRedBorder'
+                                    : 'bg-secondaryBg text-secondaryText border-shieldBorder'
+                                }`}>
+                                  {rec.integrity_check === 'matched' ? 'MATCHED' : rec.integrity_check === 'failed' ? 'FAILED' : 'NOT CHECKED'}
                                 </span>
                               </td>
                             </tr>
@@ -1603,7 +1607,7 @@ export const ForensicsPortal: React.FC = () => {
                       SHA-256: <strong className="text-forestGreen">{ev.file_hash_sha256.slice(0, 20)}...</strong>
                     </div>
                     <div className="flex items-center justify-between pt-2 border-t border-shieldBorder/60">
-                      <Button size="sm" variant="outline" onClick={() => handleVerifyIntegrity(ev, false)} disabled={isVerifyingIntegrity} className="text-[11px] py-1">
+                      <Button size="sm" variant="outline" onClick={() => handleVerifyIntegrity(ev)} disabled={isVerifyingIntegrity} className="text-[11px] py-1">
                         Audit Integrity
                       </Button>
                       <Button size="sm" variant="secondary" onClick={() => { setSelectedEvidence(ev); setActiveTab('exif'); }} className="text-[11px] py-1">
@@ -2110,11 +2114,11 @@ export const ForensicsPortal: React.FC = () => {
       <Modal
         isOpen={closureModalOpen}
         onClose={() => setClosureModalOpen(false)}
-        title="Finalize & File Judicial Forensic Report"
+        title="Close Investigation"
       >
         <div className="space-y-4 text-xs">
           <p className="text-secondaryText">
-            Closing this forensic investigation seals all evidentiary hashes, generates an official immutable Section 65B judicial report, and marks this docket completed in court records.
+            This marks the investigation as closed and records your reason.
           </p>
           <div>
             <label className="text-xs font-semibold text-primaryText block mb-1">Formal Reason for Closure</label>
@@ -2122,7 +2126,7 @@ export const ForensicsPortal: React.FC = () => {
               type="text"
               value={closureReason}
               onChange={(e) => setClosureReason(e.target.value)}
-              placeholder="e.g. Forensic examination complete; judicial report filed with trial court."
+              placeholder="e.g. Examination complete"
               className="w-full bg-secondaryBg border border-shieldBorder rounded-xl px-4 py-2.5 text-xs text-primaryText"
             />
           </div>
@@ -2130,7 +2134,7 @@ export const ForensicsPortal: React.FC = () => {
             <Button size="sm" variant="outline" onClick={() => setClosureModalOpen(false)}>
               Cancel
             </Button>
-            <Button size="sm" variant="danger" onClick={handleCloseInvestigation}>
+            <Button size="sm" variant="danger" onClick={handleCloseInvestigation} disabled={!closureReason.trim()}>
               Confirm & Close Docket
             </Button>
           </div>
@@ -2144,6 +2148,16 @@ export const ForensicsPortal: React.FC = () => {
         title="Record Evidence Custody Transfer Transaction"
       >
         <div className="space-y-4 text-xs">
+          <div>
+            <label className="text-xs font-semibold text-primaryText block mb-1">Evidence</label>
+            <select
+              value={selectedEvidence?.id || ''}
+              onChange={(e) => setSelectedEvidence(evidenceList.find(ev => ev.id === e.target.value) || null)}
+              className="w-full bg-secondaryBg border border-shieldBorder rounded-xl px-4 py-2 text-primaryText"
+            >
+              {caseEvidence.map(ev => <option key={ev.id} value={ev.id}>{ev.filename}</option>)}
+            </select>
+          </div>
           <div>
             <label className="text-xs font-semibold text-primaryText block mb-1">Transfer Action / Purpose</label>
             <input
@@ -2172,7 +2186,7 @@ export const ForensicsPortal: React.FC = () => {
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-primaryText block mb-1">Statutory Reason</label>
+            <label className="text-xs font-semibold text-primaryText block mb-1">Reason</label>
             <input
               type="text"
               value={transferReason}
@@ -2184,7 +2198,7 @@ export const ForensicsPortal: React.FC = () => {
             <Button size="sm" variant="outline" onClick={() => setTransferModalOpen(false)}>
               Cancel
             </Button>
-            <Button size="sm" variant="primary" onClick={handleAddCustodyTransfer} className="bg-[#0F766E] hover:bg-[#0D655E] text-white">
+            <Button size="sm" variant="primary" onClick={handleAddCustodyTransfer} disabled={!transferTransferee.trim() || !transferAction.trim()} className="bg-[#0F766E] hover:bg-[#0D655E] text-white">
               Commit to Ledger
             </Button>
           </div>

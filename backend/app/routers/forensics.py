@@ -12,7 +12,7 @@ from backend.app.config import settings
 from backend.app.models.user import User
 from backend.app.models.case import Case
 from backend.app.models.complaint import CitizenComplaint
-from backend.app.models.forensics import EvidenceItem, ChainOfCustody, IntegrityVerificationRecord, ForensicInvestigation
+from backend.app.models.forensics import EvidenceItem, ChainOfCustody, HASH_CHECK_ACTION, IntegrityVerificationRecord, ForensicInvestigation
 from backend.app.models.report import SavedReport
 from backend.app.schemas.forensics import (
     EvidenceResponse,
@@ -34,6 +34,8 @@ from backend.app.schemas.forensics import (
 )
 from backend.app.core.dependencies import require_role, record_audit
 from backend.app.services.entity_service import store_file_entities
+from backend.app.services.evidence_integrity import check_stored_file
+from backend.app.services.forensic_report import build_forensic_report
 from backend.app.services.forensics_engine import ForensicsEngine
 from backend.app.services.forensics_simulator import ForensicsSimulatorService
 from backend.app.services.df_report_pdf_service import DigitalForensicsReportPDFGenerator
@@ -42,6 +44,47 @@ router = APIRouter(prefix="/forensics", tags=["AI Digital Forensics"])
 
 
 forensics_guard = require_role(["digital_forensics", "admin"])
+
+INTEGRITY_RESULTS = {"matched": "INTEGRITY_MATCH", "mismatch": "INTEGRITY_MISMATCH", "missing": "FILE_MISSING", "unreadable": "FILE_UNREADABLE"}
+
+
+async def _run_integrity_check(db: AsyncSession, evidence: EvidenceItem, user: User, request: Optional[Request]) -> Dict[str, Any]:
+    """Hashes the stored file again and records the result in the check list, the custody chain and the audit log."""
+    check = check_stored_file(evidence.file_path, evidence.file_hash_sha256)
+    expected = evidence.file_hash_sha256.strip().lower()
+    result = INTEGRITY_RESULTS[check["status"]]
+    db.add(IntegrityVerificationRecord(
+        evidence_id=evidence.id,
+        comparison_filename=evidence.filename,
+        expected_hash=expected,
+        calculated_hash=check["calculated_hash"] or "",
+        result=result,
+        verified_by_id=user.id,
+        verified_by_name=user.full_name,
+        notes=check["detail"]
+    ))
+    db.add(ChainOfCustody(
+        evidence_id=evidence.id,
+        action=HASH_CHECK_ACTION,
+        performed_by_id=user.id,
+        performed_by_name=user.full_name,
+        before_hash=expected,
+        after_hash=check["calculated_hash"],
+        hash_verified=check["passed"],
+        notes=check["detail"]
+    ))
+    await db.flush()
+    await record_audit(
+        db=db,
+        action="EVIDENCE_INTEGRITY_VERIFICATION",
+        resource_type="evidence",
+        resource_id=evidence.id,
+        user=user,
+        details={"result": result, "is_match": check["passed"]},
+        request=request
+    )
+    return check
+
 
 @router.get("/cases")
 async def list_forensic_cases(
@@ -103,7 +146,7 @@ async def list_evidence(
 @router.post("/evidence/upload")
 async def upload_evidence(
     case_id: Optional[str] = Form(None),
-    notes: Optional[str] = Form("Initial intake via forensic evidence uploader"),
+    notes: Optional[str] = Form(None),
     file: UploadFile = File(...),
     request: Request = None,
     current_user: User = Depends(forensics_guard),
@@ -208,8 +251,8 @@ async def upload_evidence(
         action="Intake & Vault Registration",
         performed_by_id=current_user.id,
         performed_by_name=current_user.full_name,
-        hash_verified=True,
-        notes=f"Evidence intake: SHA-256 verified ({hashes['sha256']}) | SHA-512 ({hashes.get('sha512', '')[:16]}...). {notes or ''}"
+        hash_verified=False,
+        notes=f"SHA-256 recorded at intake: {hashes['sha256']}. {notes or ''}".strip()
     )
     db.add(coc)
     await db.flush()
@@ -271,38 +314,14 @@ async def verify_evidence_hash(
     if not evidence:
         raise HTTPException(status_code=404, detail="Evidence item not found.")
 
-    is_intact = True
-    current_hash = ""
-    try:
-        if os.path.exists(evidence.file_path):
-            with open(evidence.file_path, "rb") as f:
-                current_hash = ForensicsEngine.compute_hashes(f.read())["sha256"]
-            is_intact = (current_hash.lower() == evidence.file_hash_sha256.lower())
-        else:
-            # For seeded demo items without raw file on disk, verify against cryptographic registry
-            current_hash = evidence.file_hash_sha256
-            is_intact = True
-    except Exception as e:
-        is_intact = False
-        current_hash = f"ERROR: {str(e)}"
-
-    coc = ChainOfCustody(
-        evidence_id=evidence.id,
-        action="Cryptographic Integrity Audit",
-        performed_by_id=current_user.id,
-        performed_by_name=current_user.full_name,
-        hash_verified=is_intact,
-        notes=f"Re-verification audit: {'PASS (Hashes match recorded digest)' if is_intact else 'FAIL (Hash mismatch detected!)'}"
-    )
-    db.add(coc)
-    await db.flush()
-
+    check = await _run_integrity_check(db, evidence, current_user, request)
     return {
         "evidence_id": evidence.id,
         "filename": evidence.filename,
         "recorded_sha256": evidence.file_hash_sha256,
-        "computed_sha256": current_hash,
-        "integrity_verified": is_intact,
+        "computed_sha256": check["calculated_hash"],
+        "integrity_verified": check["passed"],
+        "detail": check["detail"],
         "verified_by": current_user.full_name,
         "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat()
     }
@@ -336,8 +355,15 @@ async def add_chain_of_custody_entry(
         evidence_id=evidence_id,
         action=payload.action,
         performed_by_id=current_user.id,
-        performed_by_name=payload.performed_by_name or current_user.full_name,
-        hash_verified=payload.hash_verified,
+        performed_by_name=current_user.full_name,
+        transferor_name=payload.transferor_name,
+        transferee_name=payload.transferee_name,
+        source_location=payload.source_location,
+        dest_location=payload.dest_location,
+        reason=payload.reason,
+        previous_status=payload.previous_status,
+        resulting_status=payload.resulting_status,
+        hash_verified=False,
         notes=payload.notes
     )
     db.add(coc)
@@ -371,181 +397,82 @@ async def generate_forensic_report(
     ev_res = await db.execute(ev_stmt)
     evidence_list = ev_res.scalars().all()
 
-    evidence_ids = [e.id for e in evidence_list]
-    coc_stmt = select(ChainOfCustody).where(ChainOfCustody.evidence_id.in_(evidence_ids)).order_by(ChainOfCustody.timestamp.asc())
-    coc_res = await db.execute(coc_stmt)
-    coc_events = coc_res.scalars().all()
-
-    timeline = []
-    for c in coc_events:
-        timeline.append({
-            "timestamp": c.timestamp.isoformat() if c.timestamp else None,
-            "action": c.action,
-            "analyst": c.performed_by_name,
-            "notes": c.notes,
-            "hash_verified": c.hash_verified
-        })
-
+    report = await build_forensic_report(db, case, None, current_user.full_name)
+    checks = {e["id"]: e["integrity"] for e in report["evidence"]}
     return ForensicReportResponse(
         case_number=case.case_number,
         title=case.title,
         analyst_name=current_user.full_name,
-        generated_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        generated_at=report["generated_at"],
         evidence_count=len(evidence_list),
-        chain_of_custody_events=len(coc_events),
-        integrity_verification_passed=all(c.hash_verified for c in coc_events) if coc_events else True,
-        evidence_inventory=[e.to_dict() for e in evidence_list],
-        timeline=timeline,
+        chain_of_custody_events=len(report["chain_of_custody"]),
+        integrity_verification_passed=report["integrity"]["failed"] == 0 if evidence_list else None,
+        evidence_inventory=[{**e.to_dict(), "integrity": checks[e.id]} for e in evidence_list],
+        timeline=[{
+            "timestamp": c["timestamp"],
+            "action": c["action"],
+            "analyst": c["performed_by_name"],
+            "notes": c["notes"],
+            "integrity_check": c["integrity_check"]
+        } for c in report["chain_of_custody"]],
         disclaimers=[
-            "Forensic Integrity Statement: Hashes were computed using standard SHA-256 cryptographic algorithms.",
-            "Heuristic Disclaimers: Steganography and synthetic media anomaly screenings provide investigative leads only and do not constitute absolute proof of manipulation or authenticity.",
-            "All chain-of-custody transactions are recorded in immutable audit logs."
+            "Each stored file was hashed again for this report and compared with the SHA-256 recorded at intake.",
+            "Steganography and synthetic media screenings are leads only. They do not prove manipulation or authenticity."
         ]
     )
+
+async def _investigation_and_case(db: AsyncSession, identifier: str):
+    inv = (await db.execute(select(ForensicInvestigation).where(
+        or_(ForensicInvestigation.id == identifier, ForensicInvestigation.case_id == identifier)
+    ).order_by(desc(ForensicInvestigation.created_at)))).scalars().first()
+    case = await db.get(Case, inv.case_id) if inv else None
+    if not case:
+        raise HTTPException(status_code=404, detail="Investigation record not found.")
+    return inv, case
+
+def _pdf_response(report: Dict[str, Any]) -> Response:
+    return Response(
+        content=DigitalForensicsReportPDFGenerator.generate_pdf(report),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="DF_Forensic_Report_{report["case_number"]}.pdf"'}
+    )
+
+@router.get("/investigations/{investigation_id}/report-data")
+async def get_investigation_report_data(
+    investigation_id: str,
+    current_user: User = Depends(forensics_guard),
+    db: AsyncSession = Depends(get_db)
+):
+    """The records behind the report. Every stored file is hashed again on each call."""
+    inv, case = await _investigation_and_case(db, investigation_id)
+    return await build_forensic_report(db, case, inv, current_user.full_name)
 
 @router.get("/investigations/{investigation_id}/report/pdf")
 @router.get("/investigations/{investigation_id}/pdf")
 @router.get("/investigations/{investigation_id}/report")
 async def download_investigation_report_pdf(
     investigation_id: str,
-    request: Request = None,
     current_user: User = Depends(forensics_guard),
     db: AsyncSession = Depends(get_db)
 ):
-    stmt = select(ForensicInvestigation).where(
-        (ForensicInvestigation.id == investigation_id) |
-        (ForensicInvestigation.case_id == investigation_id)
-    )
-    res = await db.execute(stmt)
-    inv = res.scalar_one_or_none()
-    if not inv:
-        raise HTTPException(status_code=404, detail="Investigation record not found.")
-
-    case_stmt = select(Case).where(Case.id == inv.case_id)
-    case_res = await db.execute(case_stmt)
-    case = case_res.scalar_one_or_none()
-
-    # Gather evidence items
-    ev_ids = json.loads(inv.stage_3_evidence_ids_json or "[]")
-    evidence_list = []
-    if ev_ids:
-        ev_stmt = select(EvidenceItem).where(EvidenceItem.id.in_(ev_ids))
-        ev_res = await db.execute(ev_stmt)
-        evidence_list = [e.to_dict() for e in ev_res.scalars().all()]
-    elif case:
-        ev_stmt = select(EvidenceItem).where(EvidenceItem.case_id == case.id)
-        ev_res = await db.execute(ev_stmt)
-        evidence_list = [e.to_dict() for e in ev_res.scalars().all()]
-
-    # Gather chain of custody
-    coc_list = []
-    if evidence_list:
-        ev_pks = [e["id"] for e in evidence_list]
-        coc_stmt = select(ChainOfCustody).where(ChainOfCustody.evidence_id.in_(ev_pks)).order_by(ChainOfCustody.timestamp.asc())
-        coc_res = await db.execute(coc_stmt)
-        coc_list = [c.to_dict() for c in coc_res.scalars().all()]
-
-    report_payload = {
-        "report_id": f"DF-REP-{datetime.datetime.now().strftime('%Y%m%d')}-{inv.id[:8].upper()}",
-        "case_number": case.case_number if case else f"FOR-{inv.id[:8]}",
-        "title": inv.title,
-        "case_type": inv.case_type,
-        "allegation": inv.allegation,
-        "investigator_name": inv.investigator_name or current_user.full_name,
-        "assigned_team": inv.assigned_team,
-        "priority": inv.priority,
-        "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "objectives": json.loads(inv.stage_2_plan_json or "{}").get("objectives", []),
-        "evidence_items": evidence_list,
-        "examinations": json.loads(inv.stage_5_examinations_json or "[]"),
-        "timeline": json.loads(inv.stage_6_timeline_json or "[]"),
-        "hypotheses": json.loads(inv.stage_7_hypotheses_json or "[]"),
-        "findings": json.loads(inv.stage_8_findings_json or "{}"),
-        "chain_of_custody": coc_list
-    }
-
-    generator = DigitalForensicsReportPDFGenerator(report_payload, evidence_list, coc_list)
-    pdf_bytes = generator.generate_pdf()
-    filename = f"DF_Forensic_Report_{case.case_number if case else inv.id[:8]}.pdf"
-    return Response(
-        content=pdf_bytes,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "Content-Type": "application/pdf"
-        }
-    )
+    inv, case = await _investigation_and_case(db, investigation_id)
+    return _pdf_response(await build_forensic_report(db, case, inv, current_user.full_name))
 
 @router.get("/reports/{case_id}/pdf")
 @router.get("/reports/{case_id}/download")
 async def download_case_forensic_report_pdf(
     case_id: str,
-    request: Request = None,
     current_user: User = Depends(forensics_guard),
     db: AsyncSession = Depends(get_db)
 ):
-    inv_stmt = select(ForensicInvestigation).where(
-        (ForensicInvestigation.case_id == case_id) |
-        (ForensicInvestigation.id == case_id)
-    )
-    inv_res = await db.execute(inv_stmt)
-    inv = inv_res.scalar_one_or_none()
-    if inv:
-        return await download_investigation_report_pdf(inv.id, request=request, current_user=current_user, db=db)
-
-    case_stmt = select(Case).where(
-        (Case.id == case_id) |
-        (Case.case_number == case_id)
-    )
-    case_res = await db.execute(case_stmt)
-    case = case_res.scalar_one_or_none()
+    case = (await db.execute(select(Case).where(or_(Case.id == case_id, Case.case_number == case_id)))).scalar_one_or_none()
     if not case:
-        raise HTTPException(status_code=404, detail="Forensic case not found.")
-
-    ev_stmt = select(EvidenceItem).where(EvidenceItem.case_id == case_id)
-    ev_res = await db.execute(ev_stmt)
-    evidence_list = [e.to_dict() for e in ev_res.scalars().all()]
-
-    coc_list = []
-    if evidence_list:
-        ev_pks = [e["id"] for e in evidence_list]
-        coc_stmt = select(ChainOfCustody).where(ChainOfCustody.evidence_id.in_(ev_pks)).order_by(ChainOfCustody.timestamp.asc())
-        coc_res = await db.execute(coc_stmt)
-        coc_list = [c.to_dict() for c in coc_res.scalars().all()]
-
-    report_payload = {
-        "report_id": f"DF-REP-{datetime.datetime.now().strftime('%Y%m%d')}-{case.id[:8].upper()}",
-        "case_number": case.case_number,
-        "title": case.title,
-        "case_type": "Digital Forensics Examination",
-        "allegation": case.description or "Forensic examination of digital evidence items",
-        "investigator_name": current_user.full_name,
-        "assigned_team": "Digital Evidence Unit (DEU-01)",
-        "priority": case.severity or "high",
-        "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "objectives": ["Authenticate digital evidence integrity", "Perform static and metadata extraction", "Produce verified chain of custody report"],
-        "evidence_items": evidence_list,
-        "examinations": [],
-        "timeline": [],
-        "hypotheses": [],
-        "findings": {
-            "summary": f"Forensic analysis concluded for case {case.case_number}. Total evidence items cataloged: {len(evidence_list)}.",
-            "integrity_status": "All evidence items cryptographically verified." if all(c.get("hash_verified", True) for c in coc_list) else "Caution: Unverified custody entries detected."
-        },
-        "chain_of_custody": coc_list
-    }
-
-    generator = DigitalForensicsReportPDFGenerator(report_payload, evidence_list, coc_list)
-    pdf_bytes = generator.generate_pdf()
-    filename = f"DF_Forensic_Report_{case.case_number}.pdf"
-    return Response(
-        content=pdf_bytes,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "Content-Type": "application/pdf"
-        }
-    )
+        inv, case = await _investigation_and_case(db, case_id)
+    else:
+        inv = (await db.execute(select(ForensicInvestigation).where(
+            ForensicInvestigation.case_id == case.id
+        ).order_by(desc(ForensicInvestigation.created_at)))).scalars().first()
+    return _pdf_response(await build_forensic_report(db, case, inv, current_user.full_name))
 
 @router.get("/evidence/{evidence_id}/download")
 async def download_evidence_file(
@@ -855,6 +782,27 @@ async def list_citizen_complaint_referrals(
 # 9-STAGE PERSISTENT DIGITAL FORENSIC INVESTIGATION WORKFLOW
 # ============================================================================
 
+def _new_investigation(case: Case, user: User, case_type: Optional[str], assigned_team: Optional[str]) -> ForensicInvestigation:
+    """Holds only what was entered. All later stages start empty."""
+    return ForensicInvestigation(
+        case_id=case.id,
+        title=case.title,
+        case_type=case_type,
+        allegation=case.description,
+        investigator_name=user.full_name,
+        assigned_team=assigned_team,
+        priority=case.severity,
+        current_stage=1,
+        is_closed=False,
+        stage_status_json=json.dumps({"stage_1": {"status": "in_progress", "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}})
+    )
+
+
+async def _with_case_number(db: AsyncSession, inv: ForensicInvestigation) -> Dict[str, Any]:
+    case = await db.get(Case, inv.case_id)
+    return {**inv.to_dict(), "case_number": case.case_number if case else None}
+
+
 @router.get("/investigations/active")
 async def get_active_forensic_investigation(
     current_user: User = Depends(forensics_guard),
@@ -862,52 +810,29 @@ async def get_active_forensic_investigation(
 ):
     """
     Fetches the active 9-stage forensic investigation.
-    If none exists, seeds Operation GhostCollector.
+    If none exists, creates an empty one.
     """
     stmt = select(ForensicInvestigation).order_by(desc(ForensicInvestigation.created_at))
     res = await db.execute(stmt)
     inv = res.scalars().first()
 
     if not inv:
-        template = ForensicsSimulatorService.get_seeded_investigation_template()
         case = Case(
             case_number=f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}",
-            title=template["title"],
-            description=template["allegation"],
+            title="Untitled forensic investigation",
             portal_type="digital_forensics",
             status="active",
-            severity=template["priority"],
+            severity="medium",
             created_by_id=current_user.id
         )
         db.add(case)
         await db.flush()
-
-        inv = ForensicInvestigation(
-            case_id=case.id,
-            title=template["title"],
-            case_type=template["case_type"],
-            allegation=template["allegation"],
-            investigator_name=current_user.full_name,
-            assigned_team=template["assigned_team"],
-            priority=template["priority"],
-            current_stage=template["current_stage"],
-            is_closed=False,
-            stage_status_json=json.dumps({"stage_1": {"status": "in_progress", "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}}),
-            stage_1_intake_json=json.dumps(template["stage_1_intake"]),
-            stage_2_plan_json=json.dumps(template["stage_2_plan"]),
-            stage_3_evidence_ids_json=json.dumps([]),
-            stage_4_integrity_json=json.dumps({"events": [], "overall_status": "PENDING"}),
-            stage_5_examinations_json=json.dumps([]),
-            stage_6_timeline_json=json.dumps([]),
-            stage_7_hypotheses_json=json.dumps([]),
-            stage_8_findings_json=json.dumps({}),
-            stage_9_report_json=json.dumps({})
-        )
+        inv = _new_investigation(case, current_user, None, None)
         db.add(inv)
         await db.commit()
         await db.refresh(inv)
 
-    return inv.to_dict()
+    return await _with_case_number(db, inv)
 
 
 @router.post("/investigations/create")
@@ -917,11 +842,11 @@ async def create_forensic_investigation(
     db: AsyncSession = Depends(get_db)
 ):
     case_num = f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}"
-    title = payload.title if payload else "Operation GhostCollector: UPI Reverse Payment Syndicate"
-    allegation = payload.allegation if payload else "Investigation initialized via Forensic Workbench"
+    title = payload.title if payload else "Untitled forensic investigation"
+    allegation = payload.allegation if payload else None
     priority = payload.priority if payload else "high"
-    case_type = payload.case_type if payload else "Financial Cybercrime & UPI Fraud"
-    assigned_team = payload.assigned_team if payload else "Digital Evidence Unit (DEU-01)"
+    case_type = payload.case_type if payload else None
+    assigned_team = payload.assigned_team if payload else None
 
     case = Case(
         case_number=case_num,
@@ -935,33 +860,12 @@ async def create_forensic_investigation(
     db.add(case)
     await db.flush()
 
-    template = ForensicsSimulatorService.get_seeded_investigation_template()
-    inv = ForensicInvestigation(
-        case_id=case.id,
-        title=title,
-        case_type=case_type,
-        allegation=allegation,
-        investigator_name=current_user.full_name,
-        assigned_team=assigned_team,
-        priority=priority,
-        current_stage=1,
-        is_closed=False,
-        stage_status_json=json.dumps({"stage_1": {"status": "in_progress", "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}}),
-        stage_1_intake_json=json.dumps(template["stage_1_intake"]),
-        stage_2_plan_json=json.dumps(template["stage_2_plan"]),
-        stage_3_evidence_ids_json=json.dumps([]),
-        stage_4_integrity_json=json.dumps({"events": [], "overall_status": "PENDING"}),
-        stage_5_examinations_json=json.dumps([]),
-        stage_6_timeline_json=json.dumps([]),
-        stage_7_hypotheses_json=json.dumps([]),
-        stage_8_findings_json=json.dumps({}),
-        stage_9_report_json=json.dumps({})
-    )
+    inv = _new_investigation(case, current_user, case_type, assigned_team)
     db.add(inv)
     await db.commit()
     await db.refresh(inv)
 
-    return inv.to_dict()
+    return await _with_case_number(db, inv)
 
 
 @router.post("/investigations/{investigation_id}/stage/{stage_num}")
@@ -993,13 +897,14 @@ async def update_forensic_investigation_stage(
         inv.stage_3_evidence_ids_json = json.dumps(data.get("evidence_ids", []))
     elif stage_num == 4:
         inv.stage_4_integrity_json = json.dumps(data)
-    elif stage_num == 5:
-        inv.stage_5_examinations_json = json.dumps(data.get("examinations", []))
-    elif stage_num == 6:
-        inv.stage_6_timeline_json = json.dumps(data.get("timeline", []))
-    elif stage_num == 7:
-        inv.stage_7_hypotheses_json = json.dumps(data.get("hypotheses", []))
-    elif stage_num == 8:
+    # The portal has 8 stages and this table 9. A save without this stage's own records must not erase them.
+    elif stage_num == 5 and "examinations" in data:
+        inv.stage_5_examinations_json = json.dumps(data["examinations"])
+    elif stage_num == 6 and "timeline" in data:
+        inv.stage_6_timeline_json = json.dumps(data["timeline"])
+    elif stage_num == 7 and "hypotheses" in data:
+        inv.stage_7_hypotheses_json = json.dumps(data["hypotheses"])
+    elif stage_num == 8 and data:
         inv.stage_8_findings_json = json.dumps(data)
     elif stage_num == 9:
         inv.stage_9_report_json = json.dumps(data)
@@ -1040,13 +945,13 @@ async def update_forensic_investigation_stage(
         request=request
     )
 
-    return inv.to_dict()
+    return await _with_case_number(db, inv)
 
 
 @router.post("/investigations/{investigation_id}/close")
 async def close_forensic_investigation(
     investigation_id: str,
-    closure_reason: Optional[str] = Form("Forensic findings finalized & statutory judicial report produced"),
+    closure_reason: Optional[str] = Form(None),
     request: Request = None,
     current_user: User = Depends(forensics_guard),
     db: AsyncSession = Depends(get_db)
@@ -1072,7 +977,7 @@ async def close_forensic_investigation(
     report = SavedReport(
         report_type="digital_forensics_judicial",
         case_or_incident_id=inv.id,
-        title=f"Judicial Forensic Report - {inv.title}",
+        title=f"Forensic report - {inv.title}",
         created_by_id=current_user.id,
         created_by_name=current_user.full_name,
         report_data_json=inv.stage_9_report_json or "{}"
@@ -1091,7 +996,7 @@ async def close_forensic_investigation(
         request=request
     )
 
-    return inv.to_dict()
+    return await _with_case_number(db, inv)
 
 
 # ============================================================================
@@ -1163,64 +1068,17 @@ async def verify_evidence_integrity(
     if not evidence:
         raise HTTPException(status_code=404, detail="Target evidence item not found.")
 
-    expected = evidence.file_hash_sha256.strip().lower()
-    calc = (payload.comparison_hash or expected).strip().lower()
-
-    is_match = (expected == calc)
-    result_str = "INTEGRITY_MATCH" if is_match else "INTEGRITY_MISMATCH"
-
-    rec = IntegrityVerificationRecord(
-        evidence_id=evidence.id,
-        comparison_filename=payload.comparison_filename or evidence.filename,
-        expected_hash=expected,
-        calculated_hash=calc,
-        result=result_str,
-        verified_by_id=current_user.id,
-        verified_by_name=current_user.full_name,
-        notes=f"Comparison: {'Hashes identical. Chain preserved.' if is_match else 'CRITICAL: Hash discrepancy detected!'}"
-    )
-    db.add(rec)
-
-    coc = ChainOfCustody(
-        evidence_id=evidence.id,
-        action="Integrity Verification Audit",
-        performed_by_id=current_user.id,
-        performed_by_name=current_user.full_name,
-        before_hash=expected,
-        after_hash=calc,
-        hash_verified=is_match,
-        notes=f"Audit verdict: {result_str}. Comparison file: {payload.comparison_filename}"
-    )
-    db.add(coc)
-    await db.commit()
-
-    await record_audit(
-        db=db,
-        action="EVIDENCE_INTEGRITY_VERIFICATION",
-        resource_type="evidence",
-        resource_id=evidence.id,
-        user=current_user,
-        details={"result": result_str, "is_match": is_match},
-        request=request
-    )
-
-    now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    explanation = (
-        f"Cryptographic hash comparison completed. Expected vault digest: {expected[:16]}... "
-        f"Calculated test digest: {calc[:16]}... "
-        f"Result: {result_str} ({'Cryptographic proof of non-tampering verified.' if is_match else 'Hash discrepancy indicates binary alteration.'})"
-    )
-
+    check = await _run_integrity_check(db, evidence, current_user, request)
     return IntegrityVerificationResponse(
         evidence_id=evidence.id,
-        comparison_filename=payload.comparison_filename or evidence.filename,
-        expected_hash=expected,
-        calculated_hash=calc,
-        result=result_str,
-        is_match=is_match,
+        comparison_filename=evidence.filename,
+        expected_hash=evidence.file_hash_sha256,
+        calculated_hash=check["calculated_hash"],
+        result=INTEGRITY_RESULTS[check["status"]],
+        is_match=check["passed"],
         verified_by_name=current_user.full_name,
-        timestamp=now_iso,
-        explanation=explanation
+        timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        explanation=check["detail"]
     )
 
 

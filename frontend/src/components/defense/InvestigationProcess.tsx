@@ -108,31 +108,26 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
     }
   }, [caseData]);
 
-  const updateStageOnServer = async (stageId: number, status: string, notes?: string, data?: any) => {
+  const updateStageOnServer = async (stageId: number, status: string) => {
     setIsUpdating(true);
     setFeedback(null);
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('threatshield_token');
-      const res = await fetch(`/api/cases/${caseData.id}/investigation-process/stage/${stageId}`, {
+      const res = await fetch(`/api/cases/${caseData.id}/investigation-process/stage_${stageId}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
-        body: JSON.stringify({
-          status,
-          notes: notes || `Stage ${stageId} updated from investigation workstation console`,
-          data: data || {}
-        })
+        body: JSON.stringify({ status })
       });
 
       if (res.ok) {
         const json = await res.json();
-        setStagesState(json.stages || {});
-        setFeedback(`Stage ${stageId} successfully marked as ${status.toUpperCase()}.`);
-        if (json.case) {
-          onCaseUpdated(json.case);
-        }
+        const stages = { ...stagesState, [json.stage_key]: json.stage };
+        setStagesState(stages);
+        setFeedback(`Stage ${stageId} successfully marked as ${status.toUpperCase().replace('_', ' ')}.`);
+        onCaseUpdated({ ...caseData, investigation_process_stages: stages });
       } else {
         const err = await res.json().catch(() => ({ detail: 'Failed to update stage' }));
         setFeedback(`Error updating stage: ${err.detail}`);
@@ -144,7 +139,8 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
     }
   };
 
-  const handleRunPortScan = async () => {
+  // Sample output: nothing is contacted, so the result is not saved to the case
+  const handleRunPortScan = () => {
     setIsScanning(true);
     try {
       const simulatedScan = [
@@ -156,11 +152,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
         { port: 8080, protocol: 'TCP', state: 'open', service: 'HTTP-Alt', banner: 'CobaltStrike / Custom C2 Listener' },
       ];
       setScanResults(simulatedScan);
-      await updateStageOnServer(3, 'completed', `Port scan conducted against authorized target ${scanTarget}. Identified 4 open services.`, {
-        target: scanTarget,
-        port_range: portRange,
-        results: simulatedScan
-      });
+      setFeedback('Simulated probe: the results below are sample data. No host was contacted and nothing was saved to the case.');
     } finally {
       setIsScanning(false);
     }
@@ -168,8 +160,9 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
 
   const getStageStatus = (stageId: number): 'completed' | 'in_progress' | 'pending' => {
     const s = stagesState[`stage_${stageId}`];
-    if (s?.status === 'completed') return 'completed';
-    if (s?.status === 'in_progress') return 'in_progress';
+    // Default stage content has no last_updated_by: only a status set by a person counts
+    const status = s?.last_updated_by ? String(s.status).toLowerCase().replace(' ', '_') : '';
+    if (status === 'completed' || status === 'in_progress') return status;
     if (stageId === 1) return 'in_progress';
     return 'pending';
   };
@@ -322,7 +315,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                   size="sm"
                   variant="primary"
                   isLoading={isUpdating}
-                  onClick={() => updateStageOnServer(activeStage.id, 'completed', `Completed by examiner`)}
+                  onClick={() => updateStageOnServer(activeStage.id, 'completed')}
                   className="text-xs font-semibold"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Mark Stage Completed
@@ -332,7 +325,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                   size="sm"
                   variant="secondary"
                   isLoading={isUpdating}
-                  onClick={() => updateStageOnServer(activeStage.id, 'in_progress', `Reopened for review`)}
+                  onClick={() => updateStageOnServer(activeStage.id, 'in_progress')}
                   className="text-xs"
                 >
                   Reopen Stage

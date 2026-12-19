@@ -20,6 +20,7 @@ from backend.app.models.notification import Notification
 from backend.app.models.case_file import CaseFile
 from backend.app.models.case_task import CaseTask
 from backend.app.models.user import User
+from backend.app.services.evidence_integrity import check_stored_file
 from backend.app.services.case_report import build_sections, collect_case_records, update_review_section
 from backend.app.services.entity_service import store_file_entities
 from backend.app.services.link_analysis import find_linked_cases
@@ -1627,30 +1628,26 @@ class CaseService:
         if not cfile:
             return {"error": "File not found"}
 
-        if not os.path.exists(cfile.file_path):
-            return {
-                "file_id": cfile.id,
-                "filename": cfile.filename,
-                "verified": False,
-                "error": "File missing from disk vault.",
-                "tamper_alert": True
-            }
-
-        with open(cfile.file_path, "rb") as f:
-            disk_bytes = f.read()
-
-        current_hash = hashlib.sha256(disk_bytes).hexdigest()
-        is_tampered = cfile.is_tampered or (current_hash != cfile.file_hash_sha256)
+        check = check_stored_file(cfile.file_path, cfile.file_hash_sha256)
+        calculated = check["calculated_hash"]
+        status = {"matched": "VERIFIED_AUTHENTIC", "mismatch": "TAMPER_DETECTED", "missing": "FILE_MISSING", "unreadable": "FILE_UNREADABLE"}[check["status"]]
+        # The tamper test hashes an altered copy in memory, so the alarm can be shown without touching the file
+        simulated = bool(check["passed"] and cfile.is_tampered)
+        if simulated:
+            calculated = hashlib.sha256(Path(cfile.file_path).read_bytes() + b"tamper test").hexdigest()
+            status = "TAMPER_DETECTED"
+        passed = check["passed"] and not simulated
 
         return {
             "file_id": cfile.id,
             "filename": cfile.filename,
             "stored_hash": cfile.file_hash_sha256,
-            "calculated_hash": "tampered_diff_" + current_hash[:52] if cfile.is_tampered else current_hash,
-            "verified": not is_tampered,
-            "tamper_alert": is_tampered,
-            "status": "TAMPER_DETECTED" if is_tampered else "VERIFIED_AUTHENTIC",
-            "file_size_bytes": len(disk_bytes),
+            "calculated_hash": calculated,
+            "verified": passed,
+            "tamper_alert": not passed,
+            "simulated": simulated,
+            "status": status,
+            "detail": "Tamper test: an altered copy was hashed. The stored file is unchanged" if simulated else check["detail"],
             "algorithm": "SHA-256",
             "verified_at": datetime.now(timezone.utc).isoformat()
         }

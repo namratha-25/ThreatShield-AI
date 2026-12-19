@@ -114,13 +114,13 @@ def run_safe_migrations(sync_conn):
     coc_cols = [
         ("transferor_name", "VARCHAR"),
         ("transferee_name", "VARCHAR"),
-        ("source_location", "VARCHAR DEFAULT 'Forensic Vault A-1'"),
-        ("dest_location", "VARCHAR DEFAULT 'Forensic Analysis Lab 04'"),
-        ("reason", "VARCHAR DEFAULT 'Standard Forensic Acquisition & Analysis'"),
+        ("source_location", "VARCHAR"),
+        ("dest_location", "VARCHAR"),
+        ("reason", "VARCHAR"),
         ("before_hash", "VARCHAR(64)"),
         ("after_hash", "VARCHAR(64)"),
-        ("previous_status", "VARCHAR DEFAULT 'In Storage'"),
-        ("resulting_status", "VARCHAR DEFAULT 'Under Examination'")
+        ("previous_status", "VARCHAR"),
+        ("resulting_status", "VARCHAR")
     ]
     add_missing_columns("chain_of_custody", coc_cols)
 

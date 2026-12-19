@@ -4,6 +4,7 @@ import time
 from datetime import timedelta
 from httpx import AsyncClient, ASGITransport
 from backend.app.main import app
+from backend.tests.test_r2_demo_flow import pdf_text
 from backend.app.core.security import create_access_token
 
 
@@ -54,7 +55,7 @@ async def test_df_lab_report_pdf_download_bearer_and_query_token():
         assert res_bearer.status_code == 200
         assert "application/pdf" in res_bearer.headers.get("content-type", "")
         assert res_bearer.content.startswith(b"%PDF-1.4")
-        assert b"DIGITAL FORENSIC EXAMINATION REPORT" in res_bearer.content
+        assert "Digitalforensicexaminationreport" in pdf_text(res_bearer.content)
         assert "attachment" in res_bearer.headers.get("content-disposition", "")
 
         # 2. Test query parameter ?token= download

@@ -25,6 +25,19 @@ staff_guard = require_role(["cyber_defense", "soc_analyst", "supervisor", "digit
 any_auth_guard = require_role(["cyber_defense", "soc_analyst", "supervisor", "digital_forensics", "citizen", "public_safety", "admin"])
 
 
+# Case status -> what the citizen sees. Other case statuses do not change the citizen's status.
+CITIZEN_STATUS = {
+    "Under Investigation": "Investigation in Progress",
+    "Investigation in Progress": "Investigation in Progress",
+    "Awaiting External Information": "Additional Information Required",
+    "Pending Evidence": "Additional Information Required",
+    "Submitted for Supervisory Review": "Investigation Review",
+    "Completed": "Action or Outcome Recorded",
+    "Investigation Completed": "Action or Outcome Recorded",
+    "Closed": "Action or Outcome Recorded",
+}
+
+
 class ComplaintCreate(BaseModel):
     incident_type: str = "UPI Payment Fraud"
     victim_name: str
@@ -174,7 +187,7 @@ async def submit_citizen_complaint(
         complaint_id=complaint.id,
         sender_name="ThreatShield Triage Bot",
         sender_role="system",
-        message=f"Complaint received and registered with Reference ID {ref_id}. Assigned for automated IOC screening and SOC triage ({triage_eval['recommended_unit']}).",
+        message=f"Complaint received and registered with Reference ID {ref_id}. Routed to: {triage_eval['recommended_unit']}.",
         is_internal=False
     )
     db.add(initial_msg)
@@ -322,7 +335,7 @@ async def promote_complaint_to_case(
     citizen_notifs.append({
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "title": "Case Assigned to Investigating Officer",
-        "message": f"Formally escalated to Law Enforcement Case {new_case.case_number}. Assigned to specialized Cyber Crime Investigation Unit.",
+        "message": f"Your complaint was opened as case {new_case.case_number} and assigned to an investigator.",
         "status_badge": "Case Assigned"
     })
     complaint.citizen_notifications = json.dumps(citizen_notifs)
@@ -388,10 +401,18 @@ async def get_citizen_tracking_dossier(
 
     # Resolve linked case if any
     linked_case_info = None
+    case_updates = []
     if complaint.assigned_case_id:
         c_res = await db.execute(select(Case).where(Case.id == complaint.assigned_case_id))
         c_obj = c_res.scalar_one_or_none()
         if c_obj:
+            for change in json.loads(c_obj.status_history or "[]"):
+                if change.get("to_status") in CITIZEN_STATUS:
+                    case_updates.append({
+                        "timestamp": change.get("timestamp"),
+                        "title": CITIZEN_STATUS[change["to_status"]],
+                        "message": "The investigation team updated the status of your case."
+                    })
             officer_display = "Assigned Investigation Officer"
             if is_investigator:
                 officer_display = f"{c_obj.assigned_investigator_name or c_obj.assigned_investigator} ({c_obj.assigned_investigator_badge or 'INV-001'})"
@@ -424,33 +445,15 @@ async def get_citizen_tracking_dossier(
     except Exception:
         citizen_notifs = []
 
-    # Map current citizen-facing status
+    # The current status, and only the updates that were recorded. Reasons and officer names stay internal.
     c_status = complaint.citizen_status or "Complaint Received"
     if linked_case_info:
-        inv_stat = linked_case_info.get("investigation_status", "")
-        if inv_stat in ["Under Investigation", "Investigation in Progress"]:
-            c_status = "Investigation in Progress"
-        elif inv_stat in ["Awaiting External Information", "Pending Evidence"]:
-            c_status = "Additional Information Required"
-        elif inv_stat in ["Submitted for Supervisory Review"]:
-            c_status = "Investigation Review"
-        elif inv_stat in ["Completed", "Closed"]:
-            c_status = "Action or Outcome Recorded"
+        c_status = CITIZEN_STATUS.get(linked_case_info["investigation_status"], c_status)
 
-    # Next expected step
-    next_steps = {
-        "Complaint Submitted": "Automated IOC screening against national fraud repository.",
-        "Complaint Received": "Supervisor assignment to specialized cybercrime investigating officer.",
-        "Initial Assessment": "Reviewing initial transaction timestamps and suspect communications.",
-        "Case Assigned": "Assigned investigator conducting evidentiary intake and VPA lien requests.",
-        "Investigation in Progress": "Technical analysis of server ingress and bank statement verification.",
-        "Additional Information Required": "Awaiting citizen submission of complete bank statement or email headers.",
-        "Evidence Under Review": "Forensic verification of cryptographic SHA-256 integrity seals.",
-        "Referred to Relevant Investigation Unit": "Physical/digital storage device under laboratory examination.",
-        "Investigation Review": "Supervisor review of completed 15-section judicial dossier.",
-        "Action or Outcome Recorded": "Investigation completed. Freezing notices/remediation recorded.",
-        "Case Closed": "Statutory investigation concluded and archived."
-    }
+    updates = [
+        {"timestamp": n.get("timestamp"), "title": n.get("title"), "message": n.get("message")} for n in citizen_notifs
+    ] + case_updates
+    updates.sort(key=lambda u: u["timestamp"] or "")
 
     return {
         "reference_id": complaint.reference_id,
@@ -460,8 +463,8 @@ async def get_citizen_tracking_dossier(
         "financial_loss_amount": complaint.financial_loss_amount,
         "citizen_status": c_status,
         "status_code": complaint.status,
-        "next_expected_step": next_steps.get(c_status, "Investigative actions underway."),
-        "assigned_unit": triage_info.get("recommended_unit", "Cyber Defense Financial & Incident Response SOC"),
+        "status_updates": updates,
+        "assigned_unit": triage_info.get("recommended_unit"),
         "assigned_case": linked_case_info,
         "citizen_notifications": citizen_notifs,
         "public_messages": public_msgs,

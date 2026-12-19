@@ -1,3 +1,5 @@
+from pathlib import Path
+from backend.app.config import settings
 import pytest
 from httpx import AsyncClient, ASGITransport
 from backend.app.main import app
@@ -439,7 +441,7 @@ async def test_9_stage_forensic_investigation_and_integrity_audit():
         res_act = await client.get("/api/forensics/investigations/active", headers=headers)
         assert res_act.status_code == 200
         inv = res_act.json()
-        assert "GhostCollector" in inv["title"] or "Physical Storage" in inv["title"] or inv["id"] is not None
+        assert inv["case_number"]
         inv_id = inv["id"]
 
         # 2. Update Stage 2 (Planning Checklist)
@@ -457,10 +459,9 @@ async def test_9_stage_forensic_investigation_and_integrity_audit():
         # 3. Evidence Search & Export
         ev_list = await client.get("/api/forensics/evidence", headers=headers)
         assert ev_list.status_code == 200
-        evidence_items = ev_list.json()
-        assert len(evidence_items) > 0
-        ev_id = evidence_items[0]["id"]
-        ev_hash = evidence_items[0]["file_hash_sha256"]
+        assert len(ev_list.json()) > 0
+        upload = await client.post("/api/forensics/evidence/upload", headers=headers, files={"file": ("invoice.txt", b"original invoice")})
+        ev_id = upload.json()["id"]
 
         export_res = await client.get("/api/forensics/evidence/export", headers=headers)
         assert export_res.status_code == 200
@@ -468,19 +469,17 @@ async def test_9_stage_forensic_investigation_and_integrity_audit():
 
         # 4. Cryptographic Integrity Audit - MATCH
         verif_match = await client.post("/api/forensics/evidence/verify-integrity", headers=headers, json={
-            "evidence_id": ev_id,
-            "comparison_filename": "invoice_copy.pdf",
-            "comparison_hash": ev_hash
+            "evidence_id": ev_id
         })
         assert verif_match.status_code == 200
         assert verif_match.json()["result"] == "INTEGRITY_MATCH"
         assert verif_match.json()["is_match"] is True
 
-        # 5. Cryptographic Integrity Audit - MISMATCH
+        # 5. Cryptographic Integrity Audit - MISMATCH (the stored file was changed)
+        stored = next(Path(settings.UPLOAD_DIR).glob(f"{ev_id}_*"))
+        stored.write_bytes(b"altered invoice")
         verif_mismatch = await client.post("/api/forensics/evidence/verify-integrity", headers=headers, json={
-            "evidence_id": ev_id,
-            "comparison_filename": "tampered_invoice.pdf",
-            "comparison_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+            "evidence_id": ev_id
         })
         assert verif_mismatch.status_code == 200
         assert verif_mismatch.json()["result"] == "INTEGRITY_MISMATCH"

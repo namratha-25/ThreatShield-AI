@@ -7,7 +7,6 @@ from PIL import Image
 
 from backend.app.main import app
 from backend.app.services.forensics_engine import ForensicsEngine
-from backend.app.services.df_report_pdf_service import DigitalForensicsReportPDFGenerator
 
 
 @pytest.mark.asyncio
@@ -148,71 +147,6 @@ async def test_complaint_auto_routing_to_digital_forensics():
         assert track_data["status"] == "PROMOTED_TO_CASE"
         assert track_data["assigned_investigator"] == "Senior Forensic Analyst Dr. Elena Vance"
         assert any(r.get("target_portal") == "digital_forensics" for r in track_data.get("routing_history", []))
-
-
-def test_digital_forensics_pdf_report_generation():
-    """Verify 20-section statutory report PDF generation."""
-    inv_data = {
-        "id": "FOR-TEST-001",
-        "case_id": "CAS-2026-FOR-001",
-        "title": "State vs. Cybercrime Syndicate (Digital Media Forgery)",
-        "case_type": "Digital Media & Integrity Forensic Examination",
-        "priority": "HIGH",
-        "investigator_name": "Dr. Elena Vance",
-        "assigned_team": "Digital Forensics Laboratory (DEU-01)",
-        "created_at": "2026-11-17 10:00:00 UTC",
-        "is_closed": False,
-        "current_stage": 8,
-        "stage_1_intake": {
-            "title": "State vs. Cybercrime Syndicate",
-            "complainant": "Cybercrime Cell New Delhi",
-            "allegation": "Forgery of electronic documents and digital evidence tampering."
-        },
-        "stage_2_plan": {
-            "objectives": ["Identify evidence authenticity", "Detect EXIF modifications"],
-            "key_questions": ["Were image timestamps altered?"],
-            "checklist": [{"task": "Acquire bitstream image", "status": "completed"}]
-        },
-        "stage_8_findings": {
-            "established_facts": ["Evidence artifact EV-FOR-2026-001 exhibits no valid camera EXIF profile."],
-            "case_conclusion": "The evidence artifact exhibits confirmed signs of post-acquisition manipulation.",
-            "statutory_violations": ["IT Act Section 65: Tampering with computer source documents"]
-        }
-    }
-    evidence_items = [
-        {
-            "id": "EV-FOR-2026-001",
-            "filename": "forged_transaction_receipt.png",
-            "file_size_bytes": 1048576,
-            "file_hash_sha256": "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
-            "file_hash_sha512": "a" * 128,
-            "file_hash_md5": "0123456789abcdef0123456789abcdef",
-            "mime_type": "image/png",
-            "entropy_score": 7.82,
-            "metadata": {
-                "has_exif": False,
-                "has_gps": False,
-                "gps_status_message": "No GPS geolocation metadata found in this evidence file."
-            }
-        }
-    ]
-    coc_records = [
-        {
-            "timestamp": "2026-11-17 10:15:00 UTC",
-            "action": "EVIDENCE_INGESTION",
-            "transferee_name": "Dr. Elena Vance",
-            "location": "Forensic Evidence Vault A-1",
-            "custody_hash": "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
-            "hash_verified": True,
-            "reason": "Statutory Intake"
-        }
-    ]
-
-    pdf_bytes = DigitalForensicsReportPDFGenerator.generate_pdf(inv_data, evidence_items, coc_records)
-    assert isinstance(pdf_bytes, bytes)
-    assert pdf_bytes.startswith(b"%PDF-1.4")
-    assert len(pdf_bytes) > 2000
-    assert b"DIGITAL FORENSIC EXAMINATION REPORT" in pdf_bytes
 
 
 @pytest.mark.asyncio

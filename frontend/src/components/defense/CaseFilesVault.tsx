@@ -589,7 +589,8 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
               <tbody className="divide-y divide-shieldBorder/40">
                 {files.map((file) => {
                   const verifyResult = verificationResults[file.id];
-                  const isTampered = file.is_tampered || (verifyResult && verifyResult.status === 'TAMPER_DETECTED');
+                  const testOn = file.is_tampered;
+                  const checkFailed = verifyResult && !verifyResult.verified;
 
                   return (
                     <tr key={file.id} className="hover:bg-secondaryBg/30 transition">
@@ -640,15 +641,21 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                       </td>
 
                       <td className="py-3 px-3">
-                        {isTampered ? (
-                          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-statusRedBg text-statusRedText border border-statusRedBorder text-[10px] font-bold">
-                            <AlertTriangle className="w-3 h-3 text-shieldCritical animate-pulse" />
-                            TAMPER DETECTED
+                        {!verifyResult ? (
+                          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondaryBg text-secondaryText border border-shieldBorder text-[10px] font-bold">
+                            {testOn ? 'NOT CHECKED (TAMPER TEST ON)' : 'NOT CHECKED'}
+                          </div>
+                        ) : checkFailed ? (
+                          <div title={verifyResult.detail} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-statusRedBg text-statusRedText border border-statusRedBorder text-[10px] font-bold">
+                            <AlertTriangle className="w-3 h-3 text-shieldCritical" />
+                            {verifyResult.simulated ? 'TAMPER DETECTED (TEST)'
+                              : verifyResult.status === 'TAMPER_DETECTED' ? 'TAMPER DETECTED'
+                              : verifyResult.status === 'FILE_MISSING' ? 'FILE MISSING' : 'FILE COULD NOT BE READ'}
                           </div>
                         ) : (
-                          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-statusGreenBg text-statusGreenText border border-statusGreenBorder text-[10px] font-bold">
+                          <div title={verifyResult.detail} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-statusGreenBg text-statusGreenText border border-statusGreenBorder text-[10px] font-bold">
                             <ShieldCheck className="w-3 h-3 text-emerald-400" />
-                            VERIFIED AUTHENTIC
+                            SHA-256 MATCHED
                           </div>
                         )}
                       </td>
@@ -705,13 +712,13 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                             onClick={() => handleTestTamper(file.id)}
                             disabled={verifyingId === file.id}
                             className={`px-2 py-1 rounded-lg text-[10px] font-semibold transition border ${
-                              isTampered
+                              testOn
                                 ? 'bg-amber-500/10 text-amber-300 border-amber-500/30 hover:bg-amber-500/20'
                                 : 'bg-red-500/10 text-red-400 border-red-500/30 hover:bg-red-500/20'
                             }`}
                             title="Simulate file tampering to test the integrity alarm"
                           >
-                            {isTampered ? 'Restore' : 'Test Tamper'}
+                            {testOn ? 'End test' : 'Test Tamper'}
                           </button>
                         </div>
                       </td>

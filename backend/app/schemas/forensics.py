@@ -2,19 +2,16 @@ from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 
 class ChainOfCustodyEntry(BaseModel):
+    """A manual custody record. Hash results are not accepted here: only a check of the stored file sets them."""
     action: str
-    performed_by_name: str
     transferor_name: Optional[str] = None
     transferee_name: Optional[str] = None
-    source_location: Optional[str] = "Forensic Vault A-1"
-    dest_location: Optional[str] = "Forensic Analysis Lab 04"
-    reason: Optional[str] = "Forensic Examination"
-    before_hash: Optional[str] = None
-    after_hash: Optional[str] = None
-    previous_status: Optional[str] = "In Storage"
-    resulting_status: Optional[str] = "Under Examination"
+    source_location: Optional[str] = None
+    dest_location: Optional[str] = None
+    reason: Optional[str] = None
+    previous_status: Optional[str] = None
+    resulting_status: Optional[str] = None
     notes: Optional[str] = None
-    hash_verified: bool = True
 
 class EvidenceResponse(BaseModel):
     id: str
@@ -60,15 +57,13 @@ class ChainOfCustodyResponse(BaseModel):
 
 class IntegrityVerificationRequest(BaseModel):
     evidence_id: str
-    comparison_filename: Optional[str] = "uploaded_copy.bin"
-    comparison_hash: Optional[str] = None
 
 class IntegrityVerificationResponse(BaseModel):
     evidence_id: str
     comparison_filename: str
     expected_hash: str
-    calculated_hash: str
-    result: str  # 'INTEGRITY_MATCH' | 'INTEGRITY_MISMATCH'
+    calculated_hash: Optional[str] = None  # None when the file is missing
+    result: str  # 'INTEGRITY_MATCH' | 'INTEGRITY_MISMATCH' | 'FILE_MISSING' | 'FILE_UNREADABLE'
     is_match: bool
     verified_by_name: str
     timestamp: str
@@ -76,10 +71,10 @@ class IntegrityVerificationResponse(BaseModel):
 
 class ForensicInvestigationCreate(BaseModel):
     title: str
-    case_type: Optional[str] = "Financial Cybercrime & UPI Fraud"
+    case_type: Optional[str] = None
     allegation: Optional[str] = None
     priority: Optional[str] = "high"
-    assigned_team: Optional[str] = "Digital Evidence Unit (DEU-01)"
+    assigned_team: Optional[str] = None
 
 class ForensicInvestigationStageUpdate(BaseModel):
     stage_num: int
@@ -120,7 +115,7 @@ class ForensicReportResponse(BaseModel):
     generated_at: str
     evidence_count: int
     chain_of_custody_events: int
-    integrity_verification_passed: bool
+    integrity_verification_passed: Optional[bool] = None  # None when there is no evidence
     evidence_inventory: List[Dict[str, Any]]
     timeline: List[Dict[str, Any]]
     hypotheses: List[Dict[str, Any]] = []

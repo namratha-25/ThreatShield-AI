@@ -62,6 +62,10 @@ class EvidenceItem(Base):
             "is_demo": self.is_demo,
         }
 
+# Only a real check of the stored file writes this action together with before_hash
+HASH_CHECK_ACTION = "Stored file hash check"
+
+
 class ChainOfCustody(Base):
     __tablename__ = "chain_of_custody"
 
@@ -74,17 +78,23 @@ class ChainOfCustody(Base):
     # ISO/IEC 27037 Compliance Fields
     transferor_name = Column(String, nullable=True)
     transferee_name = Column(String, nullable=True)
-    source_location = Column(String, default="Forensic Vault A-1")
-    dest_location = Column(String, default="Forensic Analysis Lab 04")
-    reason = Column(String, default="Standard Forensic Acquisition & Analysis")
+    source_location = Column(String, nullable=True)
+    dest_location = Column(String, nullable=True)
+    reason = Column(String, nullable=True)
     before_hash = Column(String(64), nullable=True)
     after_hash = Column(String(64), nullable=True)
-    previous_status = Column(String, default="In Storage")
-    resulting_status = Column(String, default="Under Examination")
+    previous_status = Column(String, nullable=True)
+    resulting_status = Column(String, nullable=True)
     
-    hash_verified = Column(Boolean, default=True)
+    hash_verified = Column(Boolean, default=False)  # True only after a real check that matched
     notes = Column(Text, nullable=True)
     timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+    @property
+    def integrity_check(self) -> str:
+        if self.action != HASH_CHECK_ACTION or not self.before_hash:
+            return "not_checked"
+        return "matched" if self.before_hash == self.after_hash else "failed"
 
     def to_dict(self):
         return {
@@ -103,6 +113,7 @@ class ChainOfCustody(Base):
             "previous_status": self.previous_status,
             "resulting_status": self.resulting_status,
             "hash_verified": self.hash_verified,
+            "integrity_check": self.integrity_check,
             "notes": self.notes,
             "timestamp": self.timestamp.isoformat() if self.timestamp else None,
         }
@@ -115,7 +126,7 @@ class IntegrityVerificationRecord(Base):
     comparison_filename = Column(String, nullable=False)
     expected_hash = Column(String(64), nullable=False)
     calculated_hash = Column(String(64), nullable=False)
-    result = Column(String, nullable=False)  # 'INTEGRITY_MATCH' | 'INTEGRITY_MISMATCH'
+    result = Column(String, nullable=False)  # 'INTEGRITY_MATCH' | 'INTEGRITY_MISMATCH' | 'FILE_MISSING' | 'FILE_UNREADABLE'
     verified_by_id = Column(String, ForeignKey("users.id"), nullable=False)
     verified_by_name = Column(String, nullable=False)
     notes = Column(Text, nullable=True)
@@ -142,10 +153,10 @@ class ForensicInvestigation(Base):
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     case_id = Column(String, ForeignKey("cases.id"), nullable=False, index=True)
     title = Column(String, nullable=False)
-    case_type = Column(String, default="Financial Cybercrime & UPI Fraud")
+    case_type = Column(String, nullable=True)
     allegation = Column(Text, nullable=True)
-    investigator_name = Column(String, default="Senior Forensic Analyst Dr. Elena Vance")
-    assigned_team = Column(String, default="Digital Evidence Unit (DEU-01)")
+    investigator_name = Column(String, nullable=True)
+    assigned_team = Column(String, nullable=True)
     priority = Column(String, default="high")
     current_stage = Column(Integer, default=1)  # 1 to 9
     is_closed = Column(Boolean, default=False)

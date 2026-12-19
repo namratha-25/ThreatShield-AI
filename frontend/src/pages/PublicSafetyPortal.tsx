@@ -1278,7 +1278,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge variant="cyan">
-                        {trackedComplaint.citizen_status || trackedComplaint.status?.toUpperCase() || 'Investigation in Progress'}
+                        {trackedComplaint.citizen_status || trackedComplaint.status?.toUpperCase() || 'No data recorded'}
                       </Badge>
                     </div>
                   </div>
@@ -1297,13 +1297,13 @@ export const PublicSafetyPortal: React.FC = () => {
                         'Investigation in Progress',
                         'Additional Information Required',
                         'Evidence Under Review',
-                        'Referred to Relevant Unit',
+                        'Referred to Relevant Investigation Unit',
                         'Investigation Review',
-                        'Outcome Recorded',
+                        'Action or Outcome Recorded',
                         'Case Closed'
                       ].map((st, idx) => {
                         const current = trackedComplaint.citizen_status || '';
-                        const isMatch = current.toLowerCase().includes(st.toLowerCase().slice(0, 8));
+                        const isMatch = current.toLowerCase() === st.toLowerCase();
                         return (
                           <div
                             key={idx}
@@ -1321,20 +1321,21 @@ export const PublicSafetyPortal: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Current stage description & Next steps */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 text-xs">
-                    <div className="p-3.5 rounded-xl bg-cardBg border border-shieldBorder space-y-1">
-                      <span className="font-bold text-primaryText uppercase text-[11px] block">Current Stage Overview</span>
-                      <p className="text-secondaryText leading-relaxed">
-                        {trackedComplaint.current_stage_description || 'Your incident is actively being triaged by authorized cyber defense and forensics personnel.'}
-                      </p>
-                    </div>
-                    <div className="p-3.5 rounded-xl bg-cardBg border border-shieldBorder space-y-1">
-                      <span className="font-bold text-primaryText uppercase text-[11px] block">Next Expected Steps</span>
-                      <p className="text-secondaryText leading-relaxed">
-                        {trackedComplaint.next_expected_steps || 'Technical indicator correlation across banking systems and evidentiary examination.'}
-                      </p>
-                    </div>
+                  {/* Latest recorded update */}
+                  <div className="p-3.5 rounded-xl bg-cardBg border border-shieldBorder space-y-1 text-xs">
+                    <span className="font-bold text-primaryText uppercase text-[11px] block">Latest Update</span>
+                    {trackedComplaint.status_updates?.length > 0 ? (() => {
+                      const latest = trackedComplaint.status_updates[trackedComplaint.status_updates.length - 1];
+                      return (
+                        <p className="text-secondaryText leading-relaxed">
+                          <strong className="text-primaryText">{latest.title}</strong>
+                          {latest.timestamp && ` (${new Date(latest.timestamp).toLocaleString()})`}
+                          <span className="block">{latest.message}</span>
+                        </p>
+                      );
+                    })() : (
+                      <p className="text-secondaryText leading-relaxed">No data recorded</p>
+                    )}
                   </div>
                 </div>
 
@@ -1350,13 +1351,13 @@ export const PublicSafetyPortal: React.FC = () => {
                   <div>
                     <span className="text-[10px] uppercase font-bold text-secondaryText tracking-wider block">Assigned Department</span>
                     <div className="text-xs font-bold text-primaryText mt-1 truncate">
-                      {trackedComplaint.assigned_department || 'Cyber Defense SOC & Digital Forensics'}
+                      {trackedComplaint.assigned_case?.unit || trackedComplaint.assigned_unit || 'No data recorded'}
                     </div>
                   </div>
                   <div>
                     <span className="text-[10px] uppercase font-bold text-secondaryText tracking-wider block">Assigned Investigation Unit</span>
                     <div className="text-xs font-mono font-bold text-[#3D5A45] dark:text-[#8BB094] mt-1">
-                      {trackedComplaint.assigned_badge_masked || 'Assigned Investigation Officer'}
+                      {trackedComplaint.assigned_case?.assigned_officer || 'No data recorded'}
                     </div>
                   </div>
                   <div>
@@ -1368,11 +1369,11 @@ export const PublicSafetyPortal: React.FC = () => {
                 </div>
 
                 {/* Citizen Notifications History */}
-                {trackedComplaint.citizen_notifications && trackedComplaint.citizen_notifications.length > 0 && (
+                {trackedComplaint.status_updates?.length > 0 && (
                   <div className="p-4 rounded-xl bg-cardBg border border-shieldBorder space-y-2 text-xs">
-                    <span className="font-bold text-primaryText uppercase text-[11px] block">Official Citizen Notifications</span>
+                    <span className="font-bold text-primaryText uppercase text-[11px] block">All Updates</span>
                     <div className="space-y-1.5">
-                      {trackedComplaint.citizen_notifications.map((notif: any, nIdx: number) => (
+                      {trackedComplaint.status_updates.map((notif: any, nIdx: number) => (
                         <div key={nIdx} className="p-2.5 rounded-lg bg-secondaryBg/40 border border-shieldBorder/60 flex items-start justify-between gap-2">
                           <div>
                             <span className="font-semibold text-primaryText">{notif.title}</span>
@@ -1440,16 +1441,12 @@ export const PublicSafetyPortal: React.FC = () => {
                   <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <Badge variant="info">PROMOTED TO LAW ENFORCEMENT CASE</Badge>
+                        <Badge variant="info">OPENED AS A CASE</Badge>
                         <span className="text-xs font-mono font-bold text-primaryText">{trackedComplaint.assigned_case.case_number}</span>
                       </div>
-                      <div className="text-xs font-semibold text-primaryText">{trackedComplaint.assigned_case.title}</div>
                       <div className="text-[11px] text-secondaryText">
-                        Active Lifecycle Stage: <strong className="text-primaryText uppercase">{trackedComplaint.assigned_case.lifecycle_stage}</strong> | Assigned Unit: Cyber Defense & Forensics SOC
+                        Status: <strong className="text-primaryText">{trackedComplaint.citizen_status || 'No data recorded'}</strong> | Assigned Unit: {trackedComplaint.assigned_case.unit || 'No data recorded'}
                       </div>
-                    </div>
-                    <div className="text-xs font-medium text-blue-400 flex items-center gap-1 shrink-0">
-                      <CheckCircle className="w-4 h-4 text-emerald-500" /> Formal Investigation Active
                     </div>
                   </div>
                 )}
