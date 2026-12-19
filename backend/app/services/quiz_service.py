@@ -1,7 +1,7 @@
 """
 Cyber Awareness Quiz: question bank loading, validation and server-side scoring.
 
-Questions live in backend/app/content/quiz_questions.json (English + Telugu). Correct
+Questions live in backend/app/content/quiz_questions.json (English, Telugu, Hindi). Correct
 answers stay on the server: the browser sees one only after that question is answered.
 """
 import json
@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional
 from backend.app.core.rate_limit import SlidingWindowRateLimiter
 
 QUESTION_FILE = Path(__file__).resolve().parent.parent / "content" / "quiz_questions.json"
-LANGS = ("en", "te")
+LANGS = ("en", "te", "hi")
 OPTION_IDS = ("A", "B", "C", "D")
 QUESTION_COUNT = 20
 QUESTIONS_PER_CATEGORY = 4
@@ -30,11 +30,11 @@ class QuestionDataError(ValueError):
     """Raised when the question data file is malformed."""
 
 
-def _require_bilingual(value: Any, where: str) -> None:
+def _require_text(value: Any, where: str) -> None:
     if not isinstance(value, dict) or any(
         not isinstance(value.get(lang), str) or not value[lang].strip() for lang in LANGS
     ):
-        raise QuestionDataError(f"{where} must have non-empty 'en' and 'te' text")
+        raise QuestionDataError(f"{where} must have non-empty text in en, te and hi")
 
 
 def validate_bank(bank: Dict[str, Any]) -> Dict[str, Any]:
@@ -42,15 +42,15 @@ def validate_bank(bank: Dict[str, Any]) -> Dict[str, Any]:
     if not categories or len(set(categories)) != len(categories):
         raise QuestionDataError("categories are missing or repeated")
     for c in bank["categories"]:
-        _require_bilingual(c.get("name"), f"category {c['id']}.name")
+        _require_text(c.get("name"), f"category {c['id']}.name")
 
     grades = bank.get("grades", [])
     mins = [g.get("min") for g in grades]
     if not mins or mins != sorted(set(mins), reverse=True) or mins[-1] != 0:
         raise QuestionDataError("grades must be listed from highest to lowest 'min', ending at 0")
     for g in grades:
-        _require_bilingual(g.get("title"), f"grade {g.get('id')}.title")
-        _require_bilingual(g.get("message"), f"grade {g.get('id')}.message")
+        _require_text(g.get("title"), f"grade {g.get('id')}.title")
+        _require_text(g.get("message"), f"grade {g.get('id')}.message")
 
     questions = bank.get("questions", [])
     if len(questions) != QUESTION_COUNT or len({q.get("id") for q in questions}) != QUESTION_COUNT:
@@ -62,9 +62,9 @@ def validate_bank(bank: Dict[str, Any]) -> Dict[str, Any]:
         if tuple(q.get("options", {})) != OPTION_IDS or q.get("correct") not in OPTION_IDS:
             raise QuestionDataError(f"{where}: needs options A-D and a correct answer among them")
         for key in ("scenario", "explanation", "tip"):
-            _require_bilingual(q.get(key), f"{where}.{key}")
+            _require_text(q.get(key), f"{where}.{key}")
         for oid, text in q["options"].items():
-            _require_bilingual(text, f"{where}.options.{oid}")
+            _require_text(text, f"{where}.options.{oid}")
         if not isinstance(q.get("priority"), int):
             raise QuestionDataError(f"{where}: priority must be a number (1 = most important tip)")
     for cid in categories:

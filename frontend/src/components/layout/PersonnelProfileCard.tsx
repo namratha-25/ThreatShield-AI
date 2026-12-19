@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   Shield, 
   Award, 
@@ -12,6 +13,7 @@ import {
   X,
   Eye
 } from 'lucide-react';
+import { useLabel } from '../../i18n';
 import { User } from '../../types';
 import { Card } from '../ui/Card';
 import { BrandLogo } from '../ui/BrandLogo';
@@ -29,6 +31,8 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
   onClose,
   variant = 'embedded'
 }) => {
+  const { t } = useTranslation();
+  const label = useLabel();
   // Friendly role titles and badge styling
   const roleThemes = {
     cyber_defense: {
@@ -86,10 +90,10 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
       accentBg: 'bg-[#F0FDF4] dark:bg-[#1B2D20]',
       border: 'border-[#166534]/30',
       icon: Shield,
-      division: 'Public Cyber Safety Portal',
-      defaultDesignation: 'Verified Citizen Complainant',
-      defaultSpecialization: 'Public Grievance Reporting',
-      defaultBadge: 'CITIZEN'
+      division: t('profile.publicCyberSafetyPortal'),
+      defaultDesignation: t('profile.verifiedCitizenComplainant'),
+      defaultSpecialization: t('profile.publicGrievanceReporting'),
+      defaultBadge: t('profile.citizen')
     },
     investigator: {
       badgeColor: 'bg-[#3D5A45] text-white',
@@ -116,10 +120,10 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
   const theme = roleThemes[user.role] || roleThemes.cyber_defense;
   const RoleIcon = theme.icon;
 
-  const designation = user.designation || theme.defaultDesignation;
+  const designation = label(user.designation) || theme.defaultDesignation;
   const personnelId = user.badge_number || theme.defaultBadge;
-  const department = user.department || theme.division;
-  const specialization = user.specialization || theme.defaultSpecialization;
+  const department = label(user.department) || theme.division;
+  const specialization = label(user.specialization) || theme.defaultSpecialization;
   const assignedCount = user.assigned_cases_count !== undefined ? user.assigned_cases_count : (user.assigned_cases?.length || 0);
   const permissions = user.permissions && user.permissions.length > 0 ? user.permissions : [
     'cases:read_assigned',
@@ -165,10 +169,10 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
       'stego:audio_analyze': 'Acoustic WAV PCM Steganalysis',
       'stego:report_generate': 'Forensic Stego Dossier Synthesis',
       'crime_scene:reconstruct': 'Crime Scene Timeline Reconstruction',
-      'complaints:file': 'Complaint Registration',
-      'complaints:track_own': 'Private Complaint Tracking',
-      'evidence:upload_supplementary': 'Supplementary Evidence Intake',
-      'officer:message_own': 'Direct Officer Communication'
+      'complaints:file': t('profile.complaintRegistration'),
+      'complaints:track_own': t('profile.privateComplaintTracking'),
+      'evidence:upload_supplementary': t('profile.supplementaryEvidenceIntake'),
+      'officer:message_own': t('profile.directOfficerCommunication')
     };
     return map[perm] || perm.replace(':', ' • ').replace('_', ' ');
   };
@@ -189,10 +193,10 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
                 {user.full_name}
               </h2>
               <span className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold ${theme.badgeColor} shadow-xs`}>
-                ID: {personnelId}
+                {t('profile.id', { personnelId })}
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#166534] dark:text-[#86EFAC] bg-[#F0FDF4] dark:bg-[#1B2D20] px-2 py-0.5 rounded-full border border-[#BBF7D0] dark:border-[#2D5A36]">
-                <CheckCircle2 className="w-3 h-3" /> Active Authenticated Duty
+                <CheckCircle2 className="w-3 h-3" />{' '}{t('profile.activeAuthenticatedDuty')}
               </span>
             </div>
             <p className="text-xs font-semibold text-primaryText mt-0.5">
@@ -204,11 +208,11 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
               </span>
               <span className="flex items-center gap-1">
                 <Building2 className="w-3 h-3 text-secondaryText" />
-                <strong className="text-primaryText font-medium">Department:</strong> {department}
+                <strong className="text-primaryText font-medium">{t('profile.department')}:</strong> {department}
               </span>
               <span className="flex items-center gap-1">
                 <Crosshair className="w-3 h-3 text-secondaryText" />
-                <strong className="text-primaryText font-medium">Specialization:</strong> {specialization}
+                <strong className="text-primaryText font-medium">{t('profile.specialization')}:</strong> {specialization}
               </span>
             </div>
           </div>
@@ -218,14 +222,14 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
         <div className="flex items-center gap-2">
           <div className="flex items-center md:flex-col md:items-end justify-between gap-2 p-3 rounded-xl bg-secondaryBg border border-shieldBorder shrink-0">
             <span className="text-[10px] uppercase font-bold text-secondaryText tracking-wider">
-              Assigned Active Cases
+              {t('profile.assignedActiveCases')}
             </span>
             <div className="flex items-center gap-2">
               <span className="text-xl font-extrabold font-mono text-forestGreen">
                 {assignedCount}
               </span>
               <span className="text-[10px] text-secondaryText font-medium">
-                {user.role === 'supervisor' ? 'Supervised' : 'In Docket'}
+                {user.role === 'supervisor' ? t('profile.supervised') : t('profile.inDocket')}
               </span>
             </div>
           </div>
@@ -233,8 +237,8 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
             <button
               onClick={onClose}
               className="p-2 rounded-xl text-secondaryText hover:text-primaryText hover:bg-secondaryBg border border-transparent hover:border-shieldBorder transition shrink-0"
-              title="Close Profile"
-              aria-label="Close Profile"
+              title={t('profile.closeProfile')}
+              aria-label={t('profile.closeProfile')}
             >
               <X className="w-5 h-5" />
             </button>
@@ -249,7 +253,7 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
         <div className="lg:col-span-5 space-y-2">
           <span className="text-xs font-bold text-forestGreen uppercase tracking-wider flex items-center gap-1.5">
             <Briefcase className="w-3.5 h-3.5 text-[#3D5A45]" />
-            Active Case Docket ({assignedCount})
+            {t('profile.activeCaseDocket', { assignedCount })}
           </span>
           
           {user.assigned_cases && user.assigned_cases.length > 0 ? (
@@ -275,8 +279,8 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
           ) : (
             <div className="p-3 rounded-xl bg-secondaryBg/40 border border-shieldBorder/60 text-xs text-secondaryText text-center font-mono">
               {user.role === 'supervisor' 
-                ? 'Supervisory oversight applies across all department cases.'
-                : 'No pending cases currently assigned to docket.'}
+                ? t('profile.supervisoryOversightAppliesAcrossAllDepartment')
+                : t('profile.noPendingCasesCurrentlyAssignedTo')}
             </div>
           )}
         </div>
@@ -285,7 +289,7 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
         <div className="lg:col-span-7 space-y-2">
           <span className="text-xs font-bold text-forestGreen uppercase tracking-wider flex items-center gap-1.5">
             <Key className="w-3.5 h-3.5 text-[#3D5A45]" />
-            Warrant Access Permissions ({permissions.length})
+            {t('profile.warrantAccessPermissions', { count: permissions.length })}
           </span>
           <div className="flex flex-wrap gap-1.5">
             {permissions.map((perm) => (

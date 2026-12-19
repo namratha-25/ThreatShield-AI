@@ -67,9 +67,9 @@ export default {
         }
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        brand: ['"Space Grotesk"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+        sans: ['Inter', '"Noto Sans Telugu"', '"Noto Sans Devanagari"', '"Nirmala UI"', 'system-ui', '-apple-system', 'sans-serif'],
+        brand: ['"Space Grotesk"', 'Inter', '"Noto Sans Telugu"', '"Noto Sans Devanagari"', '"Nirmala UI"', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['JetBrains Mono', 'Fira Code', '"Noto Sans Telugu"', '"Noto Sans Devanagari"', '"Nirmala UI"', 'monospace'],
       },
       boxShadow: {
         subtle: '0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px 0 rgba(0, 0, 0, 0.04)',

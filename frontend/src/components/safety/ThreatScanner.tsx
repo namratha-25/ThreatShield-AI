@@ -1,15 +1,17 @@
 import React, { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { CheckCircle, Clock, FileSearch, HelpCircle, Link2, MessageSquare, ShieldAlert, TriangleAlert, Upload } from 'lucide-react';
 
 import { API_BASE, apiRequest } from '../../api/client';
 import samples from '../../data/threatScannerSamples.json';
+import { useLanguageChange } from '../../i18n';
+import { FilePicker } from '../ui/FilePicker';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 
 interface Sample {
-  id: string;
-  label: string;
-  lang: string;
+  id: string;  // its name is scanner.samples.<id>
   text?: string;
   name?: string;
   source?: string;  // a file the server provides
@@ -52,42 +54,35 @@ interface ScanResult {
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 const TABS = [
-  { id: 'message' as const, label: 'Message', icon: MessageSquare },
-  { id: 'url' as const, label: 'Link', icon: Link2 },
-  { id: 'file' as const, label: 'File', icon: FileSearch },
+  { id: 'message' as const, icon: MessageSquare },
+  { id: 'url' as const, icon: Link2 },
+  { id: 'file' as const, icon: FileSearch },
 ];
 
 const VERDICTS = {
   dangerous: {
-    title: 'Dangerous', icon: ShieldAlert, box: 'bg-statusRedBg border-statusRedBorder text-statusRedText',
-    advice: 'Do not reply, open, pay or share any code. If you already lost money, call 1930.',
+    icon: ShieldAlert, box: 'bg-statusRedBg border-statusRedBorder text-statusRedText',
   },
   suspicious: {
-    title: 'Suspicious', icon: TriangleAlert, box: 'bg-statusYellowBg border-statusYellowBorder text-statusYellowText',
-    advice: 'Be careful. Check with the sender or the official website before you do anything.',
+    icon: TriangleAlert, box: 'bg-statusYellowBg border-statusYellowBorder text-statusYellowText',
   },
   safe: {
-    title: 'Looks safe', icon: CheckCircle, box: 'bg-statusGreenBg border-statusGreenBorder text-statusGreenText',
-    advice: 'No strong warning signs were found. Still, never share an OTP or PIN.',
+    icon: CheckCircle, box: 'bg-statusGreenBg border-statusGreenBorder text-statusGreenText',
   },
   unknown: {
-    title: 'Not known', icon: HelpCircle, box: 'bg-secondaryBg border-shieldBorderStrong text-primaryText',
-    advice: 'We cannot say that this file is safe. Only open it if you trust the person who sent it.',
+    icon: HelpCircle, box: 'bg-secondaryBg border-shieldBorderStrong text-primaryText',
   },
 };
 
-const SOURCE_NAMES: Record<string, string> = {
-  classifier: 'AI model', rule: 'Rule', threat_intel: 'Threat intel', info: 'Note',
-};
-
-function intelText(s: IntelSource): string {
+function intelText(s: IntelSource, t: TFunction): string {
   const f = s.findings;
   if (!f) return s.detail ?? '';
-  if (f.listed !== null) return f.listed ? `Listed: ${f.label}` : 'Not on this list.';
-  return `${f.malicious} of ${f.engines} security engines flag it.`;
+  if (f.listed !== null) return f.listed ? t('scanner.listed', { label: f.label }) : t('scanner.notOnThisList');
+  return t('scanner.enginesFlagIt', { malicious: f.malicious, engines: f.engines });
 }
 
 function Result({ result }: { result: ScanResult }) {
+  const { t } = useTranslation();
   const v = VERDICTS[result.verdict];
   const intel = result.threat_intel;
   return (
@@ -96,22 +91,22 @@ function Result({ result }: { result: ScanResult }) {
         <div className="flex items-center gap-3">
           <v.icon className="w-10 h-10 shrink-0" aria-hidden="true" />
           <div className="min-w-0">
-            <h3 className="text-2xl sm:text-3xl font-extrabold leading-tight">{v.title}</h3>
+            <h3 className="text-2xl sm:text-3xl font-extrabold leading-tight">{t(`scanner.verdicts.${result.verdict}`)}</h3>
             <p className="text-sm font-medium">
-              {result.confidence !== null && <>{Math.round(result.confidence * 100)}% confidence · </>}
-              <Clock className="inline w-3.5 h-3.5 -mt-0.5" aria-hidden="true" /> Checked in {(result.time_ms / 1000).toFixed(2)} s
+              {result.confidence !== null && <>{t('scanner.confidence', { percent: Math.round(result.confidence * 100) })} · </>}
+              <Clock className="inline w-3.5 h-3.5 -mt-0.5" aria-hidden="true" /> {t('scanner.checkedIn', { seconds: (result.time_ms / 1000).toFixed(2) })}
             </p>
           </div>
         </div>
-        <p className="mt-3 text-sm">{v.advice}</p>
+        <p className="mt-3 text-sm">{t(`scanner.advice.${result.verdict}`)}</p>
       </div>
 
       <Card>
-        <h4 className="text-base font-bold text-textHeading mb-3">Why</h4>
+        <h4 className="text-base font-bold text-textHeading mb-3">{t('scanner.why')}</h4>
         <ul className="space-y-3">
           {result.reasons.map((r, i) => (
             <li key={i} className="text-sm text-primaryText break-words">
-              <span className="font-semibold">{SOURCE_NAMES[r.source] ?? r.source}: </span>{r.detail}
+              <span className="font-semibold">{t(`scanner.sources.${r.source}`, { defaultValue: r.source })}: </span>{r.detail}
               {r.terms.length > 0 && (
                 <span className="mt-1.5 flex flex-wrap gap-1.5">
                   {r.terms.map((term, j) => (
@@ -125,7 +120,7 @@ function Result({ result }: { result: ScanResult }) {
       </Card>
 
       <Card>
-        <h4 className="text-base font-bold text-textHeading mb-1">Threat intelligence</h4>
+        <h4 className="text-base font-bold text-textHeading mb-1">{t('scanner.threatIntelligence')}</h4>
         <p className="text-sm text-secondaryText">{intel.message}</p>
         {intel.sources.length > 0 && (
           <dl className="mt-3 divide-y divide-shieldBorder border-t border-shieldBorder">
@@ -133,9 +128,9 @@ function Result({ result }: { result: ScanResult }) {
               <div key={s.source} className="py-3">
                 <dt className="text-sm font-semibold text-primaryText">{s.source}</dt>
                 <dd className="text-sm text-primaryText break-words">
-                  {intelText(s)}
-                  {s.findings && s.findings.categories.length > 0 && <div>Categories: {s.findings.categories.join(', ')}</div>}
-                  {s.findings?.first_seen && <div>First seen: {s.findings.first_seen}</div>}
+                  {intelText(s, t)}
+                  {s.findings && s.findings.categories.length > 0 && <div>{t('scanner.categories', { categories: s.findings.categories.join(', ') })}</div>}
+                  {s.findings?.first_seen && <div>{t('scanner.firstSeen', { first_seen: s.findings.first_seen })}</div>}
                 </dd>
               </div>
             ))}
@@ -143,7 +138,7 @@ function Result({ result }: { result: ScanResult }) {
         )}
         {intel.checked && (
           <p className="text-xs text-secondaryText break-all">
-            {result.type === 'file' ? 'SHA-256' : 'Link'} checked: {intel.checked}
+            {result.type === 'file' ? t('scanner.hashChecked', { hash: intel.checked }) : t('scanner.linkChecked', { link: intel.checked })}
           </p>
         )}
       </Card>
@@ -152,6 +147,7 @@ function Result({ result }: { result: ScanResult }) {
 }
 
 export const ThreatScanner: React.FC = () => {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<ScanType>('message');
   const [message, setMessage] = useState('');
   const [url, setUrl] = useState('');
@@ -161,6 +157,8 @@ export const ThreatScanner: React.FC = () => {
   const [result, setResult] = useState<ScanResult | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const latest = useRef(0); // a slow answer must not appear under another tab
+
+  const lastScan = useRef<string | File | null>(null);
 
   const clear = () => { latest.current += 1; setBusy(false); setError(''); setResult(null); };
   const open = (id: ScanType) => { if (id !== tab) { clear(); setTab(id); } };
@@ -178,29 +176,33 @@ export const ThreatScanner: React.FC = () => {
     clear();
     const form = new FormData();
     if (tab === 'message') {
-      if (typeof value !== 'string' || !value.trim()) return setError('Please enter a message.');
+      if (typeof value !== 'string' || !value.trim()) return setError(t('scanner.pleaseEnterAMessage'));
       form.append('message', value);
     } else if (tab === 'url') {
-      if (typeof value !== 'string' || !value.trim()) return setError('Please enter a link.');
+      if (typeof value !== 'string' || !value.trim()) return setError(t('scanner.pleaseEnterALink'));
       form.append('url', value);
     } else {
-      if (!(value instanceof File)) return setError('Please choose a file.');
-      if (value.size > MAX_FILE_BYTES) return setError('The file is too large. The maximum is 10 MB.');
-      if (!value.size) return setError('The file is empty.');
+      if (!(value instanceof File)) return setError(t('scanner.pleaseChooseAFile'));
+      if (value.size > MAX_FILE_BYTES) return setError(t('scanner.theFileIsTooLargeThe'));
+      if (!value.size) return setError(t('scanner.theFileIsEmpty'));
       form.append('file', value);
     }
     if (isSample) form.append('sample', 'true'); // demo data is not counted in the weekly digest
+    lastScan.current = value;
     const id = latest.current;
     setBusy(true);
     try {
       const answer = await apiRequest<ScanResult>('/scan', { method: 'POST', body: form });
       if (id === latest.current) setResult(answer);
     } catch (err) {
-      if (id === latest.current) setError(err instanceof Error ? err.message : 'The scan failed. Please try again.');
+      if (id === latest.current) setError(err instanceof Error ? err.message : t('scanner.theScanFailedPleaseTryAgain'));
     } finally {
       if (id === latest.current) setBusy(false);
     }
   };
+
+  // The reasons come from the server, so ask for them again in the new language. Not counted as another scan.
+  useLanguageChange(() => { if (result) scan(lastScan.current, true); else setError(''); });
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -221,7 +223,7 @@ export const ThreatScanner: React.FC = () => {
       let content: BlobPart = sample.text ?? '';
       if (sample.source) {
         const response = await fetch(`${API_BASE}${sample.source}`);
-        if (!response.ok) throw new Error('The demo file could not be loaded.');
+        if (!response.ok) throw new Error(t('scanner.theDemoFileCouldNotBe'));
         content = await response.blob();
       }
       if (id !== latest.current) return;
@@ -232,7 +234,7 @@ export const ThreatScanner: React.FC = () => {
       setFile(picked);
       await scan(picked, true);
     } catch (err) {
-      if (id === latest.current) { setBusy(false); setError(err instanceof Error ? err.message : 'The demo file could not be loaded.'); }
+      if (id === latest.current) { setBusy(false); setError(err instanceof Error ? err.message : t('scanner.theDemoFileCouldNotBe')); }
     }
   };
 
@@ -241,13 +243,13 @@ export const ThreatScanner: React.FC = () => {
   return (
     <section className="threat-scanner max-w-3xl mx-auto space-y-5" aria-labelledby="scan-title">
       <div>
-        <h2 id="scan-title" className="text-xl sm:text-2xl font-bold text-textHeading">Threat Scanner</h2>
-        <p className="text-sm text-secondaryText">Check a message, a link or a file before you trust it.</p>
+        <h2 id="scan-title" className="text-xl sm:text-2xl font-bold text-textHeading">{t('scanner.threatScanner')}</h2>
+        <p className="text-sm text-secondaryText">{t('scanner.checkAMessageALinkOr')}</p>
       </div>
 
       <Card>
-        <div role="tablist" aria-label="What to scan" onKeyDown={onTabKey} className="grid grid-cols-3 gap-2 mb-4">
-          {TABS.map(({ id, label, icon: Icon }) => (
+        <div role="tablist" aria-label={t('scanner.whatToScan')} onKeyDown={onTabKey} className="grid grid-cols-3 gap-2 mb-4">
+          {TABS.map(({ id, icon: Icon }) => (
             <button
               key={id} id={`scan-tab-${id}`} type="button" role="tab"
               aria-selected={tab === id} aria-controls="scan-panel" tabIndex={tab === id ? 0 : -1}
@@ -258,7 +260,7 @@ export const ThreatScanner: React.FC = () => {
                   : 'bg-secondaryBg text-primaryText border-shieldBorder hover:bg-cardBgHover'
               }`}
             >
-              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />{label}
+              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />{t(`scanner.tabs.${id}`)}
             </button>
           ))}
         </div>
@@ -266,44 +268,43 @@ export const ThreatScanner: React.FC = () => {
         <form id="scan-panel" role="tabpanel" aria-labelledby={`scan-tab-${tab}`} onSubmit={submit} noValidate className="space-y-3">
           {tab === 'message' && (
             <>
-              <label htmlFor="scan-message" className="block text-sm font-semibold text-primaryText">Paste the SMS, WhatsApp message or email</label>
+              <label htmlFor="scan-message" className="block text-sm font-semibold text-primaryText">{t('scanner.pasteTheSmsWhatsappMessageOr')}</label>
               <textarea id="scan-message" rows={5} maxLength={10000} value={message} onChange={e => setMessage(e.target.value)} className={field} />
-              <p className="text-xs text-secondaryText">English, Telugu and mixed messages work. If it contains a link, only the link is looked up online.</p>
+              <p className="text-xs text-secondaryText">{t('scanner.englishTeluguAndMixedMessagesWork')}</p>
             </>
           )}
           {tab === 'url' && (
             <>
-              <label htmlFor="scan-url" className="block text-sm font-semibold text-primaryText">Paste the link</label>
+              <label htmlFor="scan-url" className="block text-sm font-semibold text-primaryText">{t('scanner.pasteTheLink')}</label>
               <input id="scan-url" type="text" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={2048}
                 placeholder="https://www.example.com" value={url} onChange={e => setUrl(e.target.value)} className={field} />
-              <p className="text-xs text-secondaryText">We never open the link. It is looked up on VirusTotal, so remove any private codes in it.</p>
+              <p className="text-xs text-secondaryText">{t('scanner.weNeverOpenTheLinkIt')}</p>
             </>
           )}
           {tab === 'file' && (
             <>
-              <label htmlFor="scan-file" className="block text-sm font-semibold text-primaryText">Choose a file (maximum 10 MB)</label>
+              <label htmlFor="scan-file" className="block text-sm font-semibold text-primaryText">{t('scanner.chooseAFileMaximum10Mb')}</label>
               <div className="flex items-center gap-2">
                 <Upload className="w-5 h-5 shrink-0 text-secondaryText" aria-hidden="true" />
-                <input ref={fileInput} id="scan-file" type="file" onChange={e => { clear(); setFile(e.target.files?.[0] ?? null); }}
-                  className="min-w-0 w-full text-sm text-primaryText file:mr-3 file:min-h-[44px] file:px-4 file:rounded-lg file:border file:border-shieldBorder file:bg-secondaryBg file:text-primaryText file:font-semibold" />
+                <FilePicker ref={fileInput} id="scan-file" file={file} onChange={e => { clear(); setFile(e.target.files?.[0] ?? null); }} />
               </div>
-              <p className="text-xs text-secondaryText">The file is not kept. Only its fingerprint (SHA-256) is compared with lists of known bad files.</p>
+              <p className="text-xs text-secondaryText">{t('scanner.theFileIsNotKeptOnly')}</p>
             </>
           )}
-          <Button type="submit" size="lg" isLoading={busy} className="w-full min-h-[44px]">Scan</Button>
+          <Button type="submit" size="lg" isLoading={busy} className="w-full min-h-[44px]">{t('scanner.scan')}</Button>
         </form>
 
         <div role="group" aria-labelledby="scan-samples" className="mt-4 pt-4 border-t border-shieldBorder">
           <p id="scan-samples" className="text-sm font-semibold text-primaryText mb-2">
-            Try a sample <span className="font-normal text-secondaryText">(demo data, scanned at once)</span>
+            {t('scanner.trySample')} <span className="font-normal text-secondaryText">{t('scanner.sampleNote')}</span>
           </p>
           <div className="flex flex-wrap gap-2">
             {(samples[tab] as Sample[]).map(s => (
               <button
-                key={s.id} type="button" lang={s.lang} disabled={busy} onClick={() => trySample(s)}
+                key={s.id} type="button" disabled={busy} onClick={() => trySample(s)}
                 className="min-h-[44px] px-3 rounded-lg border border-shieldBorderStrong bg-secondaryBg text-primaryText text-sm font-medium hover:bg-cardBgHover disabled:opacity-60"
               >
-                {s.label}
+                {t(`scanner.samples.${s.id}`)}
               </button>
             ))}
           </div>

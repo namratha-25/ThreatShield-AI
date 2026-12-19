@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Rich } from '../components/ui/Rich';
+import { currentLang, dateLocale, useLabel, useLanguageChange } from '../i18n';
 import { Link, useSearchParams } from 'react-router-dom';
 import { 
   ShieldCheck, 
@@ -35,6 +38,7 @@ import {
 import { apiRequest } from '../api/client';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
+import { FilePicker } from '../components/ui/FilePicker';
 import { Button } from '../components/ui/Button';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { CaseConversationThread } from '../components/cases/CaseConversationThread';
@@ -47,6 +51,8 @@ import { ScamResult, UPISafetyResult, Case, URLCheckResult } from '../types';
 import { useAuth } from '../context/AuthContext';
 
 export const PublicSafetyPortal: React.FC = () => {
+  const { t } = useTranslation();
+  const label = useLabel();
   const { user, isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState<'threat_scanner' | 'scam_alerts' | 'scam_checker' | 'password_strength' | 'url_detector' | 'upi_shield' | 'deepfake_screen' | 'audio_screen' | 'game' | 'deepfake_guide' | 'my_cases' | 'file_complaint' | 'track_complaint'>('scam_checker');
 
@@ -180,11 +186,11 @@ export const PublicSafetyPortal: React.FC = () => {
   const handleSubmitComplaint = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!victimName.trim() || !complaintDescription.trim()) {
-      alert('Please fill in your name and a description of the incident.');
+      alert(t('safety.pleaseFillInYourNameAnd'));
       return;
     }
     if (!consentDeclaration) {
-      alert('Mandatory consent declaration must be accepted to submit an official complaint.');
+      alert(t('safety.mandatoryConsentDeclarationMustBeAccepted'));
       return;
     }
     setIsSubmittingComplaint(true);
@@ -215,7 +221,7 @@ export const PublicSafetyPortal: React.FC = () => {
       await fetchCitizenComplaints();
       handleTrackComplaint(res.reference_id);
     } catch (err: any) {
-      alert(err.message || 'Failed to submit complaint');
+      alert(err.message || t('safety.failedToSubmitComplaint'));
     } finally {
       setIsSubmittingComplaint(false);
     }
@@ -229,7 +235,7 @@ export const PublicSafetyPortal: React.FC = () => {
     try {
       setTrackedComplaint(await apiRequest<any>(`/complaints/${encodeURIComponent(ref.trim())}/tracking`));
     } catch (err: any) {
-      setTrackError(err.message || 'Complaint not found. Verify your reference ID.');
+      setTrackError(err.message || t('safety.complaintNotFoundVerifyYourReference'));
       setTrackedComplaint(null);
     } finally {
       setIsTracking(false);
@@ -249,22 +255,22 @@ export const PublicSafetyPortal: React.FC = () => {
 
       const res = await fetch(`/api/complaints/${encodeURIComponent(trackedComplaint.reference_id)}/evidence`, {
         method: 'POST',
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        headers: { 'Accept-Language': currentLang(), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: formData
       });
 
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        throw new Error(typeof body?.detail === 'string' ? body.detail : 'Failed to attach evidence');
+        throw new Error(typeof body?.detail === 'string' ? body.detail : t('safety.failedToAttachEvidence'));
       }
 
-      setEvidenceUploadSuccess('Supplementary evidence uploaded and SHA-256 seal computed.');
+      setEvidenceUploadSuccess(t('safety.supplementaryEvidenceUploadedAndSha256'));
       setSupplementaryFile(null);
       setEvidenceDescription('');
       // Refresh tracking
       await handleTrackComplaint(trackedComplaint.reference_id);
     } catch (err: any) {
-      alert(err.message || 'Evidence upload failed');
+      alert(err.message || t('safety.evidenceUploadFailed'));
     } finally {
       setIsUploadingEvidence(false);
     }
@@ -415,7 +421,7 @@ export const PublicSafetyPortal: React.FC = () => {
       });
       setUrlResult(res);
     } catch (err: any) {
-      alert(err.message || 'URL inspection failed');
+      alert(err.message || t('safety.urlInspectionFailed'));
     } finally {
       setIsCheckingURL(false);
     }
@@ -424,7 +430,7 @@ export const PublicSafetyPortal: React.FC = () => {
   // ----------------------------------------------------
   // Scam Message Scanner
   // ----------------------------------------------------
-  const handleScanMessage = async () => {
+  const handleScanMessage = async (save = saveToCases) => {
     if (!messageText.trim()) return;
     setIsScanning(true);
     setScanResult(null);
@@ -434,13 +440,13 @@ export const PublicSafetyPortal: React.FC = () => {
         body: JSON.stringify({
           message_text: messageText,
           source_channel: 'text',
-          save_to_cases: saveToCases
+          save_to_cases: save
         })
       });
       setScanResult(res);
-      if (saveToCases) fetchMyCases();
+      if (save) fetchMyCases();
     } catch (err: any) {
-      alert(err.message || 'Scan failed');
+      alert(err.message || t('safety.scanFailed'));
     } finally {
       setIsScanning(false);
     }
@@ -452,7 +458,7 @@ export const PublicSafetyPortal: React.FC = () => {
   const handleScreenDeepfake = async (targetFile?: File) => {
     const fileToScreen = targetFile || deepfakeFile;
     if (!fileToScreen) {
-      alert('Please select an image file to screen.');
+      alert(t('safety.pleaseSelectAnImageFileTo'));
       return;
     }
     setIsScreeningDeepfake(true);
@@ -466,7 +472,7 @@ export const PublicSafetyPortal: React.FC = () => {
       });
       setDeepfakeResult(res);
     } catch (err: any) {
-      alert(err.message || 'Deepfake screening failed');
+      alert(err.message || t('safety.deepfakeScreeningFailed'));
     } finally {
       setIsScreeningDeepfake(false);
     }
@@ -478,7 +484,7 @@ export const PublicSafetyPortal: React.FC = () => {
   const handleScreenAudio = async (targetFile?: File) => {
     const fileToScreen = targetFile || audioFile;
     if (!fileToScreen) {
-      alert('Please select an audio recording to screen.');
+      alert(t('safety.pleaseSelectAnAudioRecordingTo'));
       return;
     }
     setIsScreeningAudio(true);
@@ -492,7 +498,7 @@ export const PublicSafetyPortal: React.FC = () => {
       });
       setAudioResult(res);
     } catch (err: any) {
-      alert(err.message || 'Synthetic audio screening failed');
+      alert(err.message || t('safety.syntheticAudioScreeningFailed'));
     } finally {
       setIsScreeningAudio(false);
     }
@@ -516,7 +522,7 @@ export const PublicSafetyPortal: React.FC = () => {
       });
       setUpiResult(res);
     } catch (err: any) {
-      alert(err.message || 'UPI analysis failed');
+      alert(err.message || t('safety.upiAnalysisFailed'));
     } finally {
       setIsAnalyzingUPI(false);
     }
@@ -536,6 +542,19 @@ export const PublicSafetyPortal: React.FC = () => {
     window.scrollTo({ top: 0 });
   };
 
+  // These texts come from the server, so ask for them again in the new language.
+  useLanguageChange(() => {
+    if (user?.role === 'citizen') fetchMyCases();
+    if (trackedComplaint) handleTrackComplaint(trackedComplaint.reference_id);
+    if (scanResult) handleScanMessage(false);
+    if (urlResult) handleCheckURL();
+    if (upiResult) handleAnalyzeUPI();
+    if (deepfakeResult) handleScreenDeepfake();
+    if (audioResult) handleScreenAudio();
+    setTrackError(null);
+    setEvidenceUploadSuccess(null);
+  });
+
   return (
     <div className="space-y-6">
       {/* Top Banner */}
@@ -544,14 +563,14 @@ export const PublicSafetyPortal: React.FC = () => {
           <div className="flex items-center gap-2 mb-1">
             <BrandLogo size="xs" showTagline={false} />
             <span className="text-secondaryText/40">•</span>
-            <Badge variant="success">Free Public Citizen Utility</Badge>
+            <Badge variant="success">{t('safety.freePublicCitizenUtility')}</Badge>
           </div>
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-7 h-7 text-emerald-500" />
-            <h1 className="text-2xl font-brand font-extrabold tracking-tight text-primaryText">AI Public Cyber Safety Portal</h1>
+            <h1 className="text-2xl font-brand font-extrabold tracking-tight text-primaryText">{t('safety.aiPublicCyberSafetyPortal')}</h1>
           </div>
           <p className="text-secondaryText text-sm mt-1">
-            Empowering citizens against digital fraud, UPI collect traps, phishing URLs, and deceptive social engineering.
+            {t('safety.empoweringCitizensAgainstDigitalFraudUpi')}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -559,7 +578,7 @@ export const PublicSafetyPortal: React.FC = () => {
             href="tel:1930"
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600/20 text-red-400 border border-red-500/40 text-xs font-bold hover:bg-red-600/30 transition-colors"
           >
-            <PhoneCall className="w-3.5 h-3.5" /> Helpline: 1930
+            <PhoneCall className="w-3.5 h-3.5" />{' '}{t('safety.helpline1930')}
           </a>
         </div>
       </div>
@@ -575,14 +594,14 @@ export const PublicSafetyPortal: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-bold text-[#1B3322] dark:text-[#E2EDE3]">
-                    Welcome, {user.full_name || 'Complainant'}
+                    {t('safety.welcome', { full_name: user.full_name || t('safety.complainant') })}
                   </h3>
                   <Badge variant="cyan" className="text-[10px]">
-                    Verified Citizen Session
+                    {t('safety.verifiedCitizenSession')}
                   </Badge>
                 </div>
                 <p className="text-xs text-[#5E7262] dark:text-[#8FA192] font-mono mt-0.5">
-                  Complainant Mobile: +91 {user.mobile_number || 'N/A'} {user.email && `• ${user.email}`}
+                  {t('safety.complainantMobile91', { mobile_number: user.mobile_number || 'N/A' })}{' '}{user.email && <span className="break-all">• {user.email}</span>}
                 </p>
               </div>
             </div>
@@ -593,7 +612,7 @@ export const PublicSafetyPortal: React.FC = () => {
                 onClick={() => setActiveTab('file_complaint')}
                 className="text-xs font-semibold"
               >
-                <FileText className="w-3.5 h-3.5 mr-1 text-[#3D5A45]" /> File New Incident
+                <FileText className="w-3.5 h-3.5 mr-1 text-[#3D5A45]" />{' '}{t('safety.fileNewIncident')}
               </Button>
             </div>
           </div>
@@ -602,16 +621,16 @@ export const PublicSafetyPortal: React.FC = () => {
           <div className="pt-4 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#1B3322] dark:text-[#E2EDE3] uppercase tracking-wider">
-                My Registered Cybercrime Complaints ({citizenComplaints.length})
+                {t('safety.myRegisteredCybercrimeComplaints', { count: citizenComplaints.length })}
               </span>
               {isLoadingComplaints && (
-                <span className="text-xs text-[#5E7262] font-mono animate-pulse">Syncing complaints...</span>
+                <span className="text-xs text-[#5E7262] font-mono animate-pulse">{t('safety.syncingComplaints')}</span>
               )}
             </div>
 
             {citizenComplaints.length === 0 ? (
               <div className="p-4 rounded-xl border border-dashed border-[#CFD8CC] dark:border-[#2E3E30] text-center text-xs text-[#5E7262]">
-                No active cybercrime complaints registered under mobile +91 {user.mobile_number}.
+                {t('safety.noActiveCybercrimeComplaintsRegisteredUnder', { mobile_number: user.mobile_number })}
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -636,16 +655,16 @@ export const PublicSafetyPortal: React.FC = () => {
                           {c.reference_id}
                         </span>
                         <Badge variant="cyan" className="text-[10px]">
-                          {c.citizen_status || c.status || 'Active'}
+                          {label(c.citizen_status || c.status || 'Active')}
                         </Badge>
                       </div>
-                      <div className="font-bold text-[#1B3322] dark:text-[#E2EDE3] truncate">
-                        {c.incident_type || c.category || 'Cybercrime Report'}
+                      <div className="font-bold text-[#1B3322] dark:text-[#E2EDE3] break-words">
+                        {label(c.incident_type || c.category || 'Cybercrime Report')}
                       </div>
                       <div className="flex items-center justify-between mt-2 text-[11px] text-[#5E7262] dark:text-[#8FA192]">
-                        <span>Loss: ₹{c.financial_loss_amount?.toLocaleString() || '0'}</span>
+                        <span>{t('safety.loss', { financial_loss_amount: c.financial_loss_amount?.toLocaleString('en-IN') || '0' })}</span>
                         <span className="text-[#3D5A45] dark:text-[#8BB094] font-semibold hover:underline flex items-center gap-1">
-                          Track & Dialogue <ArrowRight className="w-3 h-3" />
+                          {t('safety.trackDialogue')}{' '}<ArrowRight className="w-3 h-3" />
                         </span>
                       </div>
                     </div>
@@ -669,7 +688,7 @@ export const PublicSafetyPortal: React.FC = () => {
           }`}
         >
           <FileText className="w-3.5 h-3.5 text-forestGreen shrink-0" />
-          <span>File Cybercrime Complaint</span>
+          <span>{t('safety.fileCybercrimeComplaint')}</span>
         </button>
         <button
           type="button"
@@ -687,7 +706,7 @@ export const PublicSafetyPortal: React.FC = () => {
           }`}
         >
           <Search className="w-3.5 h-3.5 text-forestGreen shrink-0" />
-          <span>Track My Complaint</span>
+          <span>{t('safety.trackMyComplaint')}</span>
         </button>
         <button
           type="button"
@@ -699,7 +718,7 @@ export const PublicSafetyPortal: React.FC = () => {
           }`}
         >
           <Shield className="w-3.5 h-3.5 shrink-0" />
-          <span>Threat Scanner</span>
+          <span>{t('safety.threatScanner')}</span>
         </button>
         <button
           type="button"
@@ -711,7 +730,7 @@ export const PublicSafetyPortal: React.FC = () => {
           }`}
         >
           <Bell className="w-3.5 h-3.5 shrink-0" />
-          <span>Scam Alerts</span>
+          <span>{t('safety.scamAlerts')}</span>
         </button>
         <button
           type="button"
@@ -723,7 +742,7 @@ export const PublicSafetyPortal: React.FC = () => {
           }`}
         >
           <Sparkles className="w-3.5 h-3.5 shrink-0" />
-          <span>AI Scam & Phishing Checker</span>
+          <span>{t('safety.aiScamPhishingChecker')}</span>
         </button>
         <button
           type="button"
@@ -735,7 +754,7 @@ export const PublicSafetyPortal: React.FC = () => {
           }`}
         >
           <Lock className="w-3.5 h-3.5 shrink-0" />
-          <span>Password Strength Analyser</span>
+          <span>{t('safety.passwordStrengthAnalyser')}</span>
         </button>
         <button
           type="button"
@@ -747,7 +766,7 @@ export const PublicSafetyPortal: React.FC = () => {
           }`}
         >
           <Globe className="w-3.5 h-3.5 shrink-0" />
-          <span>Fake Website & URL Detector</span>
+          <span>{t('safety.fakeWebsiteUrlDetector')}</span>
         </button>
         <button
           type="button"
@@ -759,7 +778,7 @@ export const PublicSafetyPortal: React.FC = () => {
           }`}
         >
           <CreditCard className="w-3.5 h-3.5 shrink-0" />
-          <span>3-Stage UPI Fraud Shield</span>
+          <span>{t('safety.3StageUpiFraudShield')}</span>
         </button>
         <button
           type="button"
@@ -771,7 +790,7 @@ export const PublicSafetyPortal: React.FC = () => {
           }`}
         >
           <ImageIcon className="w-3.5 h-3.5 shrink-0" />
-          <span>Deepfake Image Screening</span>
+          <span>{t('safety.deepfakeImageScreening')}</span>
         </button>
         <button
           type="button"
@@ -783,7 +802,7 @@ export const PublicSafetyPortal: React.FC = () => {
           }`}
         >
           <Mic className="w-3.5 h-3.5 shrink-0" />
-          <span>Voice Clone Check (experimental)</span>
+          <span>{t('safety.voiceCloneCheckExperimental')}</span>
         </button>
         <button
           type="button"
@@ -795,7 +814,7 @@ export const PublicSafetyPortal: React.FC = () => {
           }`}
         >
           <Award className="w-3.5 h-3.5 shrink-0" />
-          <span>Cyber Awareness Game</span>
+          <span>{t('safety.cyberAwarenessGame')}</span>
         </button>
         <button
           type="button"
@@ -807,7 +826,7 @@ export const PublicSafetyPortal: React.FC = () => {
           }`}
         >
           <Zap className="w-3.5 h-3.5 shrink-0" />
-          <span>Deepfake & Voice Guide</span>
+          <span>{t('safety.deepfakeVoiceGuide')}</span>
         </button>
         <button
           type="button"
@@ -819,7 +838,7 @@ export const PublicSafetyPortal: React.FC = () => {
           }`}
         >
           <FolderHeart className="w-3.5 h-3.5 shrink-0" />
-          <span>My Safety Reports ({myCases.length})</span>
+          <span>{t('safety.mySafetyReports', { count: myCases.length })}</span>
         </button>
       </div>
 
@@ -832,10 +851,10 @@ export const PublicSafetyPortal: React.FC = () => {
                 <div>
                   <h3 className="text-base font-bold text-primaryText flex items-center gap-2">
                     <FileText className="w-5 h-5 text-emerald-500" />
-                    Formal Cybercrime Incident Report
+                    {t('safety.formalCybercrimeIncidentReport')}
                   </h3>
                   <p className="text-xs text-secondaryText mt-0.5">
-                    Submissions are transmitted directly to the Law Enforcement Incident Response Queue.
+                    {t('safety.submissionsAreTransmittedDirectlyToThe')}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -846,7 +865,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     className="text-xs gap-1.5"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                    Pre-fill Cyber Defense Demo (Job Scam)
+                    {t('safety.preFillCyberDefenseDemoJob')}
                   </Button>
                   <Button
                     size="sm"
@@ -855,7 +874,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     className="text-xs gap-1.5 bg-[#E6F4F1] dark:bg-[#132A26] border-[#0F766E]/40 text-[#0F766E] dark:text-[#2DD4BF]"
                   >
                     <Microscope className="w-3.5 h-3.5 text-[#0F766E]" />
-                    Pre-fill Digital Forensics Demo (Altered Image)
+                    {t('safety.preFillDigitalForensicsDemoAltered')}
                   </Button>
                 </div>
               </div>
@@ -866,14 +885,14 @@ export const PublicSafetyPortal: React.FC = () => {
                     <CheckCircle className="w-6 h-6" />
                   </div>
                   <div>
-                    <h4 className="text-lg font-bold text-primaryText">Complaint Successfully Registered</h4>
-                    <p className="text-xs text-secondaryText mt-1">Your official cybercrime incident reference number is:</p>
+                    <h4 className="text-lg font-bold text-primaryText">{t('safety.complaintSuccessfullyRegistered')}</h4>
+                    <p className="text-xs text-secondaryText mt-1">{t('safety.yourOfficialCybercrimeIncidentReferenceNumber')}</p>
                     <div className="text-2xl font-mono font-bold text-emerald-500 mt-2 select-all">
                       {submittedComplaint.reference_id}
                     </div>
                   </div>
                   <p className="text-xs text-primaryText max-w-md mx-auto">
-                    Please retain this reference number. Our cyber defense triage unit has logged this incident and correlated suspect indicators across regional jurisdictions.
+                    {t('safety.pleaseRetainThisReferenceNumberOur')}
                   </p>
                   <div className="flex justify-center gap-3 pt-2">
                     <Button
@@ -885,7 +904,7 @@ export const PublicSafetyPortal: React.FC = () => {
                       className="gap-2 text-xs"
                     >
                       <Search className="w-4 h-4" />
-                      Track Status & Open Dialogue
+                      {t('safety.trackStatusOpenDialogue')}
                     </Button>
                     <Button
                       variant="outline"
@@ -897,7 +916,7 @@ export const PublicSafetyPortal: React.FC = () => {
                       }}
                       className="text-xs"
                     >
-                      File Another Report
+                      {t('safety.fileAnotherReport')}
                     </Button>
                   </div>
                 </div>
@@ -906,30 +925,30 @@ export const PublicSafetyPortal: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="text-xs font-semibold text-secondaryText uppercase tracking-wider block mb-1">
-                        Incident Classification
+                        {t('safety.incidentClassification')}
                       </label>
                       <select
                         value={complaintType}
                         onChange={(e) => setComplaintType(e.target.value)}
                         className="w-full bg-inputBg border border-shieldBorder rounded px-3 py-2 text-xs text-primaryText focus:outline-none focus:border-electricCyan"
                       >
-                        <option value="Job / Recruitment Fraud">Job / Recruitment Advance-Fee Fraud</option>
-                        <option value="UPI Payment Fraud">UPI Collect / QR Code Payment Trap</option>
-                        <option value="Phishing / Deceptive Message">Phishing / SMS / WhatsApp Social Engineering</option>
-                        <option value="Steganographic / Covert Malware">Steganographic Carrier / Covert Malware Exfil</option>
-                        <option value="Deepfake Extortion / Impersonation">Deepfake Video / Voice Clone Extortion</option>
-                        <option value="Identity Theft / SIM Swap">Identity Theft / Unauthorized SIM Swap</option>
+                        <option value="Job / Recruitment Fraud">{t('safety.jobRecruitmentAdvanceFeeFraud')}</option>
+                        <option value="UPI Payment Fraud">{t('safety.upiCollectQrCodePaymentTrap')}</option>
+                        <option value="Phishing / Deceptive Message">{t('safety.phishingSmsWhatsappSocialEngineering')}</option>
+                        <option value="Steganographic / Covert Malware">{t('safety.steganographicCarrierCovertMalwareExfil')}</option>
+                        <option value="Deepfake Extortion / Impersonation">{t('safety.deepfakeVideoVoiceCloneExtortion')}</option>
+                        <option value="Identity Theft / SIM Swap">{t('safety.identityTheftUnauthorizedSimSwap')}</option>
                       </select>
                     </div>
 
                     <div>
                       <label className="text-xs font-semibold text-secondaryText uppercase tracking-wider block mb-1">
-                        Complainant Full Name *
+                        {t('safety.complainantFullName')}
                       </label>
                       <input
                         type="text"
                         required
-                        placeholder="e.g. Rahul Verma"
+                        placeholder={t('safety.eGRahulVerma')}
                         value={victimName}
                         onChange={(e) => setVictimName(e.target.value)}
                         className="w-full bg-inputBg border border-shieldBorder rounded px-3 py-2 text-xs text-primaryText focus:outline-none focus:border-electricCyan"
@@ -940,7 +959,7 @@ export const PublicSafetyPortal: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="text-xs font-semibold text-secondaryText uppercase tracking-wider block mb-1">
-                        Contact Phone (Victim)
+                        {t('safety.contactPhoneVictim')}
                       </label>
                       <input
                         type="text"
@@ -953,11 +972,11 @@ export const PublicSafetyPortal: React.FC = () => {
 
                     <div>
                       <label className="text-xs font-semibold text-secondaryText uppercase tracking-wider block mb-1">
-                        Contact Email (Victim)
+                        {t('safety.contactEmailVictim')}
                       </label>
                       <input
                         type="email"
-                        placeholder="e.g. rahul.verma@example.com"
+                        placeholder={t('safety.eGRahulVermaExampleCom')}
                         value={contactEmail}
                         onChange={(e) => setContactEmail(e.target.value)}
                         className="w-full bg-inputBg border border-shieldBorder rounded px-3 py-2 text-xs text-primaryText focus:outline-none focus:border-electricCyan"
@@ -968,11 +987,11 @@ export const PublicSafetyPortal: React.FC = () => {
                   <div className="p-3.5 rounded bg-secondaryBg/40 border border-shieldBorder space-y-3">
                     <span className="text-xs font-bold uppercase tracking-wider text-primaryText flex items-center gap-1.5">
                       <ShieldAlert className="w-3.5 h-3.5 text-amber-500" />
-                      Known Suspect Indicators (If Known)
+                      {t('safety.knownSuspectIndicatorsIfKnown')}
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
-                        <label className="text-[11px] text-secondaryText block mb-1">Suspect Phone / WhatsApp</label>
+                        <label className="text-[11px] text-secondaryText block mb-1">{t('safety.suspectPhoneWhatsapp')}</label>
                         <input
                           type="text"
                           placeholder="+91 98765 01234"
@@ -982,7 +1001,7 @@ export const PublicSafetyPortal: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-secondaryText block mb-1">Suspect UPI ID / VPA</label>
+                        <label className="text-[11px] text-secondaryText block mb-1">{t('safety.suspectUpiIdVpa')}</label>
                         <input
                           type="text"
                           placeholder="quickrefunder99@okaxis"
@@ -992,7 +1011,7 @@ export const PublicSafetyPortal: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="text-[11px] text-secondaryText block mb-1">Suspect URL / Domain</label>
+                        <label className="text-[11px] text-secondaryText block mb-1">{t('safety.suspectUrlDomain')}</label>
                         <input
                           type="text"
                           placeholder="https://apex-careers-portal.xyz"
@@ -1007,7 +1026,7 @@ export const PublicSafetyPortal: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="text-xs font-semibold text-secondaryText uppercase tracking-wider block mb-1">
-                        Incident Date
+                        {t('safety.incidentDate')}
                       </label>
                       <input
                         type="date"
@@ -1018,7 +1037,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-secondaryText uppercase tracking-wider block mb-1">
-                        Incident Discovery Date
+                        {t('safety.incidentDiscoveryDate')}
                       </label>
                       <input
                         type="date"
@@ -1032,29 +1051,29 @@ export const PublicSafetyPortal: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="text-xs font-semibold text-secondaryText uppercase tracking-wider block mb-1">
-                        Payment / Transaction Mode
+                        {t('safety.paymentTransactionMode')}
                       </label>
                       <select
                         value={paymentMode}
                         onChange={(e) => setPaymentMode(e.target.value)}
                         className="w-full bg-inputBg border border-shieldBorder rounded px-3 py-2 text-xs text-primaryText focus:outline-none focus:border-electricCyan"
                       >
-                        <option value="UPI">UPI / QR Code</option>
-                        <option value="Net Banking">Net Banking (IMPS/NEFT)</option>
-                        <option value="Debit/Credit Card">Debit / Credit Card</option>
-                        <option value="Cryptocurrency">Cryptocurrency</option>
-                        <option value="Cash / Wallet">Mobile Wallet / Cash</option>
-                        <option value="None">None / Non-Financial</option>
+                        <option value="UPI">{t('safety.upiQrCode')}</option>
+                        <option value="Net Banking">{t('safety.netBankingImpsNeft')}</option>
+                        <option value="Debit/Credit Card">{t('safety.debitCreditCard')}</option>
+                        <option value="Cryptocurrency">{t('safety.cryptocurrency')}</option>
+                        <option value="Cash / Wallet">{t('safety.mobileWalletCash')}</option>
+                        <option value="None">{t('safety.noneNonFinancial')}</option>
                       </select>
                     </div>
 
                     <div>
                       <label className="text-xs font-semibold text-secondaryText uppercase tracking-wider block mb-1">
-                        Transaction ID / UTR Number
+                        {t('safety.transactionIdUtrNumber')}
                       </label>
                       <input
                         type="text"
-                        placeholder="e.g. UPI/2026/982133814"
+                        placeholder={t('safety.eGUpi2026982133814')}
                         value={transactionId}
                         onChange={(e) => setTransactionId(e.target.value)}
                         className="w-full bg-inputBg border border-shieldBorder rounded px-3 py-2 text-xs font-mono text-primaryText focus:outline-none focus:border-electricCyan"
@@ -1063,11 +1082,11 @@ export const PublicSafetyPortal: React.FC = () => {
 
                     <div>
                       <label className="text-xs font-semibold text-secondaryText uppercase tracking-wider block mb-1">
-                        Victim Bank Name
+                        {t('safety.victimBankName')}
                       </label>
                       <input
                         type="text"
-                        placeholder="e.g. State Bank of India"
+                        placeholder={t('safety.eGStateBankOfIndia')}
                         value={bankName}
                         onChange={(e) => setBankName(e.target.value)}
                         className="w-full bg-inputBg border border-shieldBorder rounded px-3 py-2 text-xs text-primaryText focus:outline-none focus:border-electricCyan"
@@ -1078,7 +1097,7 @@ export const PublicSafetyPortal: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                       <label className="text-xs font-semibold text-secondaryText uppercase tracking-wider block mb-1">
-                        Financial Loss (INR ₹)
+                        {t('safety.financialLossInr')}
                       </label>
                       <input
                         type="number"
@@ -1092,12 +1111,12 @@ export const PublicSafetyPortal: React.FC = () => {
                     </div>
                     <div className="sm:col-span-2">
                       <label className="text-xs font-semibold text-secondaryText uppercase tracking-wider block mb-1">
-                        Incident Narrative & Modus Operandi *
+                        {t('safety.incidentNarrativeModusOperandi')}
                       </label>
                       <textarea
                         rows={3}
                         required
-                        placeholder="Detail how the fraud occurred, what instructions the suspect gave, dates, and amounts..."
+                        placeholder={t('safety.detailHowTheFraudOccurredWhat')}
                         value={complaintDescription}
                         onChange={(e) => setComplaintDescription(e.target.value)}
                         className="w-full bg-inputBg border border-shieldBorder rounded px-3 py-2 text-xs text-primaryText focus:outline-none focus:border-electricCyan"
@@ -1109,14 +1128,14 @@ export const PublicSafetyPortal: React.FC = () => {
                   <div className="p-3.5 rounded-xl bg-[#EBF0E7] dark:bg-[#222C25] border border-[#B8C4B0] dark:border-[#3D4E43] space-y-1.5 text-xs">
                     <div className="flex items-center gap-2 text-forestGreen font-bold">
                       <Sparkles className="w-4 h-4" />
-                      <span>Live AI Triage Routing Preview</span>
+                      <span>{t('safety.liveAiTriageRoutingPreview')}</span>
                     </div>
                     <div className="text-secondaryText text-[11px] leading-relaxed">
-                      Based on keywords in your report, this complaint will automatically route to:{' '}
+                      {t('safety.basedOnKeywordsInYourReport')}{' '}
                       <strong className="text-primaryText font-mono">
                         {complaintType.includes('Deepfake') || complaintType.includes('Steganographic')
-                          ? 'AI Digital Forensics Portal (Media & Hardware Lab)'
-                          : 'AI Cyber Defense Portal (Financial Cybercrime SOC)'}
+                          ? t('safety.aiDigitalForensicsPortalMediaHardware')
+                          : t('safety.aiCyberDefensePortalFinancialCybercrime')}
                       </strong>
                     </div>
                   </div>
@@ -1132,7 +1151,7 @@ export const PublicSafetyPortal: React.FC = () => {
                         required
                       />
                       <span className="text-[11px] text-secondaryText leading-relaxed">
-                        I hereby declare that the particulars furnished above are true and complete to the best of my knowledge and belief. I authorize cybercrime law enforcement investigators to coordinate with banking entities, payment aggregators, and regulatory authorities for transaction freezing and evidentiary preservation.
+                        {t('safety.iHerebyDeclareThatTheParticulars')}
                       </span>
                     </label>
                   </div>
@@ -1147,12 +1166,12 @@ export const PublicSafetyPortal: React.FC = () => {
                       {isSubmittingComplaint ? (
                         <>
                           <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                          Registering Complaint...
+                          {t('safety.registeringComplaint')}
                         </>
                       ) : (
                         <>
                           <Send className="w-4 h-4" />
-                          Submit Official Cybercrime Complaint
+                          {t('safety.submitOfficialCybercrimeComplaint')}
                         </>
                       )}
                     </Button>
@@ -1165,20 +1184,20 @@ export const PublicSafetyPortal: React.FC = () => {
               <Card className="p-5 border-shieldBorder bg-cardBg shadow-card space-y-3">
                 <div className="flex items-center gap-2 pb-2 border-b border-shieldBorder text-emerald-500 font-bold text-sm">
                   <ShieldCheck className="w-4 h-4" />
-                  What Happens Next?
+                  {t('safety.whatHappensNext')}
                 </div>
                 <div className="space-y-2.5 text-xs text-secondaryText leading-relaxed">
                   <div className="flex items-start gap-2">
                     <span className="font-bold text-primaryText shrink-0">1.</span>
-                    <span><strong>Automated Triage:</strong> Indicators (VPAs, IPs, URLs) are cross-referenced across pending syndicate investigations.</span>
+                    <span><Rich text={t('safety.automatedTriageIndicatorsVpasIpsUrls')} /></span>
                   </div>
                   <div className="flex items-start gap-2">
                     <span className="font-bold text-primaryText shrink-0">2.</span>
-                    <span><strong>Case Promotion:</strong> When a threshold of evidence is met, investigators promote your complaint into an active prosecution file.</span>
+                    <span><Rich text={t('safety.casePromotionWhenAThresholdOf')} /></span>
                   </div>
                   <div className="flex items-start gap-2">
                     <span className="font-bold text-primaryText shrink-0">3.</span>
-                    <span><strong>Secure Citizen Channel:</strong> Track real-time progress and receive official updates via the "Track My Complaint" tab.</span>
+                    <span><Rich text={t('safety.secureCitizenChannelTrackRealTime')} /></span>
                   </div>
                 </div>
               </Card>
@@ -1186,10 +1205,10 @@ export const PublicSafetyPortal: React.FC = () => {
               <Card className="p-5 border-shieldBorder bg-secondaryBg/40 shadow-card space-y-2">
                 <div className="text-xs font-bold uppercase tracking-wider text-red-500 flex items-center gap-1.5">
                   <PhoneCall className="w-3.5 h-3.5" />
-                  Urgent Fraud Hotline
+                  {t('safety.urgentFraudHotline')}
                 </div>
                 <p className="text-xs text-primaryText">
-                  If this transaction occurred within the last 2 hours, dial <strong>1930</strong> immediately to request a temporary lien hold on the recipient bank account.
+                  <Rich text={t('safety.ifThisTransactionOccurredWithinThe')} />
                 </p>
               </Card>
             </div>
@@ -1205,15 +1224,15 @@ export const PublicSafetyPortal: React.FC = () => {
               <div>
                 <h3 className="text-base font-bold text-primaryText flex items-center gap-2">
                   <Search className="w-5 h-5 text-blue-500" />
-                  Official Complaint Tracking & Investigator Dialogue
+                  {t('safety.officialComplaintTrackingInvestigatorDialogue')}
                 </h3>
                 <p className="text-xs text-secondaryText mt-0.5">
-                  Enter your reference ID (e.g., CMP-2026-4491) to check live status and communicate with the assigned investigation unit.
+                  {t('safety.enterYourReferenceIdEG')}
                 </p>
               </div>
               {citizenComplaints.length > 0 ? (
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-xs text-secondaryText">My Filings:</span>
+                  <span className="text-xs text-secondaryText">{t('safety.myFilings')}</span>
                   {citizenComplaints.slice(0, 3).map((c) => (
                     <button
                       key={c.reference_id}
@@ -1230,7 +1249,7 @@ export const PublicSafetyPortal: React.FC = () => {
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-secondaryText">Sample Track:</span>
+                  <span className="text-xs text-secondaryText">{t('safety.sampleTrack')}</span>
                   <button
                     type="button"
                     onClick={() => {
@@ -1245,10 +1264,10 @@ export const PublicSafetyPortal: React.FC = () => {
               )}
             </div>
 
-            <div className="flex gap-2 max-w-xl">
+            <div className="flex flex-col sm:flex-row gap-2 max-w-xl">
               <input
                 type="text"
-                placeholder="Enter Reference ID (e.g. CMP-2026-4491)"
+                placeholder={t('safety.enterReferenceIdEGCmp')}
                 value={trackQuery}
                 onChange={(e) => setTrackQuery(e.target.value)}
                 className="flex-1 bg-inputBg border border-shieldBorder rounded px-3 py-2 text-xs font-mono text-primaryText focus:outline-none focus:border-electricCyan"
@@ -1262,11 +1281,11 @@ export const PublicSafetyPortal: React.FC = () => {
                 {isTracking ? (
                   <>
                     <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Querying...
+                    {t('safety.querying')}
                   </>
                 ) : (
                   <>
-                    <Search className="w-3.5 h-3.5" /> Track Status
+                    <Search className="w-3.5 h-3.5" />{' '}{t('safety.trackStatus')}
                   </>
                 )}
               </Button>
@@ -1285,16 +1304,16 @@ export const PublicSafetyPortal: React.FC = () => {
                 <div className="p-5 rounded-2xl bg-secondaryBg/40 border border-shieldBorder space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-shieldBorder">
                     <div>
-                      <span className="text-[10px] font-mono uppercase font-bold text-secondaryText tracking-wider block">Official Case Tracking Dossier</span>
+                      <span className="text-[10px] font-mono uppercase font-bold text-secondaryText tracking-wider block">{t('safety.officialCaseTrackingDossier')}</span>
                       <h4 className="text-sm font-bold text-primaryText flex items-center gap-2 mt-0.5">
                         <span className="text-forestGreen font-mono">{trackedComplaint.reference_id}</span>
                         <span>•</span>
-                        <span>{trackedComplaint.category || trackedComplaint.incident_type}</span>
+                        <span>{label(trackedComplaint.category || trackedComplaint.incident_type)}</span>
                       </h4>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge variant="cyan">
-                        {trackedComplaint.citizen_status || trackedComplaint.status?.toUpperCase() || 'No data recorded'}
+                        {label(trackedComplaint.citizen_status || trackedComplaint.status) || t('safety.noDataRecorded')}
                       </Badge>
                     </div>
                   </div>
@@ -1302,7 +1321,7 @@ export const PublicSafetyPortal: React.FC = () => {
                   {/* Visual 11-Stage Pipeline */}
                   <div className="space-y-2">
                     <span className="text-[11px] font-bold text-secondaryText uppercase tracking-wider block">
-                      11-Stage Citizen Transparency Tracker
+                      {t('safety.11StageCitizenTransparencyTracker')}
                     </span>
                     <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 text-[10px]">
                       {[
@@ -1329,8 +1348,8 @@ export const PublicSafetyPortal: React.FC = () => {
                                 : 'bg-cardBg border-shieldBorder text-secondaryText'
                             }`}
                           >
-                            <span className="font-mono block text-[9px] text-secondaryText mb-0.5">Step {idx + 1}</span>
-                            <span className="leading-tight block truncate">{st}</span>
+                            <span className="font-mono block text-[9px] text-secondaryText mb-0.5">{t('safety.step', { n: idx + 1 })}</span>
+                            <span className="leading-tight block break-words">{label(st)}</span>
                           </div>
                         );
                       })}
@@ -1339,18 +1358,18 @@ export const PublicSafetyPortal: React.FC = () => {
 
                   {/* Latest recorded update */}
                   <div className="p-3.5 rounded-xl bg-cardBg border border-shieldBorder space-y-1 text-xs">
-                    <span className="font-bold text-primaryText uppercase text-[11px] block">Latest Update</span>
+                    <span className="font-bold text-primaryText uppercase text-[11px] block">{t('safety.latestUpdate')}</span>
                     {trackedComplaint.status_updates?.length > 0 ? (() => {
                       const latest = trackedComplaint.status_updates[trackedComplaint.status_updates.length - 1];
                       return (
                         <p className="text-secondaryText leading-relaxed">
                           <strong className="text-primaryText">{latest.title}</strong>
-                          {latest.timestamp && ` (${new Date(latest.timestamp).toLocaleString()})`}
+                          {latest.timestamp && ` (${new Date(latest.timestamp).toLocaleString(dateLocale())})`}
                           <span className="block">{latest.message}</span>
                         </p>
                       );
                     })() : (
-                      <p className="text-secondaryText leading-relaxed">No data recorded</p>
+                      <p className="text-secondaryText leading-relaxed">{t('safety.noDataRecorded')}</p>
                     )}
                   </div>
                 </div>
@@ -1358,28 +1377,28 @@ export const PublicSafetyPortal: React.FC = () => {
                 {/* Status overview metrics */}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 rounded-xl bg-secondaryBg/50 border border-shieldBorder">
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-secondaryText tracking-wider block">Complainant</span>
+                    <span className="text-[10px] uppercase font-bold text-secondaryText tracking-wider block">{t('safety.complainant')}</span>
                     <div className="text-xs font-medium text-primaryText mt-1 flex items-center gap-1.5 font-mono">
                       <User className="w-3.5 h-3.5 text-secondaryText" />
                       {trackedComplaint.complainant_name_masked || trackedComplaint.victim_name}
                     </div>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-secondaryText tracking-wider block">Assigned Department</span>
-                    <div className="text-xs font-bold text-primaryText mt-1 truncate">
-                      {trackedComplaint.assigned_case?.unit || trackedComplaint.assigned_unit || 'No data recorded'}
+                    <span className="text-[10px] uppercase font-bold text-secondaryText tracking-wider block">{t('safety.assignedDepartment')}</span>
+                    <div className="text-xs font-bold text-primaryText mt-1 break-words">
+                      {label(trackedComplaint.assigned_case?.unit || trackedComplaint.assigned_unit) || t('safety.noDataRecorded')}
                     </div>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-secondaryText tracking-wider block">Assigned Investigation Unit</span>
+                    <span className="text-[10px] uppercase font-bold text-secondaryText tracking-wider block">{t('safety.assignedInvestigationUnit')}</span>
                     <div className="text-xs font-mono font-bold text-[#3D5A45] dark:text-[#8BB094] mt-1">
-                      {trackedComplaint.assigned_case?.assigned_officer || 'No data recorded'}
+                      {label(trackedComplaint.assigned_case?.assigned_officer) || t('safety.noDataRecorded')}
                     </div>
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-secondaryText tracking-wider block">Reported Loss</span>
+                    <span className="text-[10px] uppercase font-bold text-secondaryText tracking-wider block">{t('safety.reportedLoss')}</span>
                     <div className="text-base font-mono font-bold text-emerald-500 mt-0.5">
-                      ₹{trackedComplaint.financial_loss_amount?.toLocaleString() || '0'}
+                      ₹{trackedComplaint.financial_loss_amount?.toLocaleString('en-IN') || '0'}
                     </div>
                   </div>
                 </div>
@@ -1387,7 +1406,7 @@ export const PublicSafetyPortal: React.FC = () => {
                 {/* Citizen Notifications History */}
                 {trackedComplaint.status_updates?.length > 0 && (
                   <div className="p-4 rounded-xl bg-cardBg border border-shieldBorder space-y-2 text-xs">
-                    <span className="font-bold text-primaryText uppercase text-[11px] block">All Updates</span>
+                    <span className="font-bold text-primaryText uppercase text-[11px] block">{t('safety.allUpdates')}</span>
                     <div className="space-y-1.5">
                       {trackedComplaint.status_updates.map((notif: any, nIdx: number) => (
                         <div key={nIdx} className="p-2.5 rounded-lg bg-secondaryBg/40 border border-shieldBorder/60 flex items-start justify-between gap-2">
@@ -1396,7 +1415,7 @@ export const PublicSafetyPortal: React.FC = () => {
                             <p className="text-secondaryText text-[11px] mt-0.5">{notif.message}</p>
                           </div>
                           <span className="text-[10px] text-secondaryText font-mono shrink-0">
-                            {notif.timestamp ? new Date(notif.timestamp).toLocaleDateString() : ''}
+                            {notif.timestamp ? new Date(notif.timestamp).toLocaleDateString(dateLocale()) : ''}
                           </span>
                         </div>
                       ))}
@@ -1408,10 +1427,10 @@ export const PublicSafetyPortal: React.FC = () => {
                 <div className="p-4 rounded-xl bg-cardBg border border-shieldBorder space-y-3 text-xs">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    <span className="font-bold text-primaryText uppercase text-[11px]">Submit Supplementary Evidence</span>
+                    <span className="font-bold text-primaryText uppercase text-[11px]">{t('safety.submitSupplementaryEvidence')}</span>
                   </div>
                   <p className="text-secondaryText text-[11px]">
-                    Have additional screenshots, bank transfer receipts, WhatsApp transcripts, or suspect audio recordings? Upload them securely to your complaint dossier.
+                    {t('safety.haveAdditionalScreenshotsBankTransferReceipts')}
                   </p>
 
                   {evidenceUploadSuccess && (
@@ -1422,24 +1441,23 @@ export const PublicSafetyPortal: React.FC = () => {
 
                   {!isAuthenticated ? (
                     <p className="text-secondaryText">
-                      Log in with the mobile number used in this complaint to add evidence.{' '}
-                      <Link to="/login" className="font-bold text-electricCyan underline">Log in</Link>
+                      {t('safety.logInWithTheMobileNumber')}{' '}
+                      <Link to="/login" className="font-bold text-electricCyan underline">{t('safety.logIn')}</Link>
                     </p>
                   ) : (
                   <form onSubmit={handleSupplementaryEvidenceSubmit} className="space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <input
-                          type="file"
+                        <FilePicker
+                          file={supplementaryFile}
                           onChange={(e) => setSupplementaryFile(e.target.files ? e.target.files[0] : null)}
-                          className="w-full text-xs text-secondaryText file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:bg-secondaryBg file:text-electricCyan"
                           required
                         />
                       </div>
                       <div>
                         <input
                           type="text"
-                          placeholder="Evidence description: e.g. Screenshot of payment confirmation"
+                          placeholder={t('safety.evidenceDescriptionEGScreenshotOf')}
                           value={evidenceDescription}
                           onChange={(e) => setEvidenceDescription(e.target.value)}
                           className="w-full bg-inputBg border border-shieldBorder rounded px-3 py-1.5 text-xs text-primaryText"
@@ -1453,7 +1471,7 @@ export const PublicSafetyPortal: React.FC = () => {
                       isLoading={isUploadingEvidence}
                       className="text-xs font-semibold"
                     >
-                      Attach Supplementary File
+                      {t('safety.attachSupplementaryFile')}
                     </Button>
                   </form>
                   )}
@@ -1464,11 +1482,14 @@ export const PublicSafetyPortal: React.FC = () => {
                   <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <Badge variant="info">OPENED AS A CASE</Badge>
+                        <Badge variant="info">{t('safety.openedAsACase')}</Badge>
                         <span className="text-xs font-mono font-bold text-primaryText">{trackedComplaint.assigned_case.case_number}</span>
                       </div>
                       <div className="text-[11px] text-secondaryText">
-                        Status: <strong className="text-primaryText">{trackedComplaint.citizen_status || 'No data recorded'}</strong> | Assigned Unit: {trackedComplaint.assigned_case.unit || 'No data recorded'}
+                        <Rich text={t('safety.statusAndUnit', {
+                          status: label(trackedComplaint.citizen_status) || t('safety.noDataRecorded'),
+                          unit: label(trackedComplaint.assigned_case.unit) || t('safety.noDataRecorded'),
+                        })} />
                       </div>
                     </div>
                   </div>
@@ -1478,7 +1499,7 @@ export const PublicSafetyPortal: React.FC = () => {
                 <div className="pt-2">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-secondaryText mb-3 flex items-center gap-1.5">
                     <Clock className="w-3.5 h-3.5 text-blue-500" />
-                    Official Communications & Progress Updates
+                    {t('safety.officialCommunicationsProgressUpdates')}
                   </h4>
                   <CaseConversationThread identifier={trackedComplaint.reference_id} />
                 </div>
@@ -1501,33 +1522,33 @@ export const PublicSafetyPortal: React.FC = () => {
             <Card className="p-5 border-shieldBorder bg-cardBg shadow-card space-y-4">
               <div className="pb-2 border-b border-shieldBorder">
                 <h3 className="text-sm font-bold text-primaryText flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-emerald-400" /> Multi-Factor Scam Scanner
+                  <Sparkles className="w-4 h-4 text-emerald-400" />{' '}{t('safety.multiFactorScamScanner')}
                 </h3>
-                <p className="text-xs text-secondaryText mt-0.5">Paste suspicious SMS, WhatsApp message, Telegram job offer, or email.</p>
+                <p className="text-xs text-secondaryText mt-0.5">{t('safety.pasteSuspiciousSmsWhatsappMessageTelegram')}</p>
               </div>
 
               <div>
                 <span className="text-xs font-semibold text-secondaryText uppercase tracking-wider block mb-1">
-                  Preset Scenarios
+                  {t('safety.presetScenarios')}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     onClick={() => setMessageText("Dear Customer, your electricity connection will be suspended tonight at 9:30 PM because your bill payment is pending. Immediately call officer at 9811223344 or click http://bill-update-desk.xyz.")}
                     className="px-2 py-1 rounded bg-[#DCE5D4] hover:bg-[#C8D5BD] border border-shieldBorder text-[11px] text-primaryText"
                   >
-                    Electricity Threat
+                    {t('safety.electricityThreat')}
                   </button>
                   <button
                     onClick={() => setMessageText("Part-Time Job Opportunity! Earn Rs. 3500 - 5000 daily from home by simply liking YouTube videos. Pay a refundable Rs. 500 registration fee to start. Contact recruiter on Telegram @TaskManagerBonus.")}
                     className="px-2 py-1 rounded bg-[#DCE5D4] hover:bg-[#C8D5BD] border border-shieldBorder text-[11px] text-primaryText"
                   >
-                    Telegram Job Scam
+                    {t('safety.telegramJobScam')}
                   </button>
                   <button
                     onClick={() => setMessageText("SBI Alert: Your NetBanking account is blocked. Update Pan Card immediately at http://sbi-kyc-verify-portal.xyz/pan.php to restore access.")}
                     className="px-2 py-1 rounded bg-[#DCE5D4] hover:bg-[#C8D5BD] border border-shieldBorder text-[11px] text-primaryText"
                   >
-                    SBI KYC Phish
+                    {t('safety.sbiKycPhish')}
                   </button>
                 </div>
               </div>
@@ -1536,7 +1557,7 @@ export const PublicSafetyPortal: React.FC = () => {
                 <textarea
                   rows={6}
                   className="w-full bg-inputBg border border-shieldBorder rounded p-2.5 text-xs text-primaryText placeholder-secondaryText focus:outline-none focus:border-electricCyan leading-relaxed"
-                  placeholder="Paste text message here..."
+                  placeholder={t('safety.pasteTextMessageHere')}
                   value={messageText}
                   onChange={(e) => setMessageText(e.target.value)}
                 />
@@ -1551,7 +1572,7 @@ export const PublicSafetyPortal: React.FC = () => {
                   className="rounded bg-cardBg border-shieldBorder text-emerald-600 focus:ring-0"
                 />
                 <label htmlFor="saveCaseCheck" className="text-xs text-secondaryText select-none">
-                  Save scan result to My Safety Reports
+                  {t('safety.saveScanResultToMySafety')}
                 </label>
               </div>
 
@@ -1559,9 +1580,9 @@ export const PublicSafetyPortal: React.FC = () => {
                 className="w-full"
                 variant="primary"
                 disabled={isScanning || !messageText.trim()}
-                onClick={handleScanMessage}
+                onClick={() => handleScanMessage()}
               >
-                {isScanning ? 'Analyzing Heuristics...' : 'Scan Message for Scam Indicators'}
+                {isScanning ? t('safety.analyzingHeuristics') : t('safety.scanMessageForScamIndicators')}
               </Button>
             </Card>
 
@@ -1569,11 +1590,11 @@ export const PublicSafetyPortal: React.FC = () => {
               <Card className="p-6 border-shieldBorder bg-cardBg shadow-card space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-shieldBorder">
                   <h3 className="text-sm font-bold text-primaryText flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400" /> AI Threat Assessment
+                    <ShieldCheck className="w-4 h-4 text-emerald-400" />{' '}{t('safety.aiThreatAssessment')}
                   </h3>
                   {scanResult && (
                     <Badge variant={scanResult.verdict === 'scam' ? 'danger' : scanResult.verdict === 'suspicious' ? 'warning' : 'success'}>
-                      {scanResult.verdict.toUpperCase()} ({scanResult.risk_score} / 100)
+                      {label(scanResult.verdict)} ({scanResult.risk_score} / 100)
                     </Badge>
                   )}
                 </div>
@@ -1581,12 +1602,12 @@ export const PublicSafetyPortal: React.FC = () => {
                 {!scanResult ? (
                   <div className="p-12 text-center text-secondaryText space-y-2">
                     <Sparkles className="w-10 h-10 text-gray-600 mx-auto" />
-                    <p className="text-xs">Paste any suspicious message on the left to extract deceptive markers and psychological triggers.</p>
+                    <p className="text-xs">{t('safety.pasteAnySuspiciousMessageOnThe')}</p>
                   </div>
                 ) : (
                   <div className="space-y-4">
                     <div className="p-3.5 rounded bg-cardBg border border-shieldBorder text-xs text-primaryText leading-relaxed">
-                      <strong>AI Explanation:</strong> {scanResult.explanation}
+                      <strong>{t('safety.aiExplanation')}</strong> {scanResult.explanation}
                     </div>
 
                     {scanResult.reasons.filter(r => r.source === 'classifier').map(r => (
@@ -1600,7 +1621,7 @@ export const PublicSafetyPortal: React.FC = () => {
 
                     <div>
                       <h4 className="text-xs font-bold uppercase tracking-wider text-secondaryText mb-2">
-                        Flagged Suspect Tokens ({scanResult.suspect_indicators.length})
+                        {t('safety.flaggedSuspectTokens', { count: scanResult.suspect_indicators.length })}
                       </h4>
                       <div className="space-y-2">
                         {scanResult.suspect_indicators.map((ind, i) => (
@@ -1609,7 +1630,7 @@ export const PublicSafetyPortal: React.FC = () => {
                             <div>
                               <div className="flex items-center gap-2">
                                 <span className="font-mono text-red-400 font-semibold">"{ind.text_snippet}"</span>
-                                <Badge variant="neutral">{ind.category}</Badge>
+                                <Badge variant="neutral">{label(ind.category)}</Badge>
                               </div>
                               <p className="text-primaryText mt-1">{ind.description}</p>
                             </div>
@@ -1620,7 +1641,7 @@ export const PublicSafetyPortal: React.FC = () => {
 
                     <div>
                       <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1.5">
-                        Citizen Action Recommendations
+                        {t('safety.citizenActionRecommendations')}
                       </h4>
                       <ul className="list-disc pl-4 space-y-1 text-xs text-primaryText">
                         {scanResult.recommended_actions.map((act, i) => (
@@ -1630,7 +1651,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     </div>
 
                     <div className="p-3 rounded bg-blue-950/20 border border-blue-900/30 text-[11px] text-blue-300">
-                      <strong>Uncertainty Bounds:</strong> {scanResult.uncertainty_limitations}
+                      <strong>{t('safety.uncertaintyBounds')}</strong> {scanResult.uncertainty_limitations}
                     </div>
 
                     <div className="pt-3 border-t border-shieldBorder flex justify-end">
@@ -1639,13 +1660,13 @@ export const PublicSafetyPortal: React.FC = () => {
                         size="sm"
                         onClick={() => {
                           setComplaintType('Phishing / Deceptive Message');
-                          setComplaintDescription(`Suspicious message evaluated by ThreatShield AI:\n\n"${messageText}"\n\nAI Risk: ${scanResult.risk_tier.toUpperCase()} (${scanResult.risk_score}/100)\nExplanation: ${scanResult.explanation}`);
+                          setComplaintDescription(t('safety.suspiciousMessageEvaluatedByThreatshieldAi', { messageText, risk_tier: label(scanResult.risk_tier), risk_score: scanResult.risk_score, explanation: scanResult.explanation }));
                           setActiveTab('file_complaint');
                         }}
                         className="gap-2 text-xs"
                       >
                         <ShieldAlert className="w-4 h-4" />
-                        File Formal Cybercrime Complaint with Law Enforcement
+                        {t('safety.fileFormalCybercrimeComplaintWithLaw')}
                       </Button>
                     </div>
                   </div>
@@ -1664,21 +1685,21 @@ export const PublicSafetyPortal: React.FC = () => {
               <div className="pb-2 border-b border-shieldBorder">
                 <div className="flex items-center gap-2">
                   <Lock className="w-5 h-5 text-emerald-400" />
-                  <h3 className="text-base font-bold text-primaryText">100% In-Browser Password Analyser</h3>
+                  <h3 className="text-base font-bold text-primaryText">{t('safety.100InBrowserPasswordAnalyser')}</h3>
                 </div>
                 <p className="text-xs text-secondaryText mt-1">
-                  Zero network transmission. Evaluated exclusively in your local browser sandbox.
+                  {t('safety.zeroNetworkTransmissionEvaluatedExclusivelyIn')}
                 </p>
               </div>
 
               <div>
                 <label className="text-xs font-semibold text-secondaryText uppercase tracking-wider block mb-1">
-                  Test Password
+                  {t('safety.testPassword')}
                 </label>
                 <div className="relative">
                   <input
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="Enter passphrase to test..."
+                    placeholder={t('safety.enterPassphraseToTest')}
                     className="w-full bg-inputBg border border-shieldBorder rounded px-3 py-2 pr-10 text-xs font-mono text-primaryText placeholder-secondaryText focus:outline-none focus:border-electricCyan"
                     value={passwordInput}
                     onChange={(e) => evaluatePassword(e.target.value)}
@@ -1695,12 +1716,12 @@ export const PublicSafetyPortal: React.FC = () => {
 
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" className="w-full" onClick={generatePassphrase}>
-                  <Key className="w-3.5 h-3.5 mr-1" /> Generate Memorable Passphrase
+                  <Key className="w-3.5 h-3.5 mr-1" />{' '}{t('safety.generateMemorablePassphrase')}
                 </Button>
               </div>
 
               <div className="p-3 rounded bg-emerald-950/20 border border-emerald-800/40 text-[11px] text-emerald-300 leading-relaxed">
-                <strong>Privacy Guarantee:</strong> This tool NEVER transmits or stores your input. Check the network inspector — 0 network requests are made.
+                <Rich text={t('safety.privacyGuaranteeThisToolNeverTransmits')} />
               </div>
             </Card>
 
@@ -1708,11 +1729,11 @@ export const PublicSafetyPortal: React.FC = () => {
               <Card className="p-6 border-shieldBorder bg-cardBg shadow-card space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-shieldBorder">
                   <h3 className="text-sm font-bold text-primaryText flex items-center gap-2">
-                    <Shield className="w-4 h-4 text-emerald-400" /> Entropy & Brute-Force Assessment
+                    <Shield className="w-4 h-4 text-emerald-400" />{' '}{t('safety.entropyBruteForceAssessment')}
                   </h3>
                   {passwordMetrics && (
                     <Badge variant="neutral" style={{ color: passwordMetrics.color, borderColor: passwordMetrics.color }}>
-                      {passwordMetrics.tier}
+                      {label(passwordMetrics.tier)}
                     </Badge>
                   )}
                 </div>
@@ -1720,16 +1741,16 @@ export const PublicSafetyPortal: React.FC = () => {
                 {!passwordMetrics ? (
                   <div className="p-12 text-center text-secondaryText space-y-2">
                     <Lock className="w-10 h-10 text-gray-600 mx-auto" />
-                    <p className="text-xs">Type a password or generate a passphrase on the left to measure entropy bits.</p>
+                    <p className="text-xs">{t('safety.typeAPasswordOrGenerateA')}</p>
                   </div>
                 ) : (
                   <div className="space-y-4">
                     {/* Visual Strength Meter */}
                     <div className="space-y-1.5">
                       <div className="flex justify-between text-xs">
-                        <span className="text-secondaryText">Entropy Score</span>
+                        <span className="text-secondaryText">{t('safety.entropyScore')}</span>
                         <span className="font-mono font-bold" style={{ color: passwordMetrics.color }}>
-                          {passwordMetrics.entropy} Bits of Entropy ({passwordMetrics.score}/100)
+                          {t('safety.bitsOfEntropy100', { entropy: passwordMetrics.entropy, score: passwordMetrics.score })}
                         </span>
                       </div>
                       <div className="w-full bg-[#DCE5D4] h-3 rounded-full overflow-hidden">
@@ -1745,33 +1766,33 @@ export const PublicSafetyPortal: React.FC = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="p-3.5 rounded bg-cardBg border border-shieldBorder space-y-1">
-                        <span className="text-xs text-secondaryText">Estimated Brute Force Crack Time:</span>
-                        <div className="text-base font-bold text-primaryText font-mono">{passwordMetrics.crackTime}</div>
-                        <div className="text-[10px] text-secondaryText">Assuming 100 Billion hashes/sec cluster</div>
+                        <span className="text-xs text-secondaryText">{t('safety.estimatedBruteForceCrackTime')}</span>
+                        <div className="text-base font-bold text-primaryText font-mono">{label(passwordMetrics.crackTime)}</div>
+                        <div className="text-[10px] text-secondaryText">{t('safety.assuming100BillionHashesSecCluster')}</div>
                       </div>
 
                       <div className="p-3.5 rounded bg-cardBg border border-shieldBorder space-y-1">
-                        <span className="text-xs text-secondaryText">Password Length:</span>
-                        <div className="text-base font-bold text-primaryText font-mono">{passwordMetrics.length} Characters</div>
-                        <div className="text-[10px] text-secondaryText">NIST recommends &gt;= 14 chars</div>
+                        <span className="text-xs text-secondaryText">{t('safety.passwordLength')}</span>
+                        <div className="text-base font-bold text-primaryText font-mono">{t('safety.characters', { count: passwordMetrics.length })}</div>
+                        <div className="text-[10px] text-secondaryText">{t('safety.nistRecommends14Chars')}</div>
                       </div>
                     </div>
 
                     {/* Character Variety Checklist */}
                     <div>
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-secondaryText mb-2">Character Variety Checklist</h4>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-secondaryText mb-2">{t('safety.characterVarietyChecklist')}</h4>
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
                         <div className={`p-2 rounded border flex items-center gap-1.5 ${passwordMetrics.hasLower ? 'border-emerald-800 bg-emerald-950/20 text-emerald-300' : 'border-shieldBorder text-secondaryText'}`}>
-                          {passwordMetrics.hasLower ? <Check className="w-3.5 h-3.5" /> : '✗'} Lowercase (a-z)
+                          {passwordMetrics.hasLower ? <Check className="w-3.5 h-3.5" /> : '✗'}{' '}{t('safety.lowercaseAZ')}
                         </div>
                         <div className={`p-2 rounded border flex items-center gap-1.5 ${passwordMetrics.hasUpper ? 'border-emerald-800 bg-emerald-950/20 text-emerald-300' : 'border-shieldBorder text-secondaryText'}`}>
-                          {passwordMetrics.hasUpper ? <Check className="w-3.5 h-3.5" /> : '✗'} Uppercase (A-Z)
+                          {passwordMetrics.hasUpper ? <Check className="w-3.5 h-3.5" /> : '✗'}{' '}{t('safety.uppercaseAZ')}
                         </div>
                         <div className={`p-2 rounded border flex items-center gap-1.5 ${passwordMetrics.hasNumber ? 'border-emerald-800 bg-emerald-950/20 text-emerald-300' : 'border-shieldBorder text-secondaryText'}`}>
-                          {passwordMetrics.hasNumber ? <Check className="w-3.5 h-3.5" /> : '✗'} Numbers (0-9)
+                          {passwordMetrics.hasNumber ? <Check className="w-3.5 h-3.5" /> : '✗'}{' '}{t('safety.numbers09')}
                         </div>
                         <div className={`p-2 rounded border flex items-center gap-1.5 ${passwordMetrics.hasSymbol ? 'border-emerald-800 bg-emerald-950/20 text-emerald-300' : 'border-shieldBorder text-secondaryText'}`}>
-                          {passwordMetrics.hasSymbol ? <Check className="w-3.5 h-3.5" /> : '✗'} Symbols (!@#$)
+                          {passwordMetrics.hasSymbol ? <Check className="w-3.5 h-3.5" /> : '✗'}{' '}{t('safety.symbols')}
                         </div>
                       </div>
                     </div>
@@ -1779,7 +1800,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     {passwordMetrics.containsCommon && (
                       <div className="p-3 rounded bg-red-950/20 border border-red-900/40 text-xs text-red-300 flex items-center gap-2">
                         <AlertTriangle className="w-4 h-4 shrink-0 text-red-400" />
-                        <span>Warning: Contains easily guessed dictionary patterns (e.g. '123456', 'admin', 'password').</span>
+                        <span>{t('safety.warningContainsEasilyGuessedDictionaryPatterns')}</span>
                       </div>
                     )}
                   </div>
@@ -1797,24 +1818,24 @@ export const PublicSafetyPortal: React.FC = () => {
             <Card className="p-5 border-shieldBorder bg-cardBg shadow-card space-y-4">
               <div className="pb-2 border-b border-shieldBorder">
                 <h3 className="text-sm font-bold text-primaryText flex items-center gap-2">
-                  <Globe className="w-4 h-4 text-emerald-400" /> Suspicious URL Detector
+                  <Globe className="w-4 h-4 text-emerald-400" />{' '}{t('safety.suspiciousUrlDetector')}
                 </h3>
-                <p className="text-xs text-secondaryText mt-0.5">Inspect lookalike domains, deceptive subdomains, and risky TLDs without visiting them.</p>
+                <p className="text-xs text-secondaryText mt-0.5">{t('safety.inspectLookalikeDomainsDeceptiveSubdomainsAnd')}</p>
               </div>
 
               <div>
                 <span className="text-xs font-semibold text-secondaryText uppercase tracking-wider block mb-1">
-                  Preset Test Domains
+                  {t('safety.presetTestDomains')}
                 </span>
                 <div className="space-y-1.5">
                   {[
-                    { name: 'Genuine State Bank of India', url: 'https://onlinesbi.sbi/' },
-                    { name: 'Fake SBI KYC Scam', url: 'http://sbi-kyc-verify-portal.xyz/pan-update.php' },
-                    { name: 'Spoofed PayPal Phish', url: 'https://paypal.com.account-security-alert.top/verify' },
-                    { name: 'Raw IP Hosting', url: 'http://194.26.29.112:8080/netbanking' },
-                    { name: 'SSRF Attack (Localhost)', url: 'http://localhost:8080/admin/api' },
-                    { name: 'Private IP 127.0.0.1 (Loopback)', url: 'http://127.0.0.1:5000/internal' },
-                    { name: 'Private Subnet 192.168.1.1', url: 'http://192.168.1.1/gateway' }
+                    { name: t('safety.genuineStateBankOfIndia'), url: 'https://onlinesbi.sbi/' },
+                    { name: t('safety.fakeSbiKycScam'), url: 'http://sbi-kyc-verify-portal.xyz/pan-update.php' },
+                    { name: t('safety.spoofedPaypalPhish'), url: 'https://paypal.com.account-security-alert.top/verify' },
+                    { name: t('safety.rawIpHosting'), url: 'http://194.26.29.112:8080/netbanking' },
+                    { name: t('safety.ssrfAttackLocalhost'), url: 'http://localhost:8080/admin/api' },
+                    { name: t('safety.privateIp127001'), url: 'http://127.0.0.1:5000/internal' },
+                    { name: t('safety.privateSubnet19216811'), url: 'http://192.168.1.1/gateway' }
                   ].map((s, i) => (
                     <button
                       key={i}
@@ -1833,7 +1854,7 @@ export const PublicSafetyPortal: React.FC = () => {
 
               <div>
                 <label className="text-xs font-semibold text-secondaryText uppercase tracking-wider block mb-1">
-                  Website URL
+                  {t('safety.websiteUrl')}
                 </label>
                 <input
                   type="text"
@@ -1849,7 +1870,7 @@ export const PublicSafetyPortal: React.FC = () => {
                 disabled={isCheckingURL || !urlInput.trim()}
                 onClick={() => handleCheckURL()}
               >
-                {isCheckingURL ? 'Evaluating Structure...' : 'Inspect URL Safety'}
+                {isCheckingURL ? t('safety.evaluatingStructure') : t('safety.inspectUrlSafety')}
               </Button>
             </Card>
 
@@ -1857,11 +1878,11 @@ export const PublicSafetyPortal: React.FC = () => {
               <Card className="p-6 border-shieldBorder bg-cardBg shadow-card space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-shieldBorder">
                   <h3 className="text-sm font-bold text-primaryText flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400" /> Domain Safety Verification
+                    <ShieldCheck className="w-4 h-4 text-emerald-400" />{' '}{t('safety.domainSafetyVerification')}
                   </h3>
                   {urlResult && (
                     <Badge variant={urlResult.verdict === 'DANGEROUS' ? 'danger' : urlResult.verdict === 'SUSPICIOUS' ? 'warning' : 'success'}>
-                      {urlResult.verdict} (Risk: {urlResult.risk_score} / 100)
+                      {t('safety.risk100', { verdict: label(urlResult.verdict), risk_score: urlResult.risk_score })}
                     </Badge>
                   )}
                 </div>
@@ -1869,30 +1890,30 @@ export const PublicSafetyPortal: React.FC = () => {
                 {!urlResult ? (
                   <div className="p-12 text-center text-secondaryText space-y-2">
                     <Globe className="w-10 h-10 text-gray-600 mx-auto" />
-                    <p className="text-xs">Click any sample URL or enter a domain on the left to verify authenticity.</p>
+                    <p className="text-xs">{t('safety.clickAnySampleUrlOrEnter')}</p>
                   </div>
                 ) : (
                   <div className="space-y-4">
                     {/* Structure Breakdown */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs font-mono">
                       <div className="p-2 rounded bg-cardBg border border-shieldBorder">
-                        <span className="text-secondaryText block text-[10px]">Protocol:</span>
+                        <span className="text-secondaryText block text-[10px]">{t('safety.protocol')}</span>
                         <span className={urlResult.parsed_structure.scheme === 'https' ? 'text-emerald-400' : 'text-red-400'}>
                           {urlResult.parsed_structure.scheme.toUpperCase()}
                         </span>
                       </div>
                       <div className="p-2 rounded bg-cardBg border border-shieldBorder">
-                        <span className="text-secondaryText block text-[10px]">Hostname:</span>
+                        <span className="text-secondaryText block text-[10px]">{t('safety.hostname')}</span>
                         <span className="text-primaryText truncate block">{urlResult.parsed_structure.hostname}</span>
                       </div>
                       <div className="p-2 rounded bg-cardBg border border-shieldBorder">
-                        <span className="text-secondaryText block text-[10px]">Root Domain:</span>
+                        <span className="text-secondaryText block text-[10px]">{t('safety.rootDomain')}</span>
                         <span className="text-yellow-400 truncate block">{urlResult.parsed_structure.root_domain}</span>
                       </div>
                       <div className="p-2 rounded bg-cardBg border border-shieldBorder">
-                        <span className="text-secondaryText block text-[10px]">IP Host?:</span>
+                        <span className="text-secondaryText block text-[10px]">{t('safety.ipHost')}</span>
                         <span className={urlResult.parsed_structure.is_ip_address ? 'text-red-400' : 'text-secondaryText'}>
-                          {urlResult.parsed_structure.is_ip_address ? 'YES (Bare IP)' : 'No (DNS)'}
+                          {urlResult.parsed_structure.is_ip_address ? t('safety.yesBareIp') : t('safety.noDns')}
                         </span>
                       </div>
                     </div>
@@ -1903,10 +1924,10 @@ export const PublicSafetyPortal: React.FC = () => {
                         <AlertOctagon className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
                         <div className="space-y-1">
                           <strong className="block text-rose-300 font-bold uppercase tracking-wide">
-                            CRITICAL SSRF / INTERNAL INTRANET HOST BLOCKED
+                            {t('safety.criticalSsrfInternalIntranetHostBlocked')}
                           </strong>
                           <p className="text-[11px] text-rose-200/90 leading-relaxed">
-                            Target hostname resolves to private intranet space, local loopback (RFC 1122), or reserved internal hardware (RFC 1918). ThreatShield-AI prevents outbound Server-Side Request Forgery (SSRF) and protects internal network topology from adversarial reconnaissance.
+                            {t('safety.targetHostnameResolvesToPrivateIntranet')}
                           </p>
                         </div>
                       </div>
@@ -1915,11 +1936,11 @@ export const PublicSafetyPortal: React.FC = () => {
                     {/* Flagged Anomaly Factors */}
                     <div>
                       <h4 className="text-xs font-bold uppercase tracking-wider text-secondaryText mb-2">
-                        Warning Signs ({urlResult.flags_detected.length})
+                        {t('safety.warningSigns', { count: urlResult.flags_detected.length })}
                       </h4>
                       {urlResult.flags_detected.length === 0 ? (
                         <div className="p-3 rounded bg-emerald-950/20 border border-emerald-800/40 text-xs text-emerald-300">
-                          ✓ No prominent phishing heuristics triggered on this domain structure.
+                          {t('safety.noProminentPhishingHeuristicsTriggeredOn')}
                         </div>
                       ) : (
                         <div className="space-y-2">
@@ -1927,7 +1948,7 @@ export const PublicSafetyPortal: React.FC = () => {
                             <div key={i} className="p-2.5 rounded bg-red-950/20 border border-red-900/40 text-xs space-y-0.5">
                               <div className="flex items-center justify-between">
                                 <span className="font-bold text-red-300">{f.factor}</span>
-                                <Badge variant="danger">{f.severity}</Badge>
+                                <Badge variant="danger">{label(f.severity)}</Badge>
                               </div>
                               <p className="text-primaryText text-[11px] leading-relaxed">{f.detail}</p>
                             </div>
@@ -1954,18 +1975,18 @@ export const PublicSafetyPortal: React.FC = () => {
           <div className="p-4 rounded-lg bg-red-950/20 border border-red-900/40 text-xs text-red-200 flex items-start gap-2.5">
             <AlertOctagon className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
             <div>
-              <div className="font-bold text-sm text-red-300">THE CARDINAL RULE OF UPI:</div>
+              <div className="font-bold text-sm text-red-300">{t('safety.theCardinalRuleOfUpi')}</div>
               <p className="mt-0.5">
-                Entering your UPI PIN is strictly for <strong>DEBITING / SENDING</strong> money. You <strong>NEVER</strong> need to enter a UPI PIN, scan a QR code, or approve a collect request to receive money or get a refund.
+                <Rich text={t('safety.enteringYourUpiPinIsStrictly')} />
               </p>
             </div>
           </div>
 
           <div className="flex border-b border-shieldBorder gap-2">
             {[
-              { id: 'before', label: 'Stage 1: Before Payment (Prevention)' },
-              { id: 'during', label: 'Stage 2: During Transaction (Verification)' },
-              { id: 'after', label: 'Stage 3: After Fraud (Golden Hour Response)' }
+              { id: 'before', label: t('safety.stage1BeforePaymentPrevention') },
+              { id: 'during', label: t('safety.stage2DuringTransactionVerification') },
+              { id: 'after', label: t('safety.stage3AfterFraudGoldenHour') }
             ].map(stg => (
               <button
                 key={stg.id}
@@ -1985,24 +2006,24 @@ export const PublicSafetyPortal: React.FC = () => {
 
               <Card className="p-5 border-shieldBorder bg-cardBg shadow-card space-y-3">
                 <h4 className="text-sm font-bold text-primaryText flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-blue-400" /> Interactive UPI Context Check
+                  <CreditCard className="w-4 h-4 text-blue-400" />{' '}{t('safety.interactiveUpiContextCheck')}
                 </h4>
                 <div>
-                  <label className="text-xs text-secondaryText block mb-1">Transaction Direction</label>
+                  <label className="text-xs text-secondaryText block mb-1">{t('safety.transactionDirection')}</label>
                   <select
                     className="w-full bg-inputBg border border-shieldBorder rounded p-2 text-xs text-primaryText placeholder-secondaryText"
                     value={transactionDirection}
                     onChange={(e) => setTransactionDirection(e.target.value as any)}
                   >
-                    <option value="receiving">I am RECEIVING money (e.g. Selling on OLX/Marketplace)</option>
-                    <option value="sending">I am SENDING money</option>
+                    <option value="receiving">{t('safety.iAmReceivingMoneyEG')}</option>
+                    <option value="sending">{t('safety.iAmSendingMoney')}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="text-xs text-secondaryText block mb-1">Message or VPA snippet</label>
+                  <label className="text-xs text-secondaryText block mb-1">{t('safety.messageOrVpaSnippet')}</label>
                   <input
                     type="text"
-                    placeholder="e.g. Scan QR to accept ₹5,000 refund"
+                    placeholder={t('safety.eGScanQrToAccept')}
                     className="w-full bg-inputBg border border-shieldBorder rounded p-2 text-xs font-mono text-primaryText placeholder-secondaryText"
                     value={vpaMessage}
                     onChange={(e) => setVpaMessage(e.target.value)}
@@ -2017,7 +2038,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     className="rounded bg-cardBg border-shieldBorder text-emerald-600 focus:ring-0"
                   />
                   <label htmlFor="isKnownContactCheck" className="text-xs text-secondaryText select-none">
-                    Recipient is in my saved phone contacts
+                    {t('safety.recipientIsInMySavedPhone')}
                   </label>
                 </div>
                 <Button 
@@ -2027,12 +2048,12 @@ export const PublicSafetyPortal: React.FC = () => {
                   disabled={isAnalyzingUPI}
                   onClick={handleAnalyzeUPI}
                 >
-                  {isAnalyzingUPI ? 'Evaluating Rules...' : 'Analyze Payment Safety'}
+                  {isAnalyzingUPI ? t('safety.evaluatingRules') : t('safety.analyzePaymentSafety')}
                 </Button>
 
                 {upiResult && (
                   <div className="p-3 rounded bg-red-950/20 border border-red-900/40 text-xs text-red-200 space-y-2">
-                    <div className="font-bold">{upiResult.risk_verdict}</div>
+                    <div className="font-bold">{label(upiResult.risk_verdict)}</div>
                     <p>{upiResult.primary_warning}</p>
                     <div className="pt-1">
                       <Button
@@ -2041,12 +2062,12 @@ export const PublicSafetyPortal: React.FC = () => {
                         onClick={() => {
                           setComplaintType('UPI Payment Fraud');
                           setSuspectVpa(vpaMessage || 'quickrefunder99@okaxis');
-                          setComplaintDescription(`Suspicious UPI transaction attempt: ${vpaMessage || 'Flagged VPA'}. Warning: ${upiResult.primary_warning}`);
+                          setComplaintDescription(t('safety.suspiciousUpiTransactionAttemptWarning', { vpaMessage: vpaMessage || t('safety.flaggedVpa'), primary_warning: upiResult.primary_warning }));
                           setActiveTab('file_complaint');
                         }}
                         className="w-full text-xs gap-1.5"
                       >
-                        <ShieldAlert className="w-3.5 h-3.5" /> File Official UPI Fraud Report
+                        <ShieldAlert className="w-3.5 h-3.5" />{' '}{t('safety.fileOfficialUpiFraudReport')}
                       </Button>
                     </div>
                   </div>
@@ -2057,19 +2078,19 @@ export const PublicSafetyPortal: React.FC = () => {
 
           {upiStage === 'during' && (
             <Card className="p-6 border-shieldBorder bg-cardBg shadow-card space-y-4">
-              <h4 className="text-sm font-bold text-primaryText">During Payment: Stop If You See These Red Flags</h4>
+              <h4 className="text-sm font-bold text-primaryText">{t('safety.duringPaymentStopIfYouSee')}</h4>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 <div className="p-3.5 rounded bg-cardBg border border-shieldBorder space-y-1">
-                  <div className="font-bold text-red-400">PIN Prompt on "Receive"</div>
-                  <p className="text-secondaryText">If your UPI app prompts "Enter 4/6 digit UPI PIN to pay", money WILL leave your account immediately.</p>
+                  <div className="font-bold text-red-400">{t('safety.pinPromptOnReceive')}</div>
+                  <p className="text-secondaryText">{t('safety.ifYourUpiAppPromptsEnter')}</p>
                 </div>
                 <div className="p-3.5 rounded bg-cardBg border border-shieldBorder space-y-1">
-                  <div className="font-bold text-yellow-400">Remote Screen Sharing App</div>
-                  <p className="text-secondaryText">Never install AnyDesk, TeamViewer, or RustDesk on request of anyone claiming to be bank customer care.</p>
+                  <div className="font-bold text-yellow-400">{t('safety.remoteScreenSharingApp')}</div>
+                  <p className="text-secondaryText">{t('safety.neverInstallAnydeskTeamviewerOrRustdesk')}</p>
                 </div>
                 <div className="p-3.5 rounded bg-cardBg border border-shieldBorder space-y-1">
-                  <div className="font-bold text-blue-400">Collect Request Disguised as Token</div>
-                  <p className="text-secondaryText">Scammers send collect requests of ₹50,000 titled 'RefundToken_50000'. Approving it debits ₹50,000.</p>
+                  <div className="font-bold text-blue-400">{t('safety.collectRequestDisguisedAsToken')}</div>
+                  <p className="text-secondaryText">{t('safety.scammersSendCollectRequestsOf50')}</p>
                 </div>
               </div>
             </Card>
@@ -2079,25 +2100,25 @@ export const PublicSafetyPortal: React.FC = () => {
             <Card className="p-6 border-shieldBorder bg-cardBg shadow-card space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-shieldBorder">
                 <h4 className="text-sm font-bold text-primaryText flex items-center gap-2">
-                  <PhoneCall className="w-4 h-4 text-red-400" /> The "Golden Hour" Protocol (First 60 Minutes)
+                  <PhoneCall className="w-4 h-4 text-red-400" />{' '}{t('safety.theGoldenHourProtocolFirst60')}
                 </h4>
-                <Badge variant="danger">ACT IMMEDIATELY</Badge>
+                <Badge variant="danger">{t('safety.actImmediately')}</Badge>
               </div>
               <p className="text-xs text-primaryText leading-relaxed">
-                If money was debited without authorization, immediate action within 1 hour gives the highest chance of freezing the fraudster's mule bank account:
+                {t('safety.ifMoneyWasDebitedWithoutAuthorization')}
               </p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 <div className="p-4 rounded bg-red-950/20 border border-red-800 text-red-200 space-y-2">
-                  <span className="font-bold text-sm block">1. Call 1930 Helpline</span>
-                  <p>Dial the National Cybercrime Reporting Portal helpline <strong>1930</strong> immediately with your bank transaction reference ID.</p>
+                  <span className="font-bold text-sm block">{t('safety.1Call1930Helpline')}</span>
+                  <p><Rich text={t('safety.dialTheNationalCybercrimeReportingPortal')} /></p>
                 </div>
                 <div className="p-4 rounded bg-cardBg border border-shieldBorder text-primaryText space-y-2">
-                  <span className="font-bold text-sm block">2. File Formal E-FIR</span>
-                  <p>Visit <strong>cybercrime.gov.in</strong> within 24 hours to register an online complaint with bank SMS screenshots and UPI Ref.</p>
+                  <span className="font-bold text-sm block">{t('safety.2FileFormalEFir')}</span>
+                  <p><Rich text={t('safety.visitCybercrimeGovInWithin24')} /></p>
                 </div>
                 <div className="p-4 rounded bg-cardBg border border-shieldBorder text-primaryText space-y-2">
-                  <span className="font-bold text-sm block">3. Block Bank Account</span>
-                  <p>Call your bank's 24x7 toll-free fraud number to freeze your debit card and reset netbanking credentials.</p>
+                  <span className="font-bold text-sm block">{t('safety.3BlockBankAccount')}</span>
+                  <p>{t('safety.callYourBanks24x7TollFree')}</p>
                 </div>
               </div>
             </Card>
@@ -2113,14 +2134,14 @@ export const PublicSafetyPortal: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2">
                   <ImageIcon className="w-6 h-6 text-purple-400" />
-                  <h3 className="text-lg font-bold text-primaryText">Forensic Deepfake Image Screening</h3>
+                  <h3 className="text-lg font-bold text-primaryText">{t('safety.forensicDeepfakeImageScreening')}</h3>
                 </div>
                 <p className="text-xs text-secondaryText mt-1">
-                  Inspect suspected AI-generated imagery and synthetic faces using Error Level Analysis (ELA), camera sensor noise heuristics, and metadata provenance.
+                  {t('safety.inspectSuspectedAiGeneratedImageryAnd')}
                 </p>
               </div>
               <Badge variant="outline" className="border-purple-500/40 text-purple-300">
-                Probabilistic Heuristic Screening
+                {t('safety.probabilisticHeuristicScreening')}
               </Badge>
             </div>
 
@@ -2129,14 +2150,14 @@ export const PublicSafetyPortal: React.FC = () => {
               <div className="space-y-4">
                 <div className="p-4 bg-cardBg border border-shieldBorder rounded-xl space-y-3">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-secondaryText">
-                    Upload Image to Screen
+                    {t('safety.uploadImageToScreen')}
                   </h4>
                   <p className="text-xs text-secondaryText">
-                    Supports JPG, PNG, WEBP, and BMP formats. Recommended: uncompressed original photos.
+                    {t('safety.supportsJpgPngWebpAndBmp')}
                   </p>
-                  <input
-                    type="file"
+                  <FilePicker
                     accept="image/*"
+                    file={deepfakeFile}
                     onChange={e => {
                       const f = e.target.files?.[0];
                       if (f) {
@@ -2144,7 +2165,6 @@ export const PublicSafetyPortal: React.FC = () => {
                         setDeepfakeResult(null);
                       }
                     }}
-                    className="w-full text-xs text-secondaryText file:mr-3 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-gray-800 file:text-primaryText hover:file:bg-gray-700 bg-cardBg border border-shieldBorder rounded p-1"
                   />
                   <Button
                     variant="primary"
@@ -2155,21 +2175,21 @@ export const PublicSafetyPortal: React.FC = () => {
                   >
                     {isScreeningDeepfake ? (
                       <span className="flex items-center justify-center gap-2">
-                        <RefreshCw className="w-4 h-4 animate-spin" /> Screening Sensor & Compression Artifacts...
+                        <RefreshCw className="w-4 h-4 animate-spin" />{' '}{t('safety.screeningSensorCompressionArtifacts')}
                       </span>
                     ) : (
-                      'Execute Deepfake Screening'
+                      t('safety.executeDeepfakeScreening')
                     )}
                   </Button>
                 </div>
 
                 <div className="p-4 bg-cardBg border border-shieldBorder rounded-xl space-y-2 text-xs">
-                  <span className="font-semibold text-primaryText block">Common Deepfake Indicators:</span>
+                  <span className="font-semibold text-primaryText block">{t('safety.commonDeepfakeIndicators')}</span>
                   <ul className="text-secondaryText text-[11px] space-y-1 list-disc list-inside">
-                    <li>Unnatural pupil reflections & asymmetrical iris geometry</li>
-                    <li>Warps or blurred skin boundaries around hair and ears</li>
-                    <li>Missing camera hardware EXIF tags (Make, Model, F-Number)</li>
-                    <li>Flat compression planes in Error Level Analysis (&lt;3.0 ELA)</li>
+                    <li>{t('safety.unnaturalPupilReflectionsAsymmetricalIrisGeometry')}</li>
+                    <li>{t('safety.warpsOrBlurredSkinBoundariesAround')}</li>
+                    <li>{t('safety.missingCameraHardwareExifTagsMake')}</li>
+                    <li>{t('safety.flatCompressionPlanesInErrorLevel')}</li>
                   </ul>
                 </div>
               </div>
@@ -2181,7 +2201,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     {/* Header Verdict */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-shieldBorder">
                       <div>
-                        <span className="text-secondaryText text-[10px] uppercase block">Automated Verdict</span>
+                        <span className="text-secondaryText text-[10px] uppercase block">{t('safety.automatedVerdict')}</span>
                         <div className="text-lg font-bold text-primaryText flex items-center gap-2 mt-0.5">
                           <Badge
                             variant={
@@ -2195,16 +2215,16 @@ export const PublicSafetyPortal: React.FC = () => {
                             }
                             className="text-xs px-2.5 py-1"
                           >
-                            {deepfakeResult.verdict.toUpperCase()}
+                            {label(deepfakeResult.verdict)}
                           </Badge>
                         </div>
                       </div>
                       <div className="sm:text-right">
-                        <span className="text-secondaryText text-[10px] uppercase block">Heuristic Screening Tier</span>
+                        <span className="text-secondaryText text-[10px] uppercase block">{t('safety.heuristicScreeningTier')}</span>
                         <span className="text-sm font-bold text-indigo-400">
                           {deepfakeResult.confidence_score > 0
-                            ? `${(deepfakeResult.confidence_score * 100).toFixed(0)}% (${deepfakeResult.confidence_tier})`
-                            : `${deepfakeResult.confidence_tier} HEURISTIC TIER`}
+                            ? `${(deepfakeResult.confidence_score * 100).toFixed(0)}% (${label(deepfakeResult.confidence_tier)})`
+                            : t('safety.heuristicTier', { confidence_tier: label(deepfakeResult.confidence_tier) })}
                         </span>
                       </div>
                     </div>
@@ -2212,38 +2232,38 @@ export const PublicSafetyPortal: React.FC = () => {
                     {/* Metadata & ELA Grid */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                       <div className="p-3 bg-cardBg rounded border border-shieldBorder">
-                        <span className="text-secondaryText text-[10px] block uppercase">Dimensions</span>
+                        <span className="text-secondaryText text-[10px] block uppercase">{t('safety.dimensions')}</span>
                         <strong className="text-primaryText text-xs block">
                           {deepfakeResult.dimensions?.width} × {deepfakeResult.dimensions?.height}
                         </strong>
-                        <span className="text-secondaryText text-[10px]">{deepfakeResult.format} Container</span>
+                        <span className="text-secondaryText text-[10px]">{t('safety.container', { format: deepfakeResult.format })}</span>
                       </div>
 
                       <div className="p-3 bg-cardBg rounded border border-shieldBorder">
-                        <span className="text-secondaryText text-[10px] block uppercase">File Size</span>
+                        <span className="text-secondaryText text-[10px] block uppercase">{t('safety.fileSize')}</span>
                         <strong className="text-primaryText text-xs block">
-                          {(deepfakeResult.file_size_bytes / 1024).toFixed(1)} KB
+                          {t('safety.kb', { file_size_bytes: (deepfakeResult.file_size_bytes / 1024).toFixed(1) })}
                         </strong>
                         <span className="text-secondaryText text-[10px] truncate block">{deepfakeResult.filename}</span>
                       </div>
 
                       <div className="p-3 bg-cardBg rounded border border-shieldBorder">
-                        <span className="text-secondaryText text-[10px] block uppercase">ELA Variance</span>
+                        <span className="text-secondaryText text-[10px] block uppercase">{t('safety.elaVariance')}</span>
                         <strong className="text-amber-400 text-xs block">
                           {deepfakeResult.ela_variance?.toFixed(2)}
                         </strong>
                         <span className="text-secondaryText text-[10px]">
-                          {deepfakeResult.ela_variance > 38 ? 'Splice Anomaly' : deepfakeResult.ela_variance < 3 ? 'Synthetic Flat' : 'Natural Sensor'}
+                          {deepfakeResult.ela_variance > 38 ? t('safety.spliceAnomaly') : deepfakeResult.ela_variance < 3 ? t('safety.syntheticFlat') : t('safety.naturalSensor')}
                         </span>
                       </div>
 
                       <div className="p-3 bg-cardBg rounded border border-shieldBorder">
-                        <span className="text-secondaryText text-[10px] block uppercase">Provenance Tags</span>
+                        <span className="text-secondaryText text-[10px] block uppercase">{t('safety.provenanceTags')}</span>
                         <strong className="text-emerald-400 text-xs block">
-                          {deepfakeResult.metadata_tags_found?.length || 0} Found
+                          {t('safety.found', { metadata_tags_found: deepfakeResult.metadata_tags_found?.length || 0 })}
                         </strong>
                         <span className="text-secondaryText text-[10px]">
-                          {deepfakeResult.metadata_tags_found?.length > 0 ? 'Tags Extracted' : 'Stripped / None'}
+                          {deepfakeResult.metadata_tags_found?.length > 0 ? t('safety.tagsExtracted') : t('safety.strippedNone')}
                         </span>
                       </div>
                     </div>
@@ -2251,7 +2271,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     {/* Provenance Tags Details */}
                     {deepfakeResult.metadata_tags_found && deepfakeResult.metadata_tags_found.length > 0 && (
                       <div className="p-3 bg-cardBg rounded border border-shieldBorder space-y-1">
-                        <span className="text-secondaryText text-[10px] uppercase block font-sans font-bold">Identified Container Metadata:</span>
+                        <span className="text-secondaryText text-[10px] uppercase block font-sans font-bold">{t('safety.identifiedContainerMetadata')}</span>
                         <div className="flex flex-wrap gap-1.5 pt-1">
                           {deepfakeResult.metadata_tags_found.map((tag: string, i: number) => (
                             <span key={i} className="px-2 py-0.5 rounded bg-[#FAF5FF] text-[11px] text-[#6B46C1] border border-shieldBorder">
@@ -2265,7 +2285,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     {/* Observed Anomalies */}
                     <div className="space-y-2">
                       <span className="text-secondaryText text-[10px] uppercase block font-sans font-bold">
-                        Observed Forensic Anomalies & Heuristic Findings:
+                        {t('safety.observedForensicAnomaliesHeuristicFindings')}
                       </span>
                       <div className="space-y-1.5">
                         {deepfakeResult.observed_anomalies?.map((anom: string, i: number) => (
@@ -2281,7 +2301,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     <div className="p-3 bg-amber-950/20 border border-amber-900/40 rounded-lg text-amber-200/90 text-[11px] leading-relaxed font-sans">
                       <div className="flex items-center gap-1.5 font-bold text-amber-300 mb-0.5">
                         <AlertTriangle className="w-3.5 h-3.5" />
-                        <span>Investigative Ethics & Admissibility Disclaimer</span>
+                        <span>{t('safety.investigativeEthicsAdmissibilityDisclaimer')}</span>
                       </div>
                       {deepfakeResult.disclaimer}
                     </div>
@@ -2289,9 +2309,9 @@ export const PublicSafetyPortal: React.FC = () => {
                 ) : (
                   <div className="p-12 text-center text-secondaryText border border-shieldBorder rounded-xl bg-cardBg space-y-3">
                     <ImageIcon className="w-12 h-12 text-gray-700 mx-auto" />
-                    <div className="text-sm font-semibold text-secondaryText">No Image Screened Yet</div>
+                    <div className="text-sm font-semibold text-secondaryText">{t('safety.noImageScreenedYet')}</div>
                     <p className="text-xs text-secondaryText max-w-sm mx-auto">
-                      Select or drop a photographic file on the left to initiate Error Level Analysis, hardware noise checks, and AI generator signature inspection.
+                      {t('safety.selectOrDropAPhotographicFile')}
                     </p>
                   </div>
                 )}
@@ -2309,14 +2329,14 @@ export const PublicSafetyPortal: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2">
                   <Mic className="w-6 h-6 text-rose-400" />
-                  <h3 className="text-lg font-bold text-primaryText">Voice Clone Check (experimental)</h3>
+                  <h3 className="text-lg font-bold text-primaryText">{t('safety.voiceCloneCheckExperimental')}</h3>
                 </div>
                 <p className="text-xs text-secondaryText mt-1">
-                  Looks for unusual silence and loudness in a recording. Its accuracy has not been measured, so do not rely on the result.
+                  {t('safety.looksForUnusualSilenceAndLoudness')}
                 </p>
               </div>
               <Badge variant="outline" className="border-rose-500/40 text-rose-300">
-                Experimental
+                {t('safety.experimental')}
               </Badge>
             </div>
 
@@ -2324,14 +2344,14 @@ export const PublicSafetyPortal: React.FC = () => {
               <div className="space-y-4">
                 <div className="p-4 bg-cardBg border border-shieldBorder rounded-xl space-y-3">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-secondaryText">
-                    Upload Audio Recording
+                    {t('safety.uploadAudioRecording')}
                   </h4>
                   <p className="text-xs text-secondaryText">
-                    Upload a 16-bit WAV recording of at least 1 second. Other formats cannot be checked.
+                    {t('safety.uploadA16BitWavRecording')}
                   </p>
-                  <input
-                    type="file"
+                  <FilePicker
                     accept="audio/*"
+                    file={audioFile}
                     onChange={e => {
                       const f = e.target.files?.[0];
                       if (f) {
@@ -2339,7 +2359,6 @@ export const PublicSafetyPortal: React.FC = () => {
                         setAudioResult(null);
                       }
                     }}
-                    className="w-full text-xs text-secondaryText file:mr-3 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-gray-800 file:text-primaryText hover:file:bg-gray-700 bg-cardBg border border-shieldBorder rounded p-1"
                   />
                   <Button
                     variant="primary"
@@ -2350,23 +2369,23 @@ export const PublicSafetyPortal: React.FC = () => {
                   >
                     {isScreeningAudio ? (
                       <span className="flex items-center justify-center gap-2">
-                        <RefreshCw className="w-4 h-4 animate-spin" /> Checking...
+                        <RefreshCw className="w-4 h-4 animate-spin" />{' '}{t('safety.checking')}
                       </span>
                     ) : (
-                      'Analyze Audio Recording'
+                      t('safety.analyzeAudioRecording')
                     )}
                   </Button>
                 </div>
 
                 <div className="p-4 bg-cardBg border border-shieldBorder rounded-xl space-y-2 text-xs">
-                  <span className="font-semibold text-rose-300 block">Critical Emergency Advice:</span>
+                  <span className="font-semibold text-rose-300 block">{t('safety.criticalEmergencyAdvice')}</span>
                   <p className="text-primaryText text-[11px] leading-relaxed">
-                    If you receive a frantic call claiming a family member is arrested or hospitalized and demanding immediate money:
+                    {t('safety.ifYouReceiveAFranticCall')}
                   </p>
                   <ul className="text-secondaryText text-[11px] space-y-1 list-disc list-inside">
-                    <li><strong>Hang up immediately.</strong></li>
-                    <li>Call back directly on their known personal phone number.</li>
-                    <li>Ask a pre-arranged family &apos;Safe Word&apos; that AI cannot guess.</li>
+                    <li><strong>{t('safety.hangUpImmediately')}</strong></li>
+                    <li>{t('safety.callBackDirectlyOnTheirKnown')}</li>
+                    <li>{t('safety.askAPreArrangedFamilySafe')}</li>
                   </ul>
                 </div>
               </div>
@@ -2378,13 +2397,13 @@ export const PublicSafetyPortal: React.FC = () => {
                     {/* Header Verdict */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-shieldBorder">
                       <div>
-                        <span className="text-secondaryText text-[10px] uppercase block">Experimental result</span>
+                        <span className="text-secondaryText text-[10px] uppercase block">{t('safety.experimentalResult')}</span>
                         <div className="text-lg font-bold text-primaryText flex items-center gap-2 mt-0.5">
                           <Badge
                             variant={audioResult.flagged ? 'warning' : 'neutral'}
                             className="text-xs px-2.5 py-1"
                           >
-                            {audioResult.verdict?.toUpperCase()}
+                            {label(audioResult.verdict)}
                           </Badge>
                         </div>
                       </div>
@@ -2393,33 +2412,33 @@ export const PublicSafetyPortal: React.FC = () => {
                     {/* Audio Metrics */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                       <div className="p-3 bg-cardBg rounded border border-shieldBorder">
-                        <span className="text-secondaryText text-[10px] block uppercase">Duration</span>
+                        <span className="text-secondaryText text-[10px] block uppercase">{t('safety.duration')}</span>
                         <strong className="text-primaryText text-xs block">
                           {audioResult.duration_seconds ?? 'N/A'} s
                         </strong>
-                        <span className="text-secondaryText text-[10px]">{audioResult.channels ?? 'N/A'} Channel(s)</span>
+                        <span className="text-secondaryText text-[10px]">{t('safety.channelS', { channels: audioResult.channels ?? 'N/A' })}</span>
                       </div>
 
                       <div className="p-3 bg-cardBg rounded border border-shieldBorder">
-                        <span className="text-secondaryText text-[10px] block uppercase">Sample Rate</span>
+                        <span className="text-secondaryText text-[10px] block uppercase">{t('safety.sampleRate')}</span>
                         <strong className="text-primaryText text-xs block">
-                          {audioResult.sample_rate ?? 'N/A'} Hz
+                          {t('safety.hz', { sample_rate: audioResult.sample_rate ?? 'N/A' })}
                         </strong>
-                        <span className="text-secondaryText text-[10px]">Acoustic Bandwidth</span>
+                        <span className="text-secondaryText text-[10px]">{t('safety.acousticBandwidth')}</span>
                       </div>
 
                       <div className="p-3 bg-cardBg rounded border border-shieldBorder">
-                        <span className="text-secondaryText text-[10px] block uppercase">Silence Ratio</span>
+                        <span className="text-secondaryText text-[10px] block uppercase">{t('safety.silenceRatio')}</span>
                         <strong className="text-amber-400 text-xs block">
                           {audioResult.silence_ratio != null ? `${(audioResult.silence_ratio * 100).toFixed(1)}%` : 'N/A'}
                         </strong>
-                        <span className="text-secondaryText text-[10px]">Pause Density</span>
+                        <span className="text-secondaryText text-[10px]">{t('safety.pauseDensity')}</span>
                       </div>
 
                       <div className="p-3 bg-cardBg rounded border border-shieldBorder">
-                        <span className="text-secondaryText text-[10px] block uppercase">Container Size</span>
+                        <span className="text-secondaryText text-[10px] block uppercase">{t('safety.containerSize')}</span>
                         <strong className="text-indigo-300 text-xs block">
-                          {(audioResult.file_size_bytes / 1024).toFixed(1)} KB
+                          {t('safety.kb', { file_size_bytes: (audioResult.file_size_bytes / 1024).toFixed(1) })}
                         </strong>
                         <span className="text-secondaryText text-[10px] truncate block">{audioResult.filename}</span>
                       </div>
@@ -2429,7 +2448,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     {audioResult.acoustic_checks?.length > 0 && (
                       <div className="p-3 bg-cardBg rounded border border-shieldBorder space-y-1.5">
                         <span className="text-secondaryText text-[10px] uppercase block font-sans font-bold">
-                          Checks performed:
+                          {t('safety.checksPerformed')}
                         </span>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1 font-sans text-xs">
                           {audioResult.acoustic_checks.map((chk: string, i: number) => (
@@ -2445,7 +2464,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     {/* Observed Anomalies */}
                     <div className="space-y-2">
                       <span className="text-secondaryText text-[10px] uppercase block font-sans font-bold">
-                        Observations:
+                        {t('safety.observations')}
                       </span>
                       <div className="space-y-1.5">
                         {audioResult.observed_anomalies?.map((anom: string, i: number) => (
@@ -2461,7 +2480,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     <div className="p-3 bg-statusYellowBg border border-statusYellowBorder rounded-lg text-statusYellowText text-[11px] leading-relaxed font-sans">
                       <div className="flex items-center gap-1.5 font-bold mb-0.5">
                         <AlertTriangle className="w-3.5 h-3.5" />
-                        <span>Experimental check</span>
+                        <span>{t('safety.experimentalCheck')}</span>
                       </div>
                       {audioResult.disclaimer}
                     </div>
@@ -2469,9 +2488,9 @@ export const PublicSafetyPortal: React.FC = () => {
                 ) : (
                   <div className="p-12 text-center text-secondaryText border border-shieldBorder rounded-xl bg-cardBg space-y-3">
                     <Mic className="w-12 h-12 text-gray-700 mx-auto" />
-                    <div className="text-sm font-semibold text-secondaryText">No Audio Recording Analyzed</div>
+                    <div className="text-sm font-semibold text-secondaryText">{t('safety.noAudioRecordingAnalyzed')}</div>
                     <p className="text-xs text-secondaryText max-w-sm mx-auto">
-                      Upload an audio file on the left to screen for voice cloning, unnatural silence gaps, and neural synthesis signatures.
+                      {t('safety.uploadAnAudioFileOnThe')}
                     </p>
                   </div>
                 )}
@@ -2492,28 +2511,28 @@ export const PublicSafetyPortal: React.FC = () => {
           <Card className="p-6 border-shieldBorder bg-cardBg shadow-card space-y-4">
             <div className="flex items-center gap-2 pb-2 border-b border-shieldBorder">
               <Zap className="w-5 h-5 text-yellow-400" />
-              <h3 className="text-base font-bold text-primaryText">Citizen Guide to Spotting Deepfakes & AI Voice Clones</h3>
+              <h3 className="text-base font-bold text-primaryText">{t('safety.citizenGuideToSpottingDeepfakesAi')}</h3>
             </div>
             <p className="text-xs text-primaryText leading-relaxed">
-              Cyber extortionists are increasingly using 3-second audio clips scraped from social media reels to clone the voices of family members and claim fake kidnapping or police detention emergencies.
+              {t('safety.cyberExtortionistsAreIncreasinglyUsing3')}
             </p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
               <div className="p-4 rounded bg-cardBg border border-shieldBorder space-y-2">
-                <div className="font-bold text-yellow-400 text-sm">1. The Family "Safe Word"</div>
+                <div className="font-bold text-yellow-400 text-sm">{t('safety.1TheFamilySafeWord')}</div>
                 <p className="text-secondaryText">
-                  Agree on a private, offline secret passphrase with close relatives (e.g., childhood pet's name). In any distress call demanding money, ask for the safe word.
+                  {t('safety.agreeOnAPrivateOfflineSecret')}
                 </p>
               </div>
               <div className="p-4 rounded bg-cardBg border border-shieldBorder space-y-2">
-                <div className="font-bold text-emerald-400 text-sm">2. The 30-Second Pause & Call-Back</div>
+                <div className="font-bold text-emerald-400 text-sm">{t('safety.2The30SecondPauseCall')}</div>
                 <p className="text-secondaryText">
-                  Never transfer money in a state of panic. Hang up immediately, wait 30 seconds, and dial the relative directly on their regular phone number.
+                  {t('safety.neverTransferMoneyInAState')}
                 </p>
               </div>
               <div className="p-4 rounded bg-cardBg border border-shieldBorder space-y-2">
-                <div className="font-bold text-blue-400 text-sm">3. Visual & Audio Glitch Spotting</div>
+                <div className="font-bold text-blue-400 text-sm">{t('safety.3VisualAudioGlitchSpotting')}</div>
                 <p className="text-secondaryText">
-                  Look for unnatural teeth rendering, eye blinking absence, and robotic audio cadence during video calls. Ask the caller to wave their hand across their face.
+                  {t('safety.lookForUnnaturalTeethRenderingEye')}
                 </p>
               </div>
             </div>
@@ -2525,12 +2544,12 @@ export const PublicSafetyPortal: React.FC = () => {
       {activeTab === 'my_cases' && (
         <div className="space-y-4">
           <h3 className="text-sm font-bold uppercase tracking-wider text-primaryText">
-            My Saved Reports & Incident History ({myCases.length})
+            {t('safety.mySavedReportsIncidentHistory', { count: myCases.length })}
           </h3>
           {myCases.length === 0 ? (
             <Card className="p-12 text-center text-secondaryText">
               <FolderHeart className="w-8 h-8 mx-auto mb-2 text-gray-600" />
-              No saved safety reports yet. Scan messages or URLs with the "Save to My Reports" checkbox enabled.
+              {t('safety.noSavedSafetyReportsYetScan')}
             </Card>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2538,12 +2557,12 @@ export const PublicSafetyPortal: React.FC = () => {
                 <Card key={c.id} className="p-4 border-shieldBorder bg-cardBg shadow-card space-y-2">
                   <div className="flex justify-between items-start">
                     <span className="text-xs font-mono text-emerald-400">{c.case_number}</span>
-                    <Badge variant={c.severity === 'critical' ? 'danger' : 'warning'}>{c.severity.toUpperCase()}</Badge>
+                    <Badge variant={c.severity === 'critical' ? 'danger' : 'warning'}>{label(c.severity)}</Badge>
                   </div>
                   <h4 className="text-sm font-semibold text-primaryText">{c.title}</h4>
                   <p className="text-xs text-secondaryText line-clamp-2">{c.description}</p>
                   <div className="text-[10px] text-secondaryText pt-1 border-t border-shieldBorder">
-                    Logged: {new Date(c.created_at).toLocaleDateString()}
+                    {t('safety.logged', { date: new Date(c.created_at).toLocaleDateString(dateLocale()) })}
                   </div>
                 </Card>
               ))}

@@ -55,6 +55,7 @@ class User(Base):
     department = Column(String, default="Cyber Defense Command")
     designation = Column(String, nullable=True)  # e.g. "Chief Cybercrime Investigator & Incident Lead"
     specialization = Column(String, nullable=True)  # e.g. "Financial Fraud, UPI Scams & Telegram Syndicates"
+    language = Column(String(2), nullable=True)  # en, te, hi; empty until the user picks one
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     last_login = Column(DateTime, nullable=True)
@@ -108,6 +109,7 @@ class User(Base):
             "department": self.department,
             "designation": self.designation,
             "specialization": self.specialization,
+            "language": self.language,
             "permissions": self.permissions,
             "is_active": self.is_active,
             "created_at": self.created_at.isoformat() if self.created_at else None,

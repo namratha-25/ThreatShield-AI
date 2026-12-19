@@ -20,11 +20,12 @@ class AlertInput(BaseModel):
 
     en: AlertText
     te: AlertText
+    hi: Optional[AlertText] = None    # readers see the English text if it is missing
 
 
 class SubscriptionInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    language: Literal["en", "te"]
+    language: Literal["en", "te", "hi"]
     email: Optional[Annotated[str, StringConstraints(
         strip_whitespace=True, max_length=254, pattern=r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$")]] = None

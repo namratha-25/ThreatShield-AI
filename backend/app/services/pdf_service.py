@@ -195,6 +195,8 @@ class QuizCertificatePDF:
     }
     MONTHS_TE = ["జనవరి", "ఫిబ్రవరి", "మార్చి", "ఏప్రిల్", "మే", "జూన్", "జులై", "ఆగస్టు",
                  "సెప్టెంబర్", "అక్టోబర్", "నవంబర్", "డిసెంబర్"]
+    MONTHS_HI = ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त",
+                 "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"]
     TEXT = {
         "en": {
             "title": "Certificate of Cyber Awareness",
@@ -222,6 +224,19 @@ class QuizCertificatePDF:
             "perfect": "ఈసారి లోపాలేమీ లేవు, అన్ని జవాబులూ సరైనవే. మీకు తెలిసింది మీ కుటుంబానికీ చెప్పండి.",
             "help": "డబ్బు పోయినా, అనుమానాస్పద కాల్ వచ్చినా వెంటనే 1930కు కాల్ చేయండి లేదా cybercrime.gov.in లో ఫిర్యాదు చేయండి",
         },
+        "hi": {
+            "title": "साइबर जागरूकता प्रमाणपत्र",
+            "presented": "यह प्रमाणपत्र दिया जाता है",
+            "anonymous": "साइबर सुरक्षा सीखने वाले",
+            "completed": "को 20 सवालों का साइबर सुरक्षा क्विज़ पूरा करने पर",
+            "date": "तारीख",
+            "id": "प्रमाणपत्र नंबर",
+            "weak": "जिन बातों पर ध्यान देना है",
+            "scores": "हर विषय का स्कोर",
+            "lessons": "ये याद रखें",
+            "perfect": "इस बार कोई कमी नहीं: सारे जवाब सही थे। जो सीखा है, अपने परिवार को भी बताएँ।",
+            "help": "पैसे गए या कोई संदिग्ध कॉल आई? तुरंत 1930 पर कॉल करें या cybercrime.gov.in पर शिकायत करें",
+        },
     }
 
     def __init__(self, lang: str):
@@ -239,7 +254,7 @@ class QuizCertificatePDF:
         doc = cls(lang)
         doc.pdf.set_title(f"ThreatShield-AI {report['certificate_id']}")
         doc.pdf.set_author("ThreatShield-AI")
-        doc.pdf.set_lang("te-IN" if lang == "te" else "en-IN")
+        doc.pdf.set_lang(f"{lang}-IN")
         doc._certificate_page(report, day)
         doc._weak_spots_page(report)
         return bytes(doc.pdf.output())
@@ -366,7 +381,8 @@ class QuizCertificatePDF:
         self._write(report["grade"]["message"][lang], 55, 113, pdf.w - 110, 12, False, self.INK, "C", 1.65)
 
         self._seal(cx, 157, report["score"], color)
-        when = f"{day.day} {self.MONTHS_TE[day.month - 1]} {day.year}" if lang == "te" else f"{day.day} {day:%B %Y}"
+        months = {"te": self.MONTHS_TE, "hi": self.MONTHS_HI}.get(lang)
+        when = f"{day.day} {months[day.month - 1]} {day.year}" if months else f"{day.day} {day:%B %Y}"
         for x, label, value in ((32, t["date"], when), (pdf.w - 106, t["id"], report["certificate_id"])):
             self._write(value, x, 150, 74, 13, True, self.INK, "C")
             pdf.set_draw_color(*self.LINE)

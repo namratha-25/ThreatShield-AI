@@ -4,317 +4,327 @@
     {
       "id": "olx_buyer_qr",
       "kind": "scam",
-      "title": { "en": "Marketplace buyer's QR", "te": "మార్కెట్‌ప్లేస్ కొనుగోలుదారు QR" },
+      "title": { "en": "Marketplace buyer's QR", "te": "మార్కెట్‌ప్లేస్ కొనుగోలుదారు QR", "hi": "ऑनलाइन ग्राहक का QR" },
       "setup": {
         "en": "You listed your old sofa for ₹8,500 on a marketplace app.",
-        "te": "మీరు మీ పాత సోఫాను ఒక మార్కెట్‌ప్లేస్ యాప్‌లో ₹8,500కి అమ్మకానికి పెట్టారు."
+        "te": "మీరు మీ పాత సోఫాను ఒక మార్కెట్‌ప్లేస్ యాప్‌లో ₹8,500కి అమ్మకానికి పెట్టారు.",
+        "hi": "आपने अपना पुराना सोफ़ा एक ऐप पर ₹8,500 में बेचने के लिए डाला।"
       },
-      "contact": { "name": { "en": "Rajesh (Buyer)", "te": "రాజేష్ (కొనుగోలుదారు)" }, "handle": "+91 70xxx xx481", "known": false },
-      "notification": { "en": "New message about your sofa ad", "te": "మీ సోఫా ప్రకటన గురించి కొత్త సందేశం" },
+      "contact": { "name": { "en": "Rajesh (Buyer)", "te": "రాజేష్ (కొనుగోలుదారు)", "hi": "राजेश (ग्राहक)" }, "handle": "+91 70xxx xx481", "known": false },
+      "notification": { "en": "New message about your sofa ad", "te": "మీ సోఫా ప్రకటన గురించి కొత్త సందేశం", "hi": "आपके सोफ़े के विज्ञापन पर नया मैसेज" },
       "balance": 24500,
       "messages": [
-        { "id": "m1", "en": "Hi, I saw your sofa ad. I will take it for ₹8,500, no bargaining.", "te": "హాయ్, మీ సోఫా ప్రకటన చూశాను. ₹8,500కి తీసుకుంటాను, బేరం లేదు." },
-        { "id": "m2", "en": "I am in the army, posted far away, so my friend will collect it. Sending payment now.", "te": "నేను ఆర్మీలో ఉన్నాను, దూరంగా పోస్టింగ్, కాబట్టి నా స్నేహితుడు వచ్చి తీసుకెళ్తాడు. ఇప్పుడే డబ్బు పంపుతున్నాను." },
-        { "id": "m3", "en": "Scan this QR code and enter your UPI PIN to receive ₹8,500. Do it fast, my transport is waiting.", "te": "₹8,500 అందుకోవడానికి ఈ QR కోడ్ స్కాన్ చేసి మీ UPI PIN ఎంటర్ చేయండి. త్వరగా చేయండి, వాహనం వేచి ఉంది." }
+        { "id": "m1", "en": "Hi, I saw your sofa ad. I will take it for ₹8,500, no bargaining.", "te": "హాయ్, మీ సోఫా ప్రకటన చూశాను. ₹8,500కి తీసుకుంటాను, బేరం లేదు.", "hi": "हाय, आपके सोफ़े का विज्ञापन देखा। ₹8,500 में ले लूँगा, कोई मोलभाव नहीं।" },
+        { "id": "m2", "en": "I am in the army, posted far away, so my friend will collect it. Sending payment now.", "te": "నేను ఆర్మీలో ఉన్నాను, దూరంగా పోస్టింగ్, కాబట్టి నా స్నేహితుడు వచ్చి తీసుకెళ్తాడు. ఇప్పుడే డబ్బు పంపుతున్నాను.", "hi": "मैं सेना में हूँ, दूर पोस्टिंग है, इसलिए मेरा दोस्त लेने आएगा। अभी पैसे भेज रहा हूँ।" },
+        { "id": "m3", "en": "Scan this QR code and enter your UPI PIN to receive ₹8,500. Do it fast, my transport is waiting.", "te": "₹8,500 అందుకోవడానికి ఈ QR కోడ్ స్కాన్ చేసి మీ UPI PIN ఎంటర్ చేయండి. త్వరగా చేయండి, వాహనం వేచి ఉంది.", "hi": "₹8,500 पाने के लिए यह QR कोड स्कैन करें और अपना UPI PIN डालें। जल्दी करें, गाड़ी इंतज़ार कर रही है।" }
       ],
       "reply": {
-        "text": { "en": "Can you send it to my UPI ID instead?", "te": "బదులుగా నా UPI IDకి పంపగలరా?" },
+        "text": { "en": "Can you send it to my UPI ID instead?", "te": "బదులుగా నా UPI IDకి పంపగలరా?", "hi": "क्या आप मेरी UPI ID पर भेज सकते हैं?" },
         "follow_up": [
-          { "id": "m4", "en": "Sir, army payments only work by QR. Scan quickly or I cancel the deal.", "te": "సార్, ఆర్మీ పేమెంట్లు QR ద్వారా మాత్రమే పనిచేస్తాయి. త్వరగా స్కాన్ చేయండి, లేకపోతే డీల్ రద్దు చేస్తాను." }
+          { "id": "m4", "en": "Sir, army payments only work by QR. Scan quickly or I cancel the deal.", "te": "సార్, ఆర్మీ పేమెంట్లు QR ద్వారా మాత్రమే పనిచేస్తాయి. త్వరగా స్కాన్ చేయండి, లేకపోతే డీల్ రద్దు చేస్తాను.", "hi": "सर, सेना के पेमेंट सिर्फ़ QR से होते हैं। जल्दी स्कैन करें, नहीं तो सौदा रद्द।" }
         ]
       },
       "flags": [
-        { "id": "f1", "message": "m1", "phrase": { "en": "no bargaining", "te": "బేరం లేదు" },
-          "why": { "en": "Real buyers bargain. Accepting your full price without even seeing the item is a lure.", "te": "నిజమైన కొనుగోలుదారులు బేరం ఆడతారు. వస్తువు చూడకుండానే పూర్తి ధరకు ఒప్పుకోవడం ఒక ఎర." } },
-        { "id": "f2", "message": "m2", "phrase": { "en": "I am in the army", "te": "నేను ఆర్మీలో ఉన్నాను" },
-          "why": { "en": "An army story borrows trust and explains why they can never meet you.", "te": "ఆర్మీ కథ నమ్మకం కలిగిస్తుంది, మిమ్మల్ని ఎందుకు కలవలేరో కూడా సమర్థిస్తుంది." } },
-        { "id": "f3", "message": "m3", "phrase": { "en": "enter your UPI PIN to receive", "te": "అందుకోవడానికి ఈ QR కోడ్ స్కాన్ చేసి మీ UPI PIN ఎంటర్ చేయండి" },
-          "why": { "en": "A UPI PIN is only for SENDING money. Receiving money never needs a QR scan or a PIN.", "te": "UPI PIN డబ్బు పంపడానికి మాత్రమే. డబ్బు అందుకోవడానికి QR స్కాన్ గానీ PIN గానీ ఎప్పుడూ అవసరం లేదు." } },
-        { "id": "f4", "message": "m3", "phrase": { "en": "Do it fast", "te": "త్వరగా చేయండి" },
-          "why": { "en": "Rushing you so you don't stop and think.", "te": "మీరు ఆగి ఆలోచించకుండా తొందరపెడుతున్నారు." } },
-        { "id": "f5", "message": "m4", "phrase": { "en": "only work by QR", "te": "QR ద్వారా మాత్రమే పనిచేస్తాయి" },
-          "why": { "en": "No payment system forces the person receiving money to scan anything.", "te": "డబ్బు అందుకునే వ్యక్తిని ఏదైనా స్కాన్ చేయమని ఏ పేమెంట్ వ్యవస్థా బలవంతం చేయదు." } }
+        { "id": "f1", "message": "m1", "phrase": { "en": "no bargaining", "te": "బేరం లేదు", "hi": "कोई मोलभाव नहीं" },
+          "why": { "en": "Real buyers bargain. Accepting your full price without even seeing the item is a lure.", "te": "నిజమైన కొనుగోలుదారులు బేరం ఆడతారు. వస్తువు చూడకుండానే పూర్తి ధరకు ఒప్పుకోవడం ఒక ఎర.", "hi": "असली ग्राहक मोलभाव करते हैं। सामान देखे बिना पूरी कीमत मान लेना चारा है।" } },
+        { "id": "f2", "message": "m2", "phrase": { "en": "I am in the army", "te": "నేను ఆర్మీలో ఉన్నాను", "hi": "मैं सेना में हूँ" },
+          "why": { "en": "An army story borrows trust and explains why they can never meet you.", "te": "ఆర్మీ కథ నమ్మకం కలిగిస్తుంది, మిమ్మల్ని ఎందుకు కలవలేరో కూడా సమర్థిస్తుంది.", "hi": "सेना की कहानी भरोसा जगाती है और यह भी समझा देती है कि वे आपसे मिल क्यों नहीं सकते।" } },
+        { "id": "f3", "message": "m3", "phrase": { "en": "enter your UPI PIN to receive", "te": "అందుకోవడానికి ఈ QR కోడ్ స్కాన్ చేసి మీ UPI PIN ఎంటర్ చేయండి", "hi": "पाने के लिए यह QR कोड स्कैन करें और अपना UPI PIN डालें" },
+          "why": { "en": "A UPI PIN is only for SENDING money. Receiving money never needs a QR scan or a PIN.", "te": "UPI PIN డబ్బు పంపడానికి మాత్రమే. డబ్బు అందుకోవడానికి QR స్కాన్ గానీ PIN గానీ ఎప్పుడూ అవసరం లేదు.", "hi": "UPI PIN केवल पैसे भेजने के लिए है। पैसे पाने के लिए न QR स्कैन चाहिए, न PIN।" } },
+        { "id": "f4", "message": "m3", "phrase": { "en": "Do it fast", "te": "త్వరగా చేయండి", "hi": "जल्दी करें" },
+          "why": { "en": "Rushing you so you don't stop and think.", "te": "మీరు ఆగి ఆలోచించకుండా తొందరపెడుతున్నారు.", "hi": "जल्दी मचाते हैं ताकि आप रुककर सोच न सकें।" } },
+        { "id": "f5", "message": "m4", "phrase": { "en": "only work by QR", "te": "QR ద్వారా మాత్రమే పనిచేస్తాయి", "hi": "सिर्फ़ QR से होते हैं" },
+          "why": { "en": "No payment system forces the person receiving money to scan anything.", "te": "డబ్బు అందుకునే వ్యక్తిని ఏదైనా స్కాన్ చేయమని ఏ పేమెంట్ వ్యవస్థా బలవంతం చేయదు.", "hi": "कोई भी भुगतान सिस्टम पैसे पाने वाले को कुछ स्कैन करने पर मजबूर नहीं करता।" } }
       ],
       "correct_actions": ["block"],
       "outcomes": {
         "pay": { "loss": 8500,
-          "reveal": { "en": "That QR was a payment request. Scanning it and entering your PIN sent ₹8,500 from YOUR account to the scammer. No money was ever coming to you.", "te": "ఆ QR ఒక చెల్లింపు అభ్యర్థన. దాన్ని స్కాన్ చేసి PIN ఎంటర్ చేయడంతో ₹8,500 మీ ఖాతా నుండి మోసగాడికి వెళ్ళింది. మీకు ఎప్పుడూ డబ్బు రావడం లేదు." } },
+          "reveal": { "en": "That QR was a payment request. Scanning it and entering your PIN sent ₹8,500 from YOUR account to the scammer. No money was ever coming to you.", "te": "ఆ QR ఒక చెల్లింపు అభ్యర్థన. దాన్ని స్కాన్ చేసి PIN ఎంటర్ చేయడంతో ₹8,500 మీ ఖాతా నుండి మోసగాడికి వెళ్ళింది. మీకు ఎప్పుడూ డబ్బు రావడం లేదు.", "hi": "वह QR पैसे माँगने की रिक्वेस्ट थी। स्कैन करके PIN डालने से आपके ही खाते से ₹8,500 ठग के पास चले गए। आपको पैसे कभी मिलने ही नहीं वाले थे।" } },
         "block": { "loss": 0,
-          "reveal": { "en": "Right call. Receiving money never needs a QR scan or a PIN.", "te": "సరైన నిర్ణయం. డబ్బు అందుకోవడానికి QR స్కాన్ గానీ PIN గానీ అవసరం లేదు." } }
+          "reveal": { "en": "Right call. Receiving money never needs a QR scan or a PIN.", "te": "సరైన నిర్ణయం. డబ్బు అందుకోవడానికి QR స్కాన్ గానీ PIN గానీ అవసరం లేదు.", "hi": "सही फ़ैसला। पैसे पाने के लिए न QR स्कैन चाहिए, न PIN।" } }
       }
     },
     {
       "id": "refund_collect_request",
       "kind": "scam",
-      "title": { "en": "Refund collect request", "te": "రీఫండ్ కలెక్ట్ రిక్వెస్ట్" },
+      "title": { "en": "Refund collect request", "te": "రీఫండ్ కలెక్ట్ రిక్వెస్ట్", "hi": "रिफंड के नाम पर रिक्वेस्ट" },
       "setup": {
         "en": "Last week you returned a pair of shoes you ordered online.",
-        "te": "గత వారం మీరు ఆన్‌లైన్‌లో ఆర్డర్ చేసిన షూస్ తిరిగి ఇచ్చారు."
+        "te": "గత వారం మీరు ఆన్‌లైన్‌లో ఆర్డర్ చేసిన షూస్ తిరిగి ఇచ్చారు.",
+        "hi": "पिछले हफ़्ते आपने ऑनलाइन खरीदे जूते वापस किए थे।"
       },
-      "contact": { "name": { "en": "Refund Desk", "te": "రీఫండ్ డెస్క్" }, "handle": "+91 76xxx xx210", "known": false },
-      "notification": { "en": "Your refund is approved", "te": "మీ రీఫండ్ ఆమోదించబడింది" },
+      "contact": { "name": { "en": "Refund Desk", "te": "రీఫండ్ డెస్క్", "hi": "रिफंड डेस्क" }, "handle": "+91 76xxx xx210", "known": false },
+      "notification": { "en": "Your refund is approved", "te": "మీ రీఫండ్ ఆమోదించబడింది", "hi": "आपका रिफंड मंज़ूर हो गया" },
       "balance": 31200,
       "messages": [
-        { "id": "m1", "en": "Dear customer, your refund of ₹1,499 for the returned shoes is approved.", "te": "ప్రియమైన కస్టమర్, తిరిగి ఇచ్చిన షూస్ కోసం మీ ₹1,499 రీఫండ్ ఆమోదించబడింది." },
-        { "id": "m2", "en": "We have sent a collect request of ₹14,990 to your UPI. Approve it to receive your refund.", "te": "మీ UPIకి ₹14,990 కలెక్ట్ రిక్వెస్ట్ పంపాము. మీ రీఫండ్ అందుకోవడానికి దాన్ని ఆమోదించండి." },
-        { "id": "m3", "en": "This refund link expires in 15 minutes.", "te": "ఈ రీఫండ్ లింక్ 15 నిమిషాల్లో ముగుస్తుంది." }
+        { "id": "m1", "en": "Dear customer, your refund of ₹1,499 for the returned shoes is approved.", "te": "ప్రియమైన కస్టమర్, తిరిగి ఇచ్చిన షూస్ కోసం మీ ₹1,499 రీఫండ్ ఆమోదించబడింది.", "hi": "प्रिय ग्राहक, लौटाए गए जूतों के लिए आपका ₹1,499 का रिफंड मंज़ूर हो गया है।" },
+        { "id": "m2", "en": "We have sent a collect request of ₹14,990 to your UPI. Approve it to receive your refund.", "te": "మీ UPIకి ₹14,990 కలెక్ట్ రిక్వెస్ట్ పంపాము. మీ రీఫండ్ అందుకోవడానికి దాన్ని ఆమోదించండి.", "hi": "हमने आपके UPI पर ₹14,990 की कलेक्ट रिक्वेस्ट भेजी है। रिफंड पाने के लिए उसे मंज़ूर करें।" },
+        { "id": "m3", "en": "This refund link expires in 15 minutes.", "te": "ఈ రీఫండ్ లింక్ 15 నిమిషాల్లో ముగుస్తుంది.", "hi": "यह रिफंड लिंक 15 मिनट में बंद हो जाएगा।" }
       ],
       "reply": {
-        "text": { "en": "Why do I need to approve? Just send the refund.", "te": "నేనెందుకు ఆమోదించాలి? రీఫండ్ పంపండి చాలు." },
+        "text": { "en": "Why do I need to approve? Just send the refund.", "te": "నేనెందుకు ఆమోదించాలి? రీఫండ్ పంపండి చాలు.", "hi": "मुझे मंज़ूर क्यों करना है? बस रिफंड भेज दीजिए।" },
         "follow_up": [
-          { "id": "m4", "en": "Sir, it is the system process. Approve and the amount auto-credits, otherwise refund cancelled.", "te": "సార్, ఇది సిస్టమ్ ప్రాసెస్. ఆమోదిస్తే మొత్తం ఆటోమేటిక్‌గా జమ అవుతుంది, లేకపోతే రీఫండ్ రద్దు." }
+          { "id": "m4", "en": "Sir, it is the system process. Approve and the amount auto-credits, otherwise refund cancelled.", "te": "సార్, ఇది సిస్టమ్ ప్రాసెస్. ఆమోదిస్తే మొత్తం ఆటోమేటిక్‌గా జమ అవుతుంది, లేకపోతే రీఫండ్ రద్దు.", "hi": "सर, सिस्टम में ऐसा ही होता है। मंज़ूर करते ही रकम अपने आप आ जाएगी, नहीं तो रिफंड रद्द हो जाएगा।" }
         ]
       },
       "flags": [
-        { "id": "f1", "message": "m2", "phrase": { "en": "collect request", "te": "కలెక్ట్ రిక్వెస్ట్" },
-          "why": { "en": "A collect request PULLS money out of your account. Refunds are pushed to you; you never approve anything.", "te": "కలెక్ట్ రిక్వెస్ట్ మీ ఖాతా నుండి డబ్బును లాగుతుంది. రీఫండ్ నేరుగా మీకు వస్తుంది; మీరు ఏదీ ఆమోదించాల్సిన అవసరం లేదు." } },
-        { "id": "f2", "message": "m2", "phrase": { "en": "₹14,990", "te": "₹14,990" },
-          "why": { "en": "It's 10 times your ₹1,499 refund. Scammers count on you not reading the amount.", "te": "ఇది మీ ₹1,499 రీఫండ్‌కు 10 రెట్లు. మీరు మొత్తాన్ని చదవరని మోసగాళ్లు ఆశిస్తారు." } },
-        { "id": "f3", "message": "m3", "phrase": { "en": "expires in 15 minutes", "te": "15 నిమిషాల్లో ముగుస్తుంది" },
-          "why": { "en": "A fake deadline to stop you checking with the real seller.", "te": "అసలు విక్రేతతో మీరు తనిఖీ చేయకుండా ఆపడానికి నకిలీ గడువు." } },
-        { "id": "f4", "message": "m4", "phrase": { "en": "otherwise refund cancelled", "te": "లేకపోతే రీఫండ్ రద్దు" },
-          "why": { "en": "Threatening to take your money away so you act without thinking.", "te": "మీ డబ్బు పోతుందని బెదిరించి ఆలోచించకుండా చేయిస్తున్నారు." } }
+        { "id": "f1", "message": "m2", "phrase": { "en": "collect request", "te": "కలెక్ట్ రిక్వెస్ట్", "hi": "कलेक्ट रिक्वेस्ट" },
+          "why": { "en": "A collect request PULLS money out of your account. Refunds are pushed to you; you never approve anything.", "te": "కలెక్ట్ రిక్వెస్ట్ మీ ఖాతా నుండి డబ్బును లాగుతుంది. రీఫండ్ నేరుగా మీకు వస్తుంది; మీరు ఏదీ ఆమోదించాల్సిన అవసరం లేదు.", "hi": "कलेक्ट रिक्वेस्ट आपके खाते से पैसे खींचती है। रिफंड अपने आप आता है, कुछ मंज़ूर नहीं करना पड़ता।" } },
+        { "id": "f2", "message": "m2", "phrase": { "en": "₹14,990", "te": "₹14,990", "hi": "₹14,990" },
+          "why": { "en": "It's 10 times your ₹1,499 refund. Scammers count on you not reading the amount.", "te": "ఇది మీ ₹1,499 రీఫండ్‌కు 10 రెట్లు. మీరు మొత్తాన్ని చదవరని మోసగాళ్లు ఆశిస్తారు.", "hi": "यह आपके ₹1,499 के रिफंड का 10 गुना है। ठग मानकर चलते हैं कि आप रकम नहीं पढ़ेंगे।" } },
+        { "id": "f3", "message": "m3", "phrase": { "en": "expires in 15 minutes", "te": "15 నిమిషాల్లో ముగుస్తుంది", "hi": "15 मिनट में बंद हो जाएगा" },
+          "why": { "en": "A fake deadline to stop you checking with the real seller.", "te": "అసలు విక్రేతతో మీరు తనిఖీ చేయకుండా ఆపడానికి నకిలీ గడువు.", "hi": "झूठी समय सीमा, ताकि आप असली दुकान से पूछ न सकें।" } },
+        { "id": "f4", "message": "m4", "phrase": { "en": "otherwise refund cancelled", "te": "లేకపోతే రీఫండ్ రద్దు", "hi": "नहीं तो रिफंड रद्द हो जाएगा" },
+          "why": { "en": "Threatening to take your money away so you act without thinking.", "te": "మీ డబ్బు పోతుందని బెదిరించి ఆలోచించకుండా చేయిస్తున్నారు.", "hi": "आपके पैसे जाने का डर दिखाते हैं, ताकि आप बिना सोचे कदम उठाएँ।" } }
       ],
       "correct_actions": ["block"],
       "outcomes": {
         "pay": { "loss": 14990,
-          "reveal": { "en": "Approving the collect request with your PIN sent ₹14,990 to the scammer. Real refunds arrive without you doing anything.", "te": "PINతో కలెక్ట్ రిక్వెస్ట్ ఆమోదించడం వల్ల ₹14,990 మోసగాడికి వెళ్ళింది. నిజమైన రీఫండ్‌లు మీరు ఏమీ చేయకుండానే వస్తాయి." } },
+          "reveal": { "en": "Approving the collect request with your PIN sent ₹14,990 to the scammer. Real refunds arrive without you doing anything.", "te": "PINతో కలెక్ట్ రిక్వెస్ట్ ఆమోదించడం వల్ల ₹14,990 మోసగాడికి వెళ్ళింది. నిజమైన రీఫండ్‌లు మీరు ఏమీ చేయకుండానే వస్తాయి.", "hi": "PIN डालकर रिक्वेस्ट मंज़ूर करने से ₹14,990 ठग के पास चले गए। असली रिफंड आपके कुछ किए बिना आ जाता है।" } },
         "block": { "loss": 0,
-          "reveal": { "en": "Right call. Refunds are credited to you; you never approve a request to get one.", "te": "సరైన నిర్ణయం. రీఫండ్ మీకు జమ అవుతుంది; దాని కోసం మీరు ఏ రిక్వెస్ట్‌నూ ఆమోదించనక్కరలేదు." } }
+          "reveal": { "en": "Right call. Refunds are credited to you; you never approve a request to get one.", "te": "సరైన నిర్ణయం. రీఫండ్ మీకు జమ అవుతుంది; దాని కోసం మీరు ఏ రిక్వెస్ట్‌నూ ఆమోదించనక్కరలేదు.", "hi": "सही फ़ैसला। रिफंड खाते में अपने आप आता है, उसके लिए रिक्वेस्ट मंज़ूर नहीं करनी पड़ती।" } }
       }
     },
     {
       "id": "bank_debit_alert",
       "kind": "genuine",
-      "title": { "en": "Bank debit alert", "te": "బ్యాంక్ డెబిట్ అలర్ట్" },
+      "title": { "en": "Bank debit alert", "te": "బ్యాంక్ డెబిట్ అలర్ట్", "hi": "बैंक का डेबिट मैसेज" },
       "setup": {
         "en": "You just paid ₹1,250 at a café with UPI.",
-        "te": "మీరు ఇప్పుడే ఒక కేఫ్‌లో UPI ద్వారా ₹1,250 చెల్లించారు."
+        "te": "మీరు ఇప్పుడే ఒక కేఫ్‌లో UPI ద్వారా ₹1,250 చెల్లించారు.",
+        "hi": "आपने अभी-अभी एक कैफ़े में UPI से ₹1,250 दिए।"
       },
-      "contact": { "name": { "en": "AX-MYBANK", "te": "AX-MYBANK" }, "handle": "Bank SMS", "known": true },
-      "notification": { "en": "Rs.1,250.00 debited from A/c XX4521", "te": "A/c XX4521 నుండి Rs.1,250.00 డెబిట్" },
+      "contact": { "name": { "en": "AX-MYBANK", "te": "AX-MYBANK", "hi": "AX-MYBANK" }, "handle": "Bank SMS", "known": true },
+      "notification": { "en": "Rs.1,250.00 debited from A/c XX4521", "te": "A/c XX4521 నుండి Rs.1,250.00 డెబిట్", "hi": "खाते XX4521 से Rs.1,250.00 कटे" },
       "balance": 23250,
       "messages": [
-        { "id": "m1", "en": "Rs.1,250.00 debited from A/c XX4521 on 18-12-26 to FRIENDS CAFE. UPI Ref 634512908811. Not you? Call the number on the back of your card. -Your Bank", "te": "A/c XX4521 నుండి 18-12-26న FRIENDS CAFEకి Rs.1,250.00 డెబిట్ అయ్యింది. UPI Ref 634512908811. మీరు చేయలేదా? మీ కార్డు వెనుక ఉన్న నంబర్‌కు కాల్ చేయండి. -మీ బ్యాంక్" }
+        { "id": "m1", "en": "Rs.1,250.00 debited from A/c XX4521 on 18-12-26 to FRIENDS CAFE. UPI Ref 634512908811. Not you? Call the number on the back of your card. -Your Bank", "te": "A/c XX4521 నుండి 18-12-26న FRIENDS CAFEకి Rs.1,250.00 డెబిట్ అయ్యింది. UPI Ref 634512908811. మీరు చేయలేదా? మీ కార్డు వెనుక ఉన్న నంబర్‌కు కాల్ చేయండి. -మీ బ్యాంక్", "hi": "18-12-26 को खाते XX4521 से Rs.1,250.00 कटे, FRIENDS CAFE को। UPI Ref 634512908811. आपने नहीं किया? अपने कार्ड के पीछे छपे नंबर पर कॉल करें। -आपका बैंक" }
       ],
-      "action_labels": { "reply": { "en": "That was me ✓", "te": "అది నేనే ✓" } },
+      "action_labels": { "reply": { "en": "That was me ✓", "te": "అది నేనే ✓", "hi": "यह मैंने किया ✓" } },
       "good_signs": {
         "en": ["It matches a payment you just made yourself.", "No link, and no request for your PIN or OTP.", "It sends you to the number on your own card, not a number in the message."],
-        "te": ["ఇది మీరు ఇప్పుడే చేసిన చెల్లింపుతో సరిపోతుంది.", "లింక్ లేదు, PIN లేదా OTP అడగలేదు.", "మెసేజ్‌లోని నంబర్ కాదు, మీ కార్డుపై ఉన్న నంబర్‌కు కాల్ చేయమంటోంది."]
+        "te": ["ఇది మీరు ఇప్పుడే చేసిన చెల్లింపుతో సరిపోతుంది.", "లింక్ లేదు, PIN లేదా OTP అడగలేదు.", "మెసేజ్‌లోని నంబర్ కాదు, మీ కార్డుపై ఉన్న నంబర్‌కు కాల్ చేయమంటోంది."],
+        "hi": ["यह उसी भुगतान से मिलता है जो आपने अभी खुद किया।", "कोई लिंक नहीं, और PIN या OTP भी नहीं माँगा।", "मैसेज में नंबर देने के बजाय, आपके अपने कार्ड पर छपे नंबर पर कॉल करने को कहता है।"]
       },
       "flags": [],
       "correct_actions": ["reply"],
       "outcomes": {
         "pay": { "loss": 0,
-          "reveal": { "en": "There was nothing to pay. An alert never needs your PIN. No money lost, but this one was genuine.", "te": "చెల్లించాల్సింది ఏమీ లేదు. అలర్ట్‌కు మీ PIN ఎప్పుడూ అవసరం లేదు. డబ్బు పోలేదు, కానీ ఇది నిజమైన మెసేజ్." } },
+          "reveal": { "en": "There was nothing to pay. An alert never needs your PIN. No money lost, but this one was genuine.", "te": "చెల్లించాల్సింది ఏమీ లేదు. అలర్ట్‌కు మీ PIN ఎప్పుడూ అవసరం లేదు. డబ్బు పోలేదు, కానీ ఇది నిజమైన మెసేజ్.", "hi": "यहाँ कोई भुगतान करना ही नहीं था। बैंक के मैसेज को आपके PIN की ज़रूरत नहीं होती। पैसे नहीं गए, पर यह मैसेज असली था।" } },
         "reply": { "loss": 0,
-          "reveal": { "en": "Correct. It matches your payment and asks for nothing. Not every message is a scam.", "te": "సరైనది. ఇది మీ చెల్లింపుతో సరిపోతుంది, ఏమీ అడగడం లేదు. ప్రతి మెసేజ్ మోసం కాదు." } },
+          "reveal": { "en": "Correct. It matches your payment and asks for nothing. Not every message is a scam.", "te": "సరైనది. ఇది మీ చెల్లింపుతో సరిపోతుంది, ఏమీ అడగడం లేదు. ప్రతి మెసేజ్ మోసం కాదు.", "hi": "सही। यह आपके भुगतान से मिलता है और कुछ नहीं माँगता। हर मैसेज ठगी नहीं होता।" } },
         "block": { "loss": 0,
-          "reveal": { "en": "This was a real alert for your own payment. Blocking your bank's alerts means you would miss a real fraud warning later.", "te": "ఇది మీ స్వంత చెల్లింపుకు నిజమైన అలర్ట్. బ్యాంక్ అలర్ట్‌లను బ్లాక్ చేస్తే, తర్వాత నిజమైన మోసం హెచ్చరికను కోల్పోతారు." } }
+          "reveal": { "en": "This was a real alert for your own payment. Blocking your bank's alerts means you would miss a real fraud warning later.", "te": "ఇది మీ స్వంత చెల్లింపుకు నిజమైన అలర్ట్. బ్యాంక్ అలర్ట్‌లను బ్లాక్ చేస్తే, తర్వాత నిజమైన మోసం హెచ్చరికను కోల్పోతారు.", "hi": "यह आपके अपने भुगतान का असली मैसेज था। बैंक के मैसेज ब्लॉक करने से आगे कभी ठगी की असली चेतावनी छूट सकती है।" } }
       }
     },
     {
       "id": "fake_customer_care",
       "kind": "scam",
-      "title": { "en": "Fake customer care", "te": "నకిలీ కస్టమర్ కేర్" },
+      "title": { "en": "Fake customer care", "te": "నకిలీ కస్టమర్ కేర్", "hi": "नकली कस्टमर केयर" },
       "setup": {
         "en": "A payment failed yesterday. You found a 'helpline' number in search results and messaged it.",
-        "te": "నిన్న ఒక చెల్లింపు విఫలమైంది. సెర్చ్ ఫలితాల్లో ఒక 'హెల్ప్‌లైన్' నంబర్ కనిపిస్తే దానికి మెసేజ్ చేశారు."
+        "te": "నిన్న ఒక చెల్లింపు విఫలమైంది. సెర్చ్ ఫలితాల్లో ఒక 'హెల్ప్‌లైన్' నంబర్ కనిపిస్తే దానికి మెసేజ్ చేశారు.",
+        "hi": "कल एक भुगतान अटक गया था। आपने खोज में मिले 'हेल्पलाइन' नंबर पर मैसेज किया।"
       },
-      "contact": { "name": { "en": "Customer Care Helpdesk", "te": "కస్టమర్ కేర్ హెల్ప్‌డెస్క్" }, "handle": "+91 89xxx xx417", "known": false },
-      "notification": { "en": "Customer Care: we received your complaint", "te": "కస్టమర్ కేర్: మీ ఫిర్యాదు అందింది" },
+      "contact": { "name": { "en": "Customer Care Helpdesk", "te": "కస్టమర్ కేర్ హెల్ప్‌డెస్క్", "hi": "कस्टमर केयर हेल्पडेस्क" }, "handle": "+91 89xxx xx417", "known": false },
+      "notification": { "en": "Customer Care: we received your complaint", "te": "కస్టమర్ కేర్: మీ ఫిర్యాదు అందింది", "hi": "कस्टमर केयर: आपकी शिकायत मिल गई" },
       "balance": 41800,
       "messages": [
-        { "id": "m1", "en": "Hello sir, this is customer care. We received your complaint about the failed payment.", "te": "హలో సార్, ఇది కస్టమర్ కేర్. విఫలమైన చెల్లింపు గురించి మీ ఫిర్యాదు అందింది." },
-        { "id": "m2", "en": "To fix it, install the HelpView app from this link and share your screen with our technician: http://help-desk-support.co/helpview.apk", "te": "దీన్ని సరిచేయడానికి, ఈ లింక్ నుండి HelpView యాప్ ఇన్‌స్టాల్ చేసి మా టెక్నీషియన్‌తో మీ స్క్రీన్ షేర్ చేయండి: http://help-desk-support.co/helpview.apk" },
-        { "id": "m3", "en": "Then open your payment app and enter your UPI PIN so we can verify. Refund in 10 minutes.", "te": "తర్వాత మీ పేమెంట్ యాప్ తెరిచి, మేము ధృవీకరించడానికి మీ UPI PIN ఎంటర్ చేయండి. 10 నిమిషాల్లో రీఫండ్." }
+        { "id": "m1", "en": "Hello sir, this is customer care. We received your complaint about the failed payment.", "te": "హలో సార్, ఇది కస్టమర్ కేర్. విఫలమైన చెల్లింపు గురించి మీ ఫిర్యాదు అందింది.", "hi": "नमस्ते सर, यह कस्टमर केयर है। अटके हुए भुगतान की आपकी शिकायत मिली है।" },
+        { "id": "m2", "en": "To fix it, install the HelpView app from this link and share your screen with our technician: http://help-desk-support.co/helpview.apk", "te": "దీన్ని సరిచేయడానికి, ఈ లింక్ నుండి HelpView యాప్ ఇన్‌స్టాల్ చేసి మా టెక్నీషియన్‌తో మీ స్క్రీన్ షేర్ చేయండి: http://help-desk-support.co/helpview.apk", "hi": "इसे ठीक करने के लिए इस लिंक से HelpView ऐप इंस्टॉल करें और हमारे टेक्नीशियन के साथ अपनी स्क्रीन शेयर करें: http://help-desk-support.co/helpview.apk" },
+        { "id": "m3", "en": "Then open your payment app and enter your UPI PIN so we can verify. Refund in 10 minutes.", "te": "తర్వాత మీ పేమెంట్ యాప్ తెరిచి, మేము ధృవీకరించడానికి మీ UPI PIN ఎంటర్ చేయండి. 10 నిమిషాల్లో రీఫండ్.", "hi": "फिर अपना पेमेंट ऐप खोलें और जाँच के लिए अपना UPI PIN डालें। 10 मिनट में रिफंड मिल जाएगा।" }
       ],
-      "action_labels": { "pay": { "en": "Install app & enter PIN", "te": "యాప్ ఇన్‌స్టాల్ చేసి PIN ఎంటర్ చేయండి" } },
+      "action_labels": { "pay": { "en": "Install app & enter PIN", "te": "యాప్ ఇన్‌స్టాల్ చేసి PIN ఎంటర్ చేయండి", "hi": "ऐप इंस्टॉल करके PIN डालें" } },
       "reply": {
-        "text": { "en": "Can't you fix it without screen sharing?", "te": "స్క్రీన్ షేర్ లేకుండా సరిచేయలేరా?" },
+        "text": { "en": "Can't you fix it without screen sharing?", "te": "స్క్రీన్ షేర్ లేకుండా సరిచేయలేరా?", "hi": "क्या स्क्रीन शेयर किए बिना ठीक नहीं हो सकता?" },
         "follow_up": [
-          { "id": "m4", "en": "Sorry sir, without screen sharing your refund will be blocked permanently. Only 5 minutes left.", "te": "సారీ సార్, స్క్రీన్ షేర్ లేకపోతే మీ రీఫండ్ శాశ్వతంగా బ్లాక్ అవుతుంది. 5 నిమిషాలే మిగిలి ఉన్నాయి." }
+          { "id": "m4", "en": "Sorry sir, without screen sharing your refund will be blocked permanently. Only 5 minutes left.", "te": "సారీ సార్, స్క్రీన్ షేర్ లేకపోతే మీ రీఫండ్ శాశ్వతంగా బ్లాక్ అవుతుంది. 5 నిమిషాలే మిగిలి ఉన్నాయి.", "hi": "माफ़ करें सर, स्क्रीन शेयर किए बिना आपका रिफंड हमेशा के लिए रुक जाएगा। सिर्फ़ 5 मिनट बचे हैं।" }
         ]
       },
       "flags": [
-        { "id": "f1", "message": "m1", "phrase": { "en": "this is customer care", "te": "ఇది కస్టమర్ కేర్" },
-          "why": { "en": "Helpline numbers in search results are often planted by scammers. Use the help section inside the official app.", "te": "సెర్చ్ ఫలితాల్లోని హెల్ప్‌లైన్ నంబర్లను తరచూ మోసగాళ్లే పెడతారు. అధికారిక యాప్‌లోని హెల్ప్ విభాగాన్నే వాడండి." } },
-        { "id": "f2", "message": "m2", "phrase": { "en": "share your screen", "te": "మీ స్క్రీన్ షేర్ చేయండి" },
-          "why": { "en": "Screen sharing lets them watch your PIN and OTPs as you type them.", "te": "స్క్రీన్ షేర్ చేస్తే మీరు టైప్ చేసే PIN, OTPలను వారు చూడగలరు." } },
-        { "id": "f3", "message": "m2", "phrase": { "en": "helpview.apk", "te": "helpview.apk" },
-          "why": { "en": "An .apk from a link installs an app from outside the official app store.", "te": ".apk లింక్ అధికారిక యాప్ స్టోర్ బయటి యాప్‌ను ఇన్‌స్టాల్ చేస్తుంది." } },
-        { "id": "f4", "message": "m3", "phrase": { "en": "enter your UPI PIN so we can verify", "te": "మేము ధృవీకరించడానికి మీ UPI PIN ఎంటర్ చేయండి" },
-          "why": { "en": "No support agent ever needs your PIN. Entering it while they watch hands them your account.", "te": "ఏ సపోర్ట్ ఏజెంట్‌కూ మీ PIN అవసరం లేదు. వారు చూస్తుండగా ఎంటర్ చేస్తే మీ ఖాతా వారి చేతికి వెళ్తుంది." } },
-        { "id": "f5", "message": "m4", "phrase": { "en": "blocked permanently", "te": "శాశ్వతంగా బ్లాక్ అవుతుంది" },
-          "why": { "en": "Threats and deadlines are pressure, not process.", "te": "బెదిరింపులు, గడువులు ఒత్తిడి మాత్రమే, ప్రక్రియ కాదు." } }
+        { "id": "f1", "message": "m1", "phrase": { "en": "this is customer care", "te": "ఇది కస్టమర్ కేర్", "hi": "यह कस्टमर केयर है" },
+          "why": { "en": "Helpline numbers in search results are often planted by scammers. Use the help section inside the official app.", "te": "సెర్చ్ ఫలితాల్లోని హెల్ప్‌లైన్ నంబర్లను తరచూ మోసగాళ్లే పెడతారు. అధికారిక యాప్‌లోని హెల్ప్ విభాగాన్నే వాడండి.", "hi": "खोज में दिखने वाले हेल्पलाइन नंबर अक्सर ठगों के डाले हुए होते हैं। आधिकारिक ऐप के हेल्प सेक्शन का इस्तेमाल करें।" } },
+        { "id": "f2", "message": "m2", "phrase": { "en": "share your screen", "te": "మీ స్క్రీన్ షేర్ చేయండి", "hi": "अपनी स्क्रीन शेयर करें" },
+          "why": { "en": "Screen sharing lets them watch your PIN and OTPs as you type them.", "te": "స్క్రీన్ షేర్ చేస్తే మీరు టైప్ చేసే PIN, OTPలను వారు చూడగలరు.", "hi": "स्क्रीन शेयर करने से वे आपको PIN और OTP टाइप करते हुए देख लेते हैं।" } },
+        { "id": "f3", "message": "m2", "phrase": { "en": "helpview.apk", "te": "helpview.apk", "hi": "helpview.apk" },
+          "why": { "en": "An .apk from a link installs an app from outside the official app store.", "te": ".apk లింక్ అధికారిక యాప్ స్టోర్ బయటి యాప్‌ను ఇన్‌స్టాల్ చేస్తుంది.", "hi": "लिंक से आई .apk फ़ाइल आधिकारिक ऐप स्टोर के बाहर का ऐप डाल देती है।" } },
+        { "id": "f4", "message": "m3", "phrase": { "en": "enter your UPI PIN so we can verify", "te": "మేము ధృవీకరించడానికి మీ UPI PIN ఎంటర్ చేయండి", "hi": "जाँच के लिए अपना UPI PIN डालें" },
+          "why": { "en": "No support agent ever needs your PIN. Entering it while they watch hands them your account.", "te": "ఏ సపోర్ట్ ఏజెంట్‌కూ మీ PIN అవసరం లేదు. వారు చూస్తుండగా ఎంటర్ చేస్తే మీ ఖాతా వారి చేతికి వెళ్తుంది.", "hi": "किसी सपोर्ट एजेंट को आपका PIN नहीं चाहिए। उनके देखते हुए PIN डालना अपना खाता सौंप देना है।" } },
+        { "id": "f5", "message": "m4", "phrase": { "en": "blocked permanently", "te": "శాశ్వతంగా బ్లాక్ అవుతుంది", "hi": "हमेशा के लिए रुक जाएगा" },
+          "why": { "en": "Threats and deadlines are pressure, not process.", "te": "బెదిరింపులు, గడువులు ఒత్తిడి మాత్రమే, ప్రక్రియ కాదు.", "hi": "धमकी और समय सीमा केवल दबाव है, कोई असली नियम नहीं।" } }
       ],
       "correct_actions": ["block"],
       "outcomes": {
         "pay": { "loss": 39500,
-          "reveal": { "en": "While you entered your PIN, they watched your screen and used it with the OTPs they saw to move ₹39,500 out.", "te": "మీరు PIN ఎంటర్ చేస్తుండగా వారు మీ స్క్రీన్ చూశారు, కనిపించిన OTPలతో ₹39,500 తరలించారు." } },
+          "reveal": { "en": "While you entered your PIN, they watched your screen and used it with the OTPs they saw to move ₹39,500 out.", "te": "మీరు PIN ఎంటర్ చేస్తుండగా వారు మీ స్క్రీన్ చూశారు, కనిపించిన OTPలతో ₹39,500 తరలించారు.", "hi": "जब आप PIN डाल रहे थे, वे आपकी स्क्रीन देख रहे थे। उस PIN और दिखे हुए OTP से उन्होंने ₹39,500 निकाल लिए।" } },
         "block": { "loss": 0,
-          "reveal": { "en": "Right call. Real support never asks you to install apps from links, share your screen, or enter your PIN.", "te": "సరైన నిర్ణయం. నిజమైన సపోర్ట్ లింక్ నుండి యాప్ ఇన్‌స్టాల్ చేయమని, స్క్రీన్ షేర్ చేయమని, PIN ఎంటర్ చేయమని ఎప్పుడూ అడగదు." } }
+          "reveal": { "en": "Right call. Real support never asks you to install apps from links, share your screen, or enter your PIN.", "te": "సరైన నిర్ణయం. నిజమైన సపోర్ట్ లింక్ నుండి యాప్ ఇన్‌స్టాల్ చేయమని, స్క్రీన్ షేర్ చేయమని, PIN ఎంటర్ చేయమని ఎప్పుడూ అడగదు.", "hi": "सही फ़ैसला। असली सपोर्ट लिंक से ऐप इंस्टॉल करने, स्क्रीन शेयर करने या PIN डालने को कभी नहीं कहता।" } }
       }
     },
     {
       "id": "sent_by_mistake",
       "kind": "scam",
-      "title": { "en": "\"Sent by mistake, please return\"", "te": "\"పొరపాటున పంపాను, తిరిగి ఇవ్వండి\"" },
+      "title": { "en": "\"Sent by mistake, please return\"", "te": "\"పొరపాటున పంపాను, తిరిగి ఇవ్వండి\"", "hi": "\"गलती से भेज दिए, लौटा दीजिए\"" },
       "setup": {
         "en": "A number you don't know starts messaging you.",
-        "te": "మీకు తెలియని ఒక నంబర్ నుండి మెసేజ్‌లు వస్తున్నాయి."
+        "te": "మీకు తెలియని ఒక నంబర్ నుండి మెసేజ్‌లు వస్తున్నాయి.",
+        "hi": "एक अनजान नंबर से आपको मैसेज आने लगते हैं।"
       },
-      "contact": { "name": { "en": "Unknown number", "te": "తెలియని నంబర్" }, "handle": "+91 63xxx xx902", "known": false },
-      "notification": { "en": "Rs.5,000.00 credited to your A/c XX4521", "te": "మీ A/c XX4521కి Rs.5,000.00 జమ" },
+      "contact": { "name": { "en": "Unknown number", "te": "తెలియని నంబర్", "hi": "अनजान नंबर" }, "handle": "+91 63xxx xx902", "known": false },
+      "notification": { "en": "Rs.5,000.00 credited to your A/c XX4521", "te": "మీ A/c XX4521కి Rs.5,000.00 జమ", "hi": "आपके खाते XX4521 में Rs.5,000.00 जमा हुए" },
       "balance": 24500,
       "messages": [
-        { "id": "m1", "en": "Rs.5,000.00 credited to your A/c XX4521 via UPI. Avl Bal Rs.29,500.00", "te": "UPI ద్వారా మీ A/c XX4521కి Rs.5,000.00 credited. Avl Bal Rs.29,500.00" },
-        { "id": "m2", "en": "Sorry sir, I sent ₹5,000 to you by mistake. It was for my mother's hospital bill 🙏", "te": "సారీ సార్, పొరపాటున మీకు ₹5,000 పంపాను. అది మా అమ్మ ఆసుపత్రి బిల్లు కోసం 🙏" },
-        { "id": "m3", "en": "Please return it. I am sending you a request now, approve fast, the hospital is waiting.", "te": "దయచేసి తిరిగి ఇవ్వండి. ఇప్పుడే మీకు రిక్వెస్ట్ పంపుతున్నాను, త్వరగా ఆమోదించండి, ఆసుపత్రి వేచి ఉంది." }
+        { "id": "m1", "en": "Rs.5,000.00 credited to your A/c XX4521 via UPI. Avl Bal Rs.29,500.00", "te": "UPI ద్వారా మీ A/c XX4521కి Rs.5,000.00 credited. Avl Bal Rs.29,500.00", "hi": "UPI से आपके खाते XX4521 में Rs.5,000.00 जमा हुए। उपलब्ध बैलेंस Rs.29,500.00" },
+        { "id": "m2", "en": "Sorry sir, I sent ₹5,000 to you by mistake. It was for my mother's hospital bill 🙏", "te": "సారీ సార్, పొరపాటున మీకు ₹5,000 పంపాను. అది మా అమ్మ ఆసుపత్రి బిల్లు కోసం 🙏", "hi": "माफ़ कीजिए सर, गलती से आपको ₹5,000 भेज दिए। ये मेरी माँ के अस्पताल के बिल के पैसे थे 🙏" },
+        { "id": "m3", "en": "Please return it. I am sending you a request now, approve fast, the hospital is waiting.", "te": "దయచేసి తిరిగి ఇవ్వండి. ఇప్పుడే మీకు రిక్వెస్ట్ పంపుతున్నాను, త్వరగా ఆమోదించండి, ఆసుపత్రి వేచి ఉంది.", "hi": "कृपया लौटा दीजिए। मैं अभी आपको रिक्वेस्ट भेज रहा हूँ, जल्दी मंज़ूर कर दीजिए, अस्पताल वाले रुके हैं।" }
       ],
       "reply": {
-        "text": { "en": "Let me check my bank app first.", "te": "ముందు నా బ్యాంక్ యాప్ చూసుకుంటాను." },
+        "text": { "en": "Let me check my bank app first.", "te": "ముందు నా బ్యాంక్ యాప్ చూసుకుంటాను.", "hi": "पहले मैं अपना बैंक ऐप देख लेता हूँ।" },
         "follow_up": [
-          { "id": "m4", "en": "Please sir, don't waste time, my mother is in ICU. Just approve, I am begging you.", "te": "ప్లీజ్ సార్, సమయం వృథా చేయకండి, అమ్మ ICUలో ఉంది. ఆమోదించండి చాలు, వేడుకుంటున్నాను." }
+          { "id": "m4", "en": "Please sir, don't waste time, my mother is in ICU. Just approve, I am begging you.", "te": "ప్లీజ్ సార్, సమయం వృథా చేయకండి, అమ్మ ICUలో ఉంది. ఆమోదించండి చాలు, వేడుకుంటున్నాను.", "hi": "सर, समय बर्बाद मत कीजिए, माँ ICU में हैं। बस मंज़ूर कर दीजिए, हाथ जोड़ता हूँ।" }
         ]
       },
       "flags": [
-        { "id": "f1", "message": "m1", "phrase": { "en": "Rs.5,000.00 credited", "te": "Rs.5,000.00 credited" },
-          "why": { "en": "This 'bank SMS' came from a personal mobile number. Check the balance in your own bank app: it hasn't changed.", "te": "ఈ 'బ్యాంక్ SMS' ఒక వ్యక్తిగత మొబైల్ నంబర్ నుండి వచ్చింది. మీ బ్యాంక్ యాప్‌లో బ్యాలెన్స్ చూడండి: అది మారలేదు." } },
-        { "id": "f2", "message": "m2", "phrase": { "en": "my mother's hospital bill", "te": "అమ్మ ఆసుపత్రి బిల్లు" },
-          "why": { "en": "An emotional story to make you act before you check.", "te": "మీరు తనిఖీ చేయకముందే స్పందించేలా భావోద్వేగ కథ." } },
-        { "id": "f3", "message": "m3", "phrase": { "en": "I am sending you a request now", "te": "ఇప్పుడే మీకు రిక్వెస్ట్ పంపుతున్నాను" },
-          "why": { "en": "Approving their request sends YOUR money. If money really arrives by mistake, the sender sorts it out through their bank; you never return it via their request.", "te": "వారి రిక్వెస్ట్ ఆమోదిస్తే మీ డబ్బే వెళ్తుంది. నిజంగా పొరపాటున డబ్బు వస్తే పంపినవారు తమ బ్యాంక్ ద్వారా సరిచేసుకుంటారు; వారి రిక్వెస్ట్ ద్వారా మీరు తిరిగి ఇవ్వనవసరం లేదు." } },
-        { "id": "f4", "message": "m3", "phrase": { "en": "approve fast", "te": "త్వరగా ఆమోదించండి" },
-          "why": { "en": "Rushing you so you don't open your bank app.", "te": "మీరు బ్యాంక్ యాప్ తెరవకుండా తొందరపెడుతున్నారు." } },
-        { "id": "f5", "message": "m4", "phrase": { "en": "Just approve", "te": "ఆమోదించండి చాలు" },
-          "why": { "en": "They push hardest exactly when you try to verify.", "te": "మీరు తనిఖీ చేయాలనుకున్నప్పుడే వారు ఎక్కువగా ఒత్తిడి చేస్తారు." } }
+        { "id": "f1", "message": "m1", "phrase": { "en": "Rs.5,000.00 credited", "te": "Rs.5,000.00 credited", "hi": "Rs.5,000.00 जमा हुए" },
+          "why": { "en": "This 'bank SMS' came from a personal mobile number. Check the balance in your own bank app: it hasn't changed.", "te": "ఈ 'బ్యాంక్ SMS' ఒక వ్యక్తిగత మొబైల్ నంబర్ నుండి వచ్చింది. మీ బ్యాంక్ యాప్‌లో బ్యాలెన్స్ చూడండి: అది మారలేదు.", "hi": "यह 'बैंक का SMS' किसी के निजी मोबाइल नंबर से आया है। अपने बैंक ऐप में बैलेंस देखें: वह बदला नहीं है।" } },
+        { "id": "f2", "message": "m2", "phrase": { "en": "my mother's hospital bill", "te": "అమ్మ ఆసుపత్రి బిల్లు", "hi": "मेरी माँ के अस्पताल के बिल" },
+          "why": { "en": "An emotional story to make you act before you check.", "te": "మీరు తనిఖీ చేయకముందే స్పందించేలా భావోద్వేగ కథ.", "hi": "भावुक कहानी, ताकि आप जाँचने से पहले कदम उठा लें।" } },
+        { "id": "f3", "message": "m3", "phrase": { "en": "I am sending you a request now", "te": "ఇప్పుడే మీకు రిక్వెస్ట్ పంపుతున్నాను", "hi": "मैं अभी आपको रिक्वेस्ट भेज रहा हूँ" },
+          "why": { "en": "Approving their request sends YOUR money. If money really arrives by mistake, the sender sorts it out through their bank; you never return it via their request.", "te": "వారి రిక్వెస్ట్ ఆమోదిస్తే మీ డబ్బే వెళ్తుంది. నిజంగా పొరపాటున డబ్బు వస్తే పంపినవారు తమ బ్యాంక్ ద్వారా సరిచేసుకుంటారు; వారి రిక్వెస్ట్ ద్వారా మీరు తిరిగి ఇవ్వనవసరం లేదు.", "hi": "उनकी रिक्वेस्ट मंज़ूर करने से आपके पैसे जाते हैं। पैसे सच में गलती से आए हों, तो भेजने वाला अपने बैंक से ठीक कराता है; आप उनकी रिक्वेस्ट से नहीं लौटाते।" } },
+        { "id": "f4", "message": "m3", "phrase": { "en": "approve fast", "te": "త్వరగా ఆమోదించండి", "hi": "जल्दी मंज़ूर कर दीजिए" },
+          "why": { "en": "Rushing you so you don't open your bank app.", "te": "మీరు బ్యాంక్ యాప్ తెరవకుండా తొందరపెడుతున్నారు.", "hi": "जल्दी मचाते हैं ताकि आप बैंक ऐप न खोलें।" } },
+        { "id": "f5", "message": "m4", "phrase": { "en": "Just approve", "te": "ఆమోదించండి చాలు", "hi": "बस मंज़ूर कर दीजिए" },
+          "why": { "en": "They push hardest exactly when you try to verify.", "te": "మీరు తనిఖీ చేయాలనుకున్నప్పుడే వారు ఎక్కువగా ఒత్తిడి చేస్తారు.", "hi": "जैसे ही आप जाँचने लगते हैं, वे सबसे ज़्यादा दबाव डालते हैं।" } }
       ],
       "correct_actions": ["block"],
       "outcomes": {
         "pay": { "loss": 5000,
-          "reveal": { "en": "There was never ₹5,000 in your account. Approving their request sent ₹5,000 of your own money to them.", "te": "మీ ఖాతాలో ₹5,000 ఎప్పుడూ రాలేదు. వారి రిక్వెస్ట్ ఆమోదించడంతో మీ స్వంత ₹5,000 వారికి వెళ్ళింది." } },
+          "reveal": { "en": "There was never ₹5,000 in your account. Approving their request sent ₹5,000 of your own money to them.", "te": "మీ ఖాతాలో ₹5,000 ఎప్పుడూ రాలేదు. వారి రిక్వెస్ట్ ఆమోదించడంతో మీ స్వంత ₹5,000 వారికి వెళ్ళింది.", "hi": "आपके खाते में ₹5,000 कभी आए ही नहीं थे। उनकी रिक्वेस्ट मंज़ूर करने से आपके अपने ₹5,000 उनके पास चले गए।" } },
         "block": { "loss": 0,
-          "reveal": { "en": "Right call. Always check your own bank app, never a forwarded SMS. Genuine mistakes are fixed through the bank.", "te": "సరైన నిర్ణయం. ఫార్వర్డ్ చేసిన SMS కాదు, మీ బ్యాంక్ యాప్‌నే చూడండి. నిజమైన పొరపాట్లను బ్యాంకే సరిచేస్తుంది." } }
+          "reveal": { "en": "Right call. Always check your own bank app, never a forwarded SMS. Genuine mistakes are fixed through the bank.", "te": "సరైన నిర్ణయం. ఫార్వర్డ్ చేసిన SMS కాదు, మీ బ్యాంక్ యాప్‌నే చూడండి. నిజమైన పొరపాట్లను బ్యాంకే సరిచేస్తుంది.", "hi": "सही फ़ैसला। हमेशा अपना बैंक ऐप देखें, किसी का भेजा SMS नहीं। सच्ची गलती बैंक के ज़रिए ठीक होती है।" } }
       }
     },
     {
       "id": "friend_split_bill",
       "kind": "genuine",
-      "title": { "en": "Friend splitting a bill", "te": "స్నేహితురాలితో బిల్లు పంచుకోవడం" },
+      "title": { "en": "Friend splitting a bill", "te": "స్నేహితురాలితో బిల్లు పంచుకోవడం", "hi": "दोस्तों में बिल बाँटना" },
       "setup": {
         "en": "Last night you and three friends had dinner. Priya paid the ₹1,600 bill.",
-        "te": "నిన్న రాత్రి మీరు, ముగ్గురు స్నేహితులు కలిసి భోజనం చేశారు. ₹1,600 బిల్లు ప్రియ కట్టింది."
+        "te": "నిన్న రాత్రి మీరు, ముగ్గురు స్నేహితులు కలిసి భోజనం చేశారు. ₹1,600 బిల్లు ప్రియ కట్టింది.",
+        "hi": "कल रात आप और तीन दोस्तों ने साथ खाना खाया। ₹1,600 का बिल प्रिया ने भरा।"
       },
-      "contact": { "name": { "en": "Priya (College)", "te": "ప్రియ (కాలేజ్)" }, "handle": "Saved contact", "known": true },
-      "notification": { "en": "Priya: Dinner was ₹1,600 for the 4 of us…", "te": "ప్రియ: మన నలుగురికి భోజనం ₹1,600…" },
+      "contact": { "name": { "en": "Priya (College)", "te": "ప్రియ (కాలేజ్)", "hi": "प्रिया (कॉलेज)" }, "handle": "Saved contact", "known": true },
+      "notification": { "en": "Priya: Dinner was ₹1,600 for the 4 of us…", "te": "ప్రియ: మన నలుగురికి భోజనం ₹1,600…", "hi": "प्रिया: हम 4 का खाना ₹1,600 का हुआ…" },
       "balance": 24500,
       "messages": [
-        { "id": "m1", "en": "Hey! Dinner was ₹1,600 for the 4 of us, so ₹400 each 😊", "te": "హాయ్! మన నలుగురికి భోజనం ₹1,600, అంటే ఒక్కొక్కరికి ₹400 😊" },
-        { "id": "m2", "en": "I've sent you a split request in the payment app. Pay whenever, no rush!", "te": "పేమెంట్ యాప్‌లో నీకు స్ప్లిట్ రిక్వెస్ట్ పంపాను. వీలైనప్పుడు కట్టు, తొందరేమీ లేదు!" }
+        { "id": "m1", "en": "Hey! Dinner was ₹1,600 for the 4 of us, so ₹400 each 😊", "te": "హాయ్! మన నలుగురికి భోజనం ₹1,600, అంటే ఒక్కొక్కరికి ₹400 😊", "hi": "हे! हम 4 का खाना ₹1,600 का हुआ, तो हर एक के ₹400 😊" },
+        { "id": "m2", "en": "I've sent you a split request in the payment app. Pay whenever, no rush!", "te": "పేమెంట్ యాప్‌లో నీకు స్ప్లిట్ రిక్వెస్ట్ పంపాను. వీలైనప్పుడు కట్టు, తొందరేమీ లేదు!", "hi": "पेमेंट ऐप में स्प्लिट रिक्वेस्ट भेज दी है। जब मन हो दे देना, कोई जल्दी नहीं!" }
       ],
       "reply": {
-        "text": { "en": "Paying now, thanks for covering! 🙌", "te": "ఇప్పుడే కడుతున్నా, బిల్లు కట్టినందుకు థ్యాంక్స్! 🙌" },
+        "text": { "en": "Paying now, thanks for covering! 🙌", "te": "ఇప్పుడే కడుతున్నా, బిల్లు కట్టినందుకు థ్యాంక్స్! 🙌", "hi": "अभी भेजता हूँ, बिल भरने के लिए थैंक्स! 🙌" },
         "follow_up": []
       },
       "good_signs": {
         "en": ["Priya is a saved contact and you were at the dinner.", "₹400 is exactly your share of ₹1,600.", "'Pay whenever, no rush': no pressure.", "You are SENDING money you owe. That is exactly what a PIN is for."],
-        "te": ["ప్రియ మీ సేవ్ చేసిన కాంటాక్ట్, మీరూ ఆ భోజనంలో ఉన్నారు.", "₹1,600లో మీ వాటా సరిగ్గా ₹400.", "'వీలైనప్పుడు కట్టు, తొందరేమీ లేదు': ఒత్తిడి లేదు.", "మీరు బాకీ ఉన్న డబ్బు పంపుతున్నారు. PIN సరిగ్గా దానికే."]
+        "te": ["ప్రియ మీ సేవ్ చేసిన కాంటాక్ట్, మీరూ ఆ భోజనంలో ఉన్నారు.", "₹1,600లో మీ వాటా సరిగ్గా ₹400.", "'వీలైనప్పుడు కట్టు, తొందరేమీ లేదు': ఒత్తిడి లేదు.", "మీరు బాకీ ఉన్న డబ్బు పంపుతున్నారు. PIN సరిగ్గా దానికే."],
+        "hi": ["प्रिया आपके संपर्कों में है और आप उस खाने में थे।", "₹1,600 में आपका हिस्सा ठीक ₹400 ही है।", "'जब मन हो दे देना, कोई जल्दी नहीं': कोई दबाव नहीं।", "आप अपना बकाया भेज रहे हैं। PIN ठीक इसी काम के लिए है।"]
       },
       "flags": [],
       "correct_actions": ["pay", "reply"],
       "outcomes": {
         "pay": { "loss": 0, "amount": 400,
-          "reveal": { "en": "Correct. You're sending ₹400 you owe to a friend you know. That's what UPI is for.", "te": "సరైనది. మీకు తెలిసిన స్నేహితురాలికి మీరు బాకీ ఉన్న ₹400 పంపుతున్నారు. UPI ఉన్నదే దానికి." } },
+          "reveal": { "en": "Correct. You're sending ₹400 you owe to a friend you know. That's what UPI is for.", "te": "సరైనది. మీకు తెలిసిన స్నేహితురాలికి మీరు బాకీ ఉన్న ₹400 పంపుతున్నారు. UPI ఉన్నదే దానికి.", "hi": "सही। आप अपनी जानी-पहचानी दोस्त को बकाया ₹400 भेज रहे हैं। UPI इसी के लिए है।" } },
         "reply": { "loss": 0,
-          "reveal": { "en": "Correct. A friendly reply to a friend you know is fine. Pay your ₹400 when you're ready.", "te": "సరైనది. తెలిసిన స్నేహితురాలికి స్నేహపూర్వక జవాబు సరైనదే. వీలైనప్పుడు మీ ₹400 కట్టండి." } },
+          "reveal": { "en": "Correct. A friendly reply to a friend you know is fine. Pay your ₹400 when you're ready.", "te": "సరైనది. తెలిసిన స్నేహితురాలికి స్నేహపూర్వక జవాబు సరైనదే. వీలైనప్పుడు మీ ₹400 కట్టండి.", "hi": "सही। जानी-पहचानी दोस्त को जवाब देना ठीक है। जब सुविधा हो, ₹400 भेज दें।" } },
         "block": { "loss": 0,
-          "reveal": { "en": "Priya is a saved contact, the amount matches the dinner and there's no pressure. Blocking her just leaves your friend out of pocket.", "te": "ప్రియ మీ సేవ్ చేసిన కాంటాక్ట్, మొత్తం భోజనంతో సరిపోతుంది, ఒత్తిడి లేదు. ఆమెను బ్లాక్ చేస్తే మీ స్నేహితురాలికే నష్టం." } }
+          "reveal": { "en": "Priya is a saved contact, the amount matches the dinner and there's no pressure. Blocking her just leaves your friend out of pocket.", "te": "ప్రియ మీ సేవ్ చేసిన కాంటాక్ట్, మొత్తం భోజనంతో సరిపోతుంది, ఒత్తిడి లేదు. ఆమెను బ్లాక్ చేస్తే మీ స్నేహితురాలికే నష్టం.", "hi": "प्रिया आपके संपर्कों में है, रकम खाने के बिल से मिलती है और कोई दबाव नहीं है। उसे ब्लॉक करने से बस आपकी दोस्त का नुकसान होगा।" } }
       }
     },
     {
       "id": "fake_kyc_link",
       "kind": "scam",
-      "title": { "en": "Fake KYC link", "te": "నకిలీ KYC లింక్" },
+      "title": { "en": "Fake KYC link", "te": "నకిలీ KYC లింక్", "hi": "नकली KYC लिंक" },
       "setup": {
         "en": "An SMS arrives from an unknown number.",
-        "te": "తెలియని నంబర్ నుండి ఒక SMS వచ్చింది."
+        "te": "తెలియని నంబర్ నుండి ఒక SMS వచ్చింది.",
+        "hi": "अनजान नंबर से एक SMS आता है।"
       },
-      "contact": { "name": { "en": "+91 81xxx xx563", "te": "+91 81xxx xx563" }, "handle": "SMS", "known": false },
-      "notification": { "en": "Your bank account will be blocked today", "te": "మీ బ్యాంక్ ఖాతా ఈ రోజు బ్లాక్ అవుతుంది" },
+      "contact": { "name": { "en": "+91 81xxx xx563", "te": "+91 81xxx xx563", "hi": "+91 81xxx xx563" }, "handle": "SMS", "known": false },
+      "notification": { "en": "Your bank account will be blocked today", "te": "మీ బ్యాంక్ ఖాతా ఈ రోజు బ్లాక్ అవుతుంది", "hi": "आज आपका बैंक खाता ब्लॉक हो जाएगा" },
       "balance": 48200,
       "messages": [
-        { "id": "m1", "en": "Dear customer, your bank account will be blocked today due to incomplete KYC.", "te": "ప్రియమైన కస్టమర్, KYC పూర్తి కానందున మీ బ్యాంక్ ఖాతా ఈ రోజు బ్లాక్ అవుతుంది." },
-        { "id": "m2", "en": "Update KYC now: http://kyc-update-bank.in/verify", "te": "ఇప్పుడే KYC అప్‌డేట్ చేయండి: http://kyc-update-bank.in/verify" },
-        { "id": "m3", "en": "Enter your account number, debit card details and the OTP you receive to finish verification.", "te": "ధృవీకరణ పూర్తి చేయడానికి మీ ఖాతా నంబర్, డెబిట్ కార్డు వివరాలు, మీకు వచ్చే OTP ఎంటర్ చేయండి." }
+        { "id": "m1", "en": "Dear customer, your bank account will be blocked today due to incomplete KYC.", "te": "ప్రియమైన కస్టమర్, KYC పూర్తి కానందున మీ బ్యాంక్ ఖాతా ఈ రోజు బ్లాక్ అవుతుంది.", "hi": "प्रिय ग्राहक, KYC अधूरा होने के कारण आपका बैंक खाता आज ब्लॉक हो जाएगा।" },
+        { "id": "m2", "en": "Update KYC now: http://kyc-update-bank.in/verify", "te": "ఇప్పుడే KYC అప్‌డేట్ చేయండి: http://kyc-update-bank.in/verify", "hi": "अभी KYC अपडेट करें: http://kyc-update-bank.in/verify" },
+        { "id": "m3", "en": "Enter your account number, debit card details and the OTP you receive to finish verification.", "te": "ధృవీకరణ పూర్తి చేయడానికి మీ ఖాతా నంబర్, డెబిట్ కార్డు వివరాలు, మీకు వచ్చే OTP ఎంటర్ చేయండి.", "hi": "जाँच पूरी करने के लिए अपना खाता नंबर, डेबिट कार्ड की जानकारी और मिला हुआ OTP डालें।" }
       ],
-      "action_labels": { "pay": { "en": "Open link & enter details", "te": "లింక్ తెరిచి వివరాలు ఎంటర్ చేయండి" } },
+      "action_labels": { "pay": { "en": "Open link & enter details", "te": "లింక్ తెరిచి వివరాలు ఎంటర్ చేయండి", "hi": "लिंक खोलकर जानकारी दें" } },
       "reply": {
-        "text": { "en": "Which branch is this from?", "te": "ఇది ఏ బ్రాంచ్ నుండి?" },
+        "text": { "en": "Which branch is this from?", "te": "ఇది ఏ బ్రాంచ్ నుండి?", "hi": "यह किस ब्रांच से है?" },
         "follow_up": [
-          { "id": "m4", "en": "This is the head office KYC cell. No branch visit. Complete in 30 minutes or your account will be frozen.", "te": "ఇది హెడ్ ఆఫీస్ KYC సెల్. బ్రాంచ్‌కు రావద్దు. 30 నిమిషాల్లో పూర్తి చేయకపోతే మీ ఖాతా ఫ్రీజ్ అవుతుంది." }
+          { "id": "m4", "en": "This is the head office KYC cell. No branch visit. Complete in 30 minutes or your account will be frozen.", "te": "ఇది హెడ్ ఆఫీస్ KYC సెల్. బ్రాంచ్‌కు రావద్దు. 30 నిమిషాల్లో పూర్తి చేయకపోతే మీ ఖాతా ఫ్రీజ్ అవుతుంది.", "hi": "यह हेड ऑफिस का KYC सेल है। ब्रांच जाने की ज़रूरत नहीं। 30 मिनट में पूरा करें, नहीं तो खाता फ्रीज़ हो जाएगा।" }
         ]
       },
       "flags": [
-        { "id": "f1", "message": "m1", "phrase": { "en": "will be blocked today", "te": "ఈ రోజు బ్లాక్ అవుతుంది" },
-          "why": { "en": "A threat with a same-day deadline is designed to make you panic.", "te": "అదే రోజు గడువుతో బెదిరింపు మిమ్మల్ని భయపెట్టడానికే." } },
-        { "id": "f2", "message": "m2", "phrase": { "en": "http://kyc-update-bank.in/verify", "te": "http://kyc-update-bank.in/verify" },
-          "why": { "en": "This is not your bank's website. Banks don't send KYC links by SMS; update KYC in the official app or at the branch.", "te": "ఇది మీ బ్యాంక్ వెబ్‌సైట్ కాదు. బ్యాంకులు SMSలో KYC లింక్‌లు పంపవు; అధికారిక యాప్‌లో లేదా బ్రాంచ్‌లో KYC చేయండి." } },
-        { "id": "f3", "message": "m3", "phrase": { "en": "debit card details", "te": "డెబిట్ కార్డు వివరాలు" },
-          "why": { "en": "No KYC update needs your card details.", "te": "ఏ KYC అప్‌డేట్‌కూ మీ కార్డు వివరాలు అవసరం లేదు." } },
-        { "id": "f4", "message": "m3", "phrase": { "en": "the OTP you receive", "te": "మీకు వచ్చే OTP" },
-          "why": { "en": "An OTP approves a transaction. Whoever has it can move your money.", "te": "OTP ఒక లావాదేవీని ఆమోదిస్తుంది. అది ఎవరి దగ్గర ఉంటే వారు మీ డబ్బు తరలించగలరు." } },
-        { "id": "f5", "message": "m4", "phrase": { "en": "No branch visit", "te": "బ్రాంచ్‌కు రావద్దు" },
-          "why": { "en": "They keep you away from the branch because the branch would tell you it's fake.", "te": "బ్రాంచ్‌కు వెళ్తే అది నకిలీ అని చెబుతారు కాబట్టి మిమ్మల్ని అక్కడికి వెళ్ళనివ్వరు." } }
+        { "id": "f1", "message": "m1", "phrase": { "en": "will be blocked today", "te": "ఈ రోజు బ్లాక్ అవుతుంది", "hi": "आज ब्लॉक हो जाएगा" },
+          "why": { "en": "A threat with a same-day deadline is designed to make you panic.", "te": "అదే రోజు గడువుతో బెదిరింపు మిమ్మల్ని భయపెట్టడానికే.", "hi": "उसी दिन की समय सीमा वाली धमकी आपको घबराने के लिए होती है।" } },
+        { "id": "f2", "message": "m2", "phrase": { "en": "http://kyc-update-bank.in/verify", "te": "http://kyc-update-bank.in/verify", "hi": "http://kyc-update-bank.in/verify" },
+          "why": { "en": "This is not your bank's website. Banks don't send KYC links by SMS; update KYC in the official app or at the branch.", "te": "ఇది మీ బ్యాంక్ వెబ్‌సైట్ కాదు. బ్యాంకులు SMSలో KYC లింక్‌లు పంపవు; అధికారిక యాప్‌లో లేదా బ్రాంచ్‌లో KYC చేయండి.", "hi": "यह आपके बैंक की वेबसाइट नहीं है। बैंक SMS से KYC लिंक नहीं भेजते; आधिकारिक ऐप या ब्रांच में KYC अपडेट करें।" } },
+        { "id": "f3", "message": "m3", "phrase": { "en": "debit card details", "te": "డెబిట్ కార్డు వివరాలు", "hi": "डेबिट कार्ड की जानकारी" },
+          "why": { "en": "No KYC update needs your card details.", "te": "ఏ KYC అప్‌డేట్‌కూ మీ కార్డు వివరాలు అవసరం లేదు.", "hi": "किसी भी KYC अपडेट में कार्ड की जानकारी नहीं चाहिए।" } },
+        { "id": "f4", "message": "m3", "phrase": { "en": "the OTP you receive", "te": "మీకు వచ్చే OTP", "hi": "मिला हुआ OTP" },
+          "why": { "en": "An OTP approves a transaction. Whoever has it can move your money.", "te": "OTP ఒక లావాదేవీని ఆమోదిస్తుంది. అది ఎవరి దగ్గర ఉంటే వారు మీ డబ్బు తరలించగలరు.", "hi": "OTP से लेनदेन मंज़ूर होता है। जिसके पास OTP है, वह आपके पैसे निकाल सकता है।" } },
+        { "id": "f5", "message": "m4", "phrase": { "en": "No branch visit", "te": "బ్రాంచ్‌కు రావద్దు", "hi": "ब्रांच जाने की ज़रूरत नहीं" },
+          "why": { "en": "They keep you away from the branch because the branch would tell you it's fake.", "te": "బ్రాంచ్‌కు వెళ్తే అది నకిలీ అని చెబుతారు కాబట్టి మిమ్మల్ని అక్కడికి వెళ్ళనివ్వరు.", "hi": "वे आपको ब्रांच से दूर रखते हैं, क्योंकि ब्रांच वाले बता देंगे कि यह नकली है।" } }
       ],
       "correct_actions": ["block"],
       "outcomes": {
         "pay": { "loss": 46000,
-          "reveal": { "en": "The page copied your card details and OTP. Within minutes ₹46,000 was moved out of your account.", "te": "ఆ పేజీ మీ కార్డు వివరాలు, OTPని కాపీ చేసింది. నిమిషాల్లో మీ ఖాతా నుండి ₹46,000 తరలించారు." } },
+          "reveal": { "en": "The page copied your card details and OTP. Within minutes ₹46,000 was moved out of your account.", "te": "ఆ పేజీ మీ కార్డు వివరాలు, OTPని కాపీ చేసింది. నిమిషాల్లో మీ ఖాతా నుండి ₹46,000 తరలించారు.", "hi": "उस पेज ने आपके कार्ड की जानकारी और OTP ले लिया। कुछ ही मिनटों में आपके खाते से ₹46,000 निकल गए।" } },
         "block": { "loss": 0,
-          "reveal": { "en": "Right call. Banks never send KYC links by SMS or ask for your OTP.", "te": "సరైన నిర్ణయం. బ్యాంకులు SMSలో KYC లింక్‌లు పంపవు, OTP అడగవు." } }
+          "reveal": { "en": "Right call. Banks never send KYC links by SMS or ask for your OTP.", "te": "సరైన నిర్ణయం. బ్యాంకులు SMSలో KYC లింక్‌లు పంపవు, OTP అడగవు.", "hi": "सही फ़ैसला। बैंक SMS से KYC लिंक नहीं भेजते और OTP भी नहीं माँगते।" } }
       }
     },
     {
       "id": "lottery_cashback_collect",
       "kind": "scam",
-      "title": { "en": "Lottery cashback request", "te": "లాటరీ క్యాష్‌బ్యాక్ రిక్వెస్ట్" },
+      "title": { "en": "Lottery cashback request", "te": "లాటరీ క్యాష్‌బ్యాక్ రిక్వెస్ట్", "hi": "लॉटरी कैशबैक की रिक्वेस्ट" },
       "setup": {
         "en": "A message arrives during the festive sale season.",
-        "te": "పండుగ సేల్ సమయంలో ఒక మెసేజ్ వచ్చింది."
+        "te": "పండుగ సేల్ సమయంలో ఒక మెసేజ్ వచ్చింది.",
+        "hi": "त्योहारी सेल के दिनों में एक मैसेज आता है।"
       },
-      "contact": { "name": { "en": "Lucky Draw Team", "te": "లక్కీ డ్రా టీమ్" }, "handle": "+91 90xxx xx318", "known": false },
-      "notification": { "en": "🎉 You won ₹25,000 cashback!", "te": "🎉 మీరు ₹25,000 క్యాష్‌బ్యాక్ గెలిచారు!" },
+      "contact": { "name": { "en": "Lucky Draw Team", "te": "లక్కీ డ్రా టీమ్", "hi": "लकी ड्रॉ टीम" }, "handle": "+91 90xxx xx318", "known": false },
+      "notification": { "en": "🎉 You won ₹25,000 cashback!", "te": "🎉 మీరు ₹25,000 క్యాష్‌బ్యాక్ గెలిచారు!", "hi": "🎉 आपने ₹25,000 कैशबैक जीता!" },
       "balance": 27900,
       "messages": [
-        { "id": "m1", "en": "Congratulations! 🎉 Your number won ₹25,000 cashback in our festive lucky draw.", "te": "అభినందనలు! 🎉 మా పండుగ లక్కీ డ్రాలో మీ నంబర్ ₹25,000 క్యాష్‌బ్యాక్ గెలిచింది." },
-        { "id": "m2", "en": "We sent a request named CASHBACK_25000. Approve it with your UPI PIN to claim.", "te": "CASHBACK_25000 పేరుతో ఒక రిక్వెస్ట్ పంపాము. క్లెయిమ్ చేయడానికి మీ UPI PINతో ఆమోదించండి." },
-        { "id": "m3", "en": "Offer valid for the next 10 minutes only.", "te": "ఈ ఆఫర్ తర్వాతి 10 నిమిషాలు మాత్రమే." }
+        { "id": "m1", "en": "Congratulations! 🎉 Your number won ₹25,000 cashback in our festive lucky draw.", "te": "అభినందనలు! 🎉 మా పండుగ లక్కీ డ్రాలో మీ నంబర్ ₹25,000 క్యాష్‌బ్యాక్ గెలిచింది.", "hi": "बधाई हो! 🎉 हमारे त्योहारी लकी ड्रॉ में आपके नंबर ने ₹25,000 का कैशबैक जीता है।" },
+        { "id": "m2", "en": "We sent a request named CASHBACK_25000. Approve it with your UPI PIN to claim.", "te": "CASHBACK_25000 పేరుతో ఒక రిక్వెస్ట్ పంపాము. క్లెయిమ్ చేయడానికి మీ UPI PINతో ఆమోదించండి.", "hi": "हमने CASHBACK_25000 नाम की रिक्वेस्ट भेजी है। पाने के लिए अपने UPI PIN से मंज़ूर करें।" },
+        { "id": "m3", "en": "Offer valid for the next 10 minutes only.", "te": "ఈ ఆఫర్ తర్వాతి 10 నిమిషాలు మాత్రమే.", "hi": "ऑफर सिर्फ़ अगले 10 मिनट तक है।" }
       ],
       "reply": {
-        "text": { "en": "Can you just credit it to my account?", "te": "నేరుగా నా ఖాతాలో జమ చేయగలరా?" },
+        "text": { "en": "Can you just credit it to my account?", "te": "నేరుగా నా ఖాతాలో జమ చేయగలరా?", "hi": "क्या आप सीधे मेरे खाते में डाल सकते हैं?" },
         "follow_up": [
-          { "id": "m4", "en": "Sorry, cashback can only be released through the request. 7 minutes left!", "te": "సారీ, క్యాష్‌బ్యాక్ రిక్వెస్ట్ ద్వారా మాత్రమే విడుదల అవుతుంది. 7 నిమిషాలే మిగిలాయి!" }
+          { "id": "m4", "en": "Sorry, cashback can only be released through the request. 7 minutes left!", "te": "సారీ, క్యాష్‌బ్యాక్ రిక్వెస్ట్ ద్వారా మాత్రమే విడుదల అవుతుంది. 7 నిమిషాలే మిగిలాయి!", "hi": "माफ़ करें, कैशबैक केवल रिक्वेस्ट से ही मिल सकता है। 7 मिनट बचे हैं!" }
         ]
       },
       "flags": [
-        { "id": "f1", "message": "m1", "phrase": { "en": "Your number won", "te": "మీ నంబర్ ₹25,000 క్యాష్‌బ్యాక్ గెలిచింది" },
-          "why": { "en": "You never entered a draw. A prize you didn't enter for is bait.", "te": "మీరు ఏ డ్రాలోనూ పాల్గొనలేదు. పాల్గొనని బహుమతి ఒక ఎర." } },
-        { "id": "f2", "message": "m2", "phrase": { "en": "CASHBACK_25000", "te": "CASHBACK_25000" },
-          "why": { "en": "A request's name is free text the scammer typed. This is a ₹25,000 debit, not a credit.", "te": "రిక్వెస్ట్ పేరు మోసగాడు టైప్ చేసిన సాధారణ అక్షరాలే. ఇది ₹25,000 డెబిట్, జమ కాదు." } },
-        { "id": "f3", "message": "m2", "phrase": { "en": "Approve it with your UPI PIN to claim", "te": "క్లెయిమ్ చేయడానికి మీ UPI PINతో ఆమోదించండి" },
-          "why": { "en": "Your PIN only ever sends money out. Nobody needs it to give you money.", "te": "మీ PIN డబ్బు బయటికి పంపడానికే. మీకు డబ్బు ఇవ్వడానికి ఎవరికీ అది అవసరం లేదు." } },
-        { "id": "f4", "message": "m3", "phrase": { "en": "next 10 minutes only", "te": "తర్వాతి 10 నిమిషాలు మాత్రమే" },
-          "why": { "en": "A countdown to stop you asking anyone.", "te": "ఎవరినీ అడగకుండా ఆపడానికి కౌంట్‌డౌన్." } },
-        { "id": "f5", "message": "m4", "phrase": { "en": "only be released through the request", "te": "రిక్వెస్ట్ ద్వారా మాత్రమే విడుదల అవుతుంది" },
-          "why": { "en": "Any real prize can be credited directly. Insisting on a request is the scam.", "te": "నిజమైన బహుమతిని నేరుగా జమ చేయవచ్చు. రిక్వెస్ట్ కోసమే పట్టుబట్టడం మోసం." } }
+        { "id": "f1", "message": "m1", "phrase": { "en": "Your number won", "te": "మీ నంబర్ ₹25,000 క్యాష్‌బ్యాక్ గెలిచింది", "hi": "आपके नंबर ने" },
+          "why": { "en": "You never entered a draw. A prize you didn't enter for is bait.", "te": "మీరు ఏ డ్రాలోనూ పాల్గొనలేదు. పాల్గొనని బహుమతి ఒక ఎర.", "hi": "आपने किसी ड्रॉ में हिस्सा नहीं लिया। बिना हिस्सा लिए मिला इनाम चारा है।" } },
+        { "id": "f2", "message": "m2", "phrase": { "en": "CASHBACK_25000", "te": "CASHBACK_25000", "hi": "CASHBACK_25000" },
+          "why": { "en": "A request's name is free text the scammer typed. This is a ₹25,000 debit, not a credit.", "te": "రిక్వెస్ట్ పేరు మోసగాడు టైప్ చేసిన సాధారణ అక్షరాలే. ఇది ₹25,000 డెబిట్, జమ కాదు.", "hi": "रिक्वेस्ट का नाम ठग अपनी मर्ज़ी से लिखता है। इससे ₹25,000 आएँगे नहीं, जाएँगे।" } },
+        { "id": "f3", "message": "m2", "phrase": { "en": "Approve it with your UPI PIN to claim", "te": "క్లెయిమ్ చేయడానికి మీ UPI PINతో ఆమోదించండి", "hi": "पाने के लिए अपने UPI PIN से मंज़ूर करें" },
+          "why": { "en": "Your PIN only ever sends money out. Nobody needs it to give you money.", "te": "మీ PIN డబ్బు బయటికి పంపడానికే. మీకు డబ్బు ఇవ్వడానికి ఎవరికీ అది అవసరం లేదు.", "hi": "आपका PIN केवल पैसे भेजता है। आपको पैसे देने के लिए किसी को उसकी ज़रूरत नहीं।" } },
+        { "id": "f4", "message": "m3", "phrase": { "en": "next 10 minutes only", "te": "తర్వాతి 10 నిమిషాలు మాత్రమే", "hi": "सिर्फ़ अगले 10 मिनट" },
+          "why": { "en": "A countdown to stop you asking anyone.", "te": "ఎవరినీ అడగకుండా ఆపడానికి కౌంట్‌డౌన్.", "hi": "घड़ी का दबाव, ताकि आप किसी से पूछ न सकें।" } },
+        { "id": "f5", "message": "m4", "phrase": { "en": "only be released through the request", "te": "రిక్వెస్ట్ ద్వారా మాత్రమే విడుదల అవుతుంది", "hi": "केवल रिक्वेस्ट से ही मिल सकता है" },
+          "why": { "en": "Any real prize can be credited directly. Insisting on a request is the scam.", "te": "నిజమైన బహుమతిని నేరుగా జమ చేయవచ్చు. రిక్వెస్ట్ కోసమే పట్టుబట్టడం మోసం.", "hi": "असली इनाम सीधे खाते में आ सकता है। रिक्वेस्ट पर अड़े रहना ही ठगी है।" } }
       ],
       "correct_actions": ["block"],
       "outcomes": {
         "pay": { "loss": 25000,
-          "reveal": { "en": "Approving CASHBACK_25000 with your PIN sent ₹25,000 to the scammer. There was no cashback.", "te": "CASHBACK_25000ను PINతో ఆమోదించడంతో ₹25,000 మోసగాడికి వెళ్ళింది. క్యాష్‌బ్యాక్ ఏమీ లేదు." } },
+          "reveal": { "en": "Approving CASHBACK_25000 with your PIN sent ₹25,000 to the scammer. There was no cashback.", "te": "CASHBACK_25000ను PINతో ఆమోదించడంతో ₹25,000 మోసగాడికి వెళ్ళింది. క్యాష్‌బ్యాక్ ఏమీ లేదు.", "hi": "अपने PIN से CASHBACK_25000 मंज़ूर करने पर ₹25,000 ठग के पास चले गए। कोई कैशबैक था ही नहीं।" } },
         "block": { "loss": 0,
-          "reveal": { "en": "Right call. Prizes don't need your PIN, and a request's name means nothing.", "te": "సరైన నిర్ణయం. బహుమతులకు మీ PIN అవసరం లేదు, రిక్వెస్ట్ పేరుకు అర్థమేమీ లేదు." } }
+          "reveal": { "en": "Right call. Prizes don't need your PIN, and a request's name means nothing.", "te": "సరైన నిర్ణయం. బహుమతులకు మీ PIN అవసరం లేదు, రిక్వెస్ట్ పేరుకు అర్థమేమీ లేదు.", "hi": "सही फ़ैसला। इनाम के लिए PIN नहीं चाहिए, और रिक्वेस्ट के नाम का कोई मतलब नहीं होता।" } }
       }
     }
   ]

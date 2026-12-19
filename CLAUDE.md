@@ -82,6 +82,13 @@ Other rules for new routes (R4), each checked by a test in `backend/tests/test_r
 - Read uploads with `read_upload()` (`core/uploads.py`) and add `dependencies=[limit_uploads]`.
 - Log critical actions with `audit: AuditTrail = Depends()` and `await audit.log(ACTION, type, target, ...)`.
 
+Languages (R5, English/Telugu/Hindi; citizen screens are done, investigator and admin screens are not):
+- Screen text: `t('ns.key')` with the key in all three of `frontend/src/i18n/{en,te,hi}.json`. Fixed API values
+  (statuses, categories) go through `useLabel()` and the `values` section.
+- Text written by the API stays English in code and database. Add its Telugu and Hindi to
+  `backend/app/i18n/messages.json`; the route translates with `translate`/`localize` using the `Accept-Language` header.
+- List translations you are unsure of in `translations/REVIEW.md`.
+
 ## Running on Windows
 
 `run_dev.sh` and the root `package.json` scripts use the macOS/Linux layout

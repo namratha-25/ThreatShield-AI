@@ -85,7 +85,7 @@ async def unsubscribe(user: User = Depends(subscriber_change), db: AsyncSession 
 
 @router.get("/received")
 async def received_alerts(user: User = Depends(subscriber), db: AsyncSession = Depends(get_db)):
-    """The user's alerts, newest first, each in English and Telugu."""
+    """The user's alerts, newest first, each in all its languages."""
     rows = (await db.execute(select(Notification).where(
         Notification.user_id == user.id, Notification.notification_type == service.NOTIFICATION_TYPE
     ).order_by(desc(Notification.created_at)).limit(100))).scalars()

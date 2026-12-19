@@ -1,4 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Rich } from '../components/ui/Rich';
+import { useLabel } from '../i18n';
 import { useNavigate } from 'react-router-dom';
 import { 
   Shield, 
@@ -46,6 +49,8 @@ interface PublicMetrics {
 }
 
 export const PlatformHub: React.FC = () => {
+  const { t } = useTranslation();
+  const label = useLabel();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [metrics, setMetrics] = useState<PublicMetrics | null>(null);
@@ -83,14 +88,13 @@ export const PlatformHub: React.FC = () => {
       <div className="text-center space-y-4 max-w-3xl mx-auto pt-2 sm:pt-4 flex flex-col items-center">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondaryBg border border-shieldBorder text-electricCyan text-[11px] sm:text-xs font-mono uppercase tracking-wider font-semibold">
           <Sparkles className="w-3.5 h-3.5 shrink-0" />
-          <span>Cybersecurity, Forensics & Digital Trust</span>
+          <span>{t('hub.cybersecurityForensicsDigitalTrust')}</span>
         </div>
         <div className="py-1 sm:py-2 max-w-full">
           <BrandLogo size="xl" layout="stacked" showTagline={true} />
         </div>
         <p className="text-xs sm:text-sm text-secondaryText max-w-2xl mx-auto leading-relaxed px-2">
-          An integrated cyber operations and digital investigation platform featuring evidence-backed workflows,
-          digital forensic hashing & EXIF/GPS inspection, spatial LSB steganography analysis, and citizen fraud defenses.
+          {t('hub.anIntegratedCyberOperationsAndDigital')}
         </p>
         
         {/* Quick Portal Switcher */}
@@ -101,7 +105,7 @@ export const PlatformHub: React.FC = () => {
             className="w-full sm:w-auto justify-center"
             onClick={() => handlePortalEnter('cyber_defense', '/defense')}
           >
-            <Shield className="w-4 h-4 mr-1.5 shrink-0" /> Launch Cyber Defense
+            <Shield className="w-4 h-4 mr-1.5 shrink-0" />{' '}{t('hub.launchCyberDefense')}
           </Button>
           <Button 
             variant="secondary" 
@@ -109,7 +113,7 @@ export const PlatformHub: React.FC = () => {
             onClick={() => handlePortalEnter('steganography_analyst', '/steganography')}
             className="w-full sm:w-auto justify-center border-[#0F766E]/40 text-[#0F766E] dark:text-[#2DD4BF] hover:bg-[#E6F4F1] dark:hover:bg-[#132A26]"
           >
-            <Eye className="w-4 h-4 mr-1.5 shrink-0" /> Steganography Studio
+            <Eye className="w-4 h-4 mr-1.5 shrink-0" />{' '}{t('hub.steganographyStudio')}
           </Button>
           <Button 
             variant="violet" 
@@ -117,7 +121,7 @@ export const PlatformHub: React.FC = () => {
             className="w-full sm:w-auto justify-center"
             onClick={() => handlePortalEnter('digital_forensics', '/forensics')}
           >
-            <FileSearch className="w-4 h-4 mr-1.5 shrink-0" /> Digital Forensics Lab
+            <FileSearch className="w-4 h-4 mr-1.5 shrink-0" />{' '}{t('hub.digitalForensicsLab')}
           </Button>
           <Button 
             variant="secondary" 
@@ -125,7 +129,7 @@ export const PlatformHub: React.FC = () => {
             className="w-full sm:w-auto justify-center"
             onClick={() => navigate('/safety')}
           >
-            <HelpCircle className="w-4 h-4 mr-1.5 shrink-0" /> Public Cyber Safety
+            <HelpCircle className="w-4 h-4 mr-1.5 shrink-0" />{' '}{t('hub.publicCyberSafety')}
           </Button>
         </div>
       </div>
@@ -139,16 +143,16 @@ export const PlatformHub: React.FC = () => {
                 <Sparkles className="w-4 h-4" />
               </span>
               <h2 className="text-base sm:text-lg font-bold text-forestGreen">
-                End-to-End Cybercrime Investigation Storyline
+                {t('hub.endToEndCybercrimeInvestigationStoryline')}
               </h2>
               <SimulatedBadge />
             </div>
             <p className="text-xs text-secondaryText">
-              Follow an invented UPI job scam case across the portals:
+              {t('hub.followAnInventedUpiJobScam')}
             </p>
           </div>
           <div className="text-xs font-mono text-secondaryText bg-cardBg px-3 py-1.5 rounded-lg border border-shieldBorder shrink-0 self-start md:self-auto">
-            Synthetic Case: <strong className="text-forestGreen font-bold">CAS-2026-7820</strong>
+            {t('hub.syntheticCase')}{' '}<strong className="text-forestGreen font-bold">CAS-2026-7820</strong>
           </div>
         </div>
 
@@ -160,16 +164,16 @@ export const PlatformHub: React.FC = () => {
           >
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-forestGreen">Step 1 • Citizen</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-forestGreen">{t('hub.step1Citizen')}</span>
                 <PhoneCall className="w-3.5 h-3.5 text-secondaryText group-hover:text-forestGreen" />
               </div>
-              <h4 className="text-xs font-bold text-primaryText mt-1">File Scam Report</h4>
+              <h4 className="text-xs font-bold text-primaryText mt-1">{t('hub.fileScamReport')}</h4>
               <p className="text-[11px] text-secondaryText mt-0.5">
-                Aarav reports a ₹42,500 job fee paid to <code className="text-forestGreen">quickrefunder99@okaxis</code> (CMP-2026-4491).
+                <Rich text={t('hub.aaravReportsA42500Job')} />
               </p>
             </div>
             <div className="text-[10px] font-semibold text-forestGreen flex items-center gap-0.5">
-              Public Portal <ArrowRight className="w-3 h-3" />
+              {t('hub.publicPortal')}{' '}<ArrowRight className="w-3 h-3" />
             </div>
           </div>
 
@@ -179,16 +183,16 @@ export const PlatformHub: React.FC = () => {
           >
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-forestGreen">Step 2 • SOC Triage</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-forestGreen">{t('hub.step2SocTriage')}</span>
                 <Shield className="w-3.5 h-3.5 text-secondaryText group-hover:text-forestGreen" />
               </div>
-              <h4 className="text-xs font-bold text-primaryText mt-1">Promote to Case</h4>
+              <h4 className="text-xs font-bold text-primaryText mt-1">{t('hub.promoteToCase')}</h4>
               <p className="text-[11px] text-secondaryText mt-0.5">
-                Complaint becomes demo case <strong className="text-primaryText">CAS-2026-7820</strong> in Defense SOC.
+                <Rich text={t('hub.complaintBecomesDemoCaseCas2026')} />
               </p>
             </div>
             <div className="text-[10px] font-semibold text-forestGreen flex items-center gap-0.5">
-              Defense Portal <ArrowRight className="w-3 h-3" />
+              {t('hub.defensePortal')}{' '}<ArrowRight className="w-3 h-3" />
             </div>
           </div>
 
@@ -198,16 +202,16 @@ export const PlatformHub: React.FC = () => {
           >
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#5D5179] dark:text-[#9F92BD]">Step 3 • Forensics</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#5D5179] dark:text-[#9F92BD]">{t('hub.step3Forensics')}</span>
                 <FileSearch className="w-3.5 h-3.5 text-secondaryText group-hover:text-[#5D5179]" />
               </div>
-              <h4 className="text-xs font-bold text-primaryText mt-1">Check the Evidence</h4>
+              <h4 className="text-xs font-bold text-primaryText mt-1">{t('hub.checkTheEvidence')}</h4>
               <p className="text-[11px] text-secondaryText mt-0.5">
-                Check the hash of the demo offer letter and scan it for hidden data.
+                {t('hub.checkTheHashOfTheDemo')}
               </p>
             </div>
             <div className="text-[10px] font-semibold text-[#5D5179] dark:text-[#9F92BD] flex items-center gap-0.5">
-              Forensics Portal <ArrowRight className="w-3 h-3" />
+              {t('hub.forensicsPortal')}{' '}<ArrowRight className="w-3 h-3" />
             </div>
           </div>
 
@@ -217,16 +221,16 @@ export const PlatformHub: React.FC = () => {
           >
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-forestGreen">Step 4 • Syndicate</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-forestGreen">{t('hub.step4Syndicate')}</span>
                 <Network className="w-3.5 h-3.5 text-secondaryText group-hover:text-forestGreen" />
               </div>
-              <h4 className="text-xs font-bold text-primaryText mt-1">Cross-Case Correlation</h4>
+              <h4 className="text-xs font-bold text-primaryText mt-1">{t('hub.crossCaseCorrelation')}</h4>
               <p className="text-[11px] text-secondaryText mt-0.5">
-                Find cases that share a phone number, UPI ID or link, such as DEMO-2026-101 to 104.
+                {t('hub.findCasesThatShareAPhone')}
               </p>
             </div>
             <div className="text-[10px] font-semibold text-forestGreen flex items-center gap-0.5">
-              Intelligence Tab <ArrowRight className="w-3 h-3" />
+              {t('hub.intelligenceTab')}{' '}<ArrowRight className="w-3 h-3" />
             </div>
           </div>
 
@@ -236,16 +240,16 @@ export const PlatformHub: React.FC = () => {
           >
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-forestGreen">Step 5 • AI Copilot</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-forestGreen">{t('hub.step5AiCopilot')}</span>
                 <Bot className="w-3.5 h-3.5 text-secondaryText group-hover:text-forestGreen" />
               </div>
-              <h4 className="text-xs font-bold text-primaryText mt-1">AI Evidence Citations</h4>
+              <h4 className="text-xs font-bold text-primaryText mt-1">{t('hub.aiEvidenceCitations')}</h4>
               <p className="text-[11px] text-secondaryText mt-0.5">
-                Query AI Detective: answers cite the files and hashes stored in the case.
+                {t('hub.queryAiDetectiveAnswersCiteThe')}
               </p>
             </div>
             <div className="text-[10px] font-semibold text-forestGreen flex items-center gap-0.5">
-              Assistant Tab <ArrowRight className="w-3 h-3" />
+              {t('hub.assistantTab')}{' '}<ArrowRight className="w-3 h-3" />
             </div>
           </div>
 
@@ -255,16 +259,16 @@ export const PlatformHub: React.FC = () => {
           >
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-statusRedText">Step 6 • Containment</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-statusRedText">{t('hub.step6Containment')}</span>
                 <ShieldAlert className="w-3.5 h-3.5 text-secondaryText group-hover:text-statusRedText" />
               </div>
-              <h4 className="text-xs font-bold text-primaryText mt-1">Practise Containment</h4>
+              <h4 className="text-xs font-bold text-primaryText mt-1">{t('hub.practiseContainment')}</h4>
               <p className="text-[11px] text-secondaryText mt-0.5">
-                Simulate blocking <code className="text-statusRedText font-mono">198.51.100.24</code>. Nothing real is blocked.
+                <Rich text={t('hub.simulateBlocking1985110024')} />
               </p>
             </div>
             <div className="text-[10px] font-semibold text-statusRedText flex items-center gap-0.5">
-              Containment Tab <ArrowRight className="w-3 h-3" />
+              {t('hub.containmentTab')}{' '}<ArrowRight className="w-3 h-3" />
             </div>
           </div>
         </div>
@@ -278,13 +282,13 @@ export const PlatformHub: React.FC = () => {
               <Activity className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] text-secondaryText font-medium truncate">Total Cases (Live DB)</div>
+              <div className="text-[11px] text-secondaryText font-medium break-words">{t('hub.totalCasesLiveDb')}</div>
               <div className="text-sm font-bold text-primaryText font-mono">
-                {metricsLoading ? 'Loading...' : (metrics ? `${metrics.total_cases} Cases` : 'Unavailable')}
+                {metricsLoading ? t('hub.loading') : (metrics ? t('hub.cases', { total_cases: metrics.total_cases }) : t('hub.unavailable'))}
               </div>
               {metrics && (
-                <div className="text-[10px] text-secondaryText truncate">
-                  {metrics.pending_cases} Pending • {metrics.under_investigation_cases} Active • {metrics.resolved_cases} Resolved
+                <div className="text-[10px] text-secondaryText break-words">
+                  {t('hub.pendingActiveResolved', { pending_cases: metrics.pending_cases, under_investigation_cases: metrics.under_investigation_cases, resolved_cases: metrics.resolved_cases })}
                 </div>
               )}
             </div>
@@ -295,13 +299,13 @@ export const PlatformHub: React.FC = () => {
               <CheckCircle className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] text-secondaryText font-medium truncate">Simulated SOC & Firewall</div>
+              <div className="text-[11px] text-secondaryText font-medium break-words">{t('hub.simulatedSocFirewall')}</div>
               <div className="text-sm font-bold text-statusGreenText font-mono">
-                {metricsLoading ? 'Loading...' : (metrics ? `${metrics.total_incidents} Incidents • ${metrics.active_firewall_rules} Rules` : 'Unavailable')}
+                {metricsLoading ? t('hub.loading') : (metrics ? t('hub.incidentsRules', { total_incidents: metrics.total_incidents, active_firewall_rules: metrics.active_firewall_rules }) : t('hub.unavailable'))}
               </div>
               {metrics && (
-                <div className="text-[10px] text-secondaryText truncate">
-                  {metrics.contained_incidents} Simulated Contained
+                <div className="text-[10px] text-secondaryText break-words">
+                  {t('hub.simulatedContained', { contained_incidents: metrics.contained_incidents })}
                 </div>
               )}
             </div>
@@ -312,9 +316,9 @@ export const PlatformHub: React.FC = () => {
               <Gamepad2 className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] text-secondaryText font-medium truncate">Crime Simulator</div>
+              <div className="text-[11px] text-secondaryText font-medium break-words">{t('hub.crimeSimulator')}</div>
               <div className="text-sm font-bold text-statusPurpleText font-mono">
-                {metrics ? `${metrics.playable_crime_scenarios} Scenarios Inside` : '2 Scenarios Inside'}
+                {metrics ? t('hub.scenariosInside', { playable_crime_scenarios: metrics.playable_crime_scenarios }) : t('hub.2ScenariosInside')}
               </div>
             </div>
           </div>
@@ -324,8 +328,8 @@ export const PlatformHub: React.FC = () => {
               <PhoneCall className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] text-secondaryText font-medium truncate">National Helpline</div>
-              <div className="text-sm font-bold text-statusRedText truncate">1930 / cybercrime.gov.in</div>
+              <div className="text-[11px] text-secondaryText font-medium break-words">{t('hub.nationalHelpline')}</div>
+              <div className="text-sm font-bold text-statusRedText break-words">1930 / cybercrime.gov.in</div>
             </div>
           </div>
         </div>
@@ -334,7 +338,7 @@ export const PlatformHub: React.FC = () => {
         {metrics && metrics.recent_activity && metrics.recent_activity.length > 0 && (
           <div className="p-3 rounded-xl bg-secondaryBg/40 border border-shieldBorder flex flex-wrap items-center gap-2 text-xs">
             <span className="inline-flex items-center gap-1 font-bold text-forestGreen uppercase text-[10px] tracking-wider shrink-0">
-              <Clock className="w-3.5 h-3.5" /> Live Case Activity:
+              <Clock className="w-3.5 h-3.5" />{' '}{t('hub.liveCaseActivity')}
             </span>
             {metrics.recent_activity.map((act) => (
               <span
@@ -342,7 +346,7 @@ export const PlatformHub: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cardBg border border-shieldBorder text-[11px] font-mono text-primaryText"
               >
                 <strong className="text-forestGreen">{act.case_number}</strong>
-                <span className="text-secondaryText">• {act.status}</span>
+                <span className="text-secondaryText">• {label(act.status)}</span>
               </span>
             ))}
           </div>
@@ -353,10 +357,10 @@ export const PlatformHub: React.FC = () => {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold text-primaryText">Operational Departments & Specialized Portals</h2>
-            <p className="text-xs text-secondaryText">Select an operational department to enter its specialized workspace.</p>
+            <h2 className="text-xl font-bold text-primaryText">{t('hub.operationalDepartmentsSpecializedPortals')}</h2>
+            <p className="text-xs text-secondaryText">{t('hub.selectAnOperationalDepartmentToEnter')}</p>
           </div>
-          <Badge variant="cyan">5 Specialized Departments</Badge>
+          <Badge variant="cyan">{t('hub.5SpecializedDepartments')}</Badge>
         </div>
 
         {/* 5 Department Cards Grid */}
@@ -369,12 +373,12 @@ export const PlatformHub: React.FC = () => {
                 <div className="w-10 h-10 rounded-xl bg-[#E8EFE5] dark:bg-[#263729] flex items-center justify-center text-[#3D5A45] shadow-xs">
                   <Shield className="w-5 h-5" />
                 </div>
-                <Badge variant="cyan">Investigation Division</Badge>
+                <Badge variant="cyan">{t('hub.investigationDivision')}</Badge>
               </div>
               <div>
-                <h3 className="text-base font-bold text-primaryText">Cybercrime Investigation</h3>
+                <h3 className="text-base font-bold text-primaryText">{t('hub.cybercrimeInvestigation')}</h3>
                 <p className="text-xs text-secondaryText mt-1">
-                  Financial fraud syndicates, 12-stage guided investigation, USB evidence vault, and 15-section judicial dossier synthesis.
+                  {t('hub.financialFraudSyndicates12StageGuided')}
                 </p>
               </div>
             </div>
@@ -384,7 +388,7 @@ export const PlatformHub: React.FC = () => {
                 className="w-full text-xs bg-[#3D5A45] hover:bg-[#2E4534] text-white"
                 onClick={() => handlePortalEnter('cyber_defense', '/defense')}
               >
-                Enter Cybercrime Investigation <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                {t('hub.enterCybercrimeInvestigation')}{' '}<ArrowRight className="w-3.5 h-3.5 ml-1" />
               </Button>
             </div>
           </Card>
@@ -396,12 +400,12 @@ export const PlatformHub: React.FC = () => {
                 <div className="w-10 h-10 rounded-xl bg-[#EBF3FC] dark:bg-[#1B2B38] flex items-center justify-center text-[#2563EB] shadow-xs">
                   <Activity className="w-5 h-5" />
                 </div>
-                <Badge variant="cyan">SOC Division</Badge>
+                <Badge variant="cyan">{t('hub.socDivision')}</Badge>
               </div>
               <div>
-                <h3 className="text-base font-bold text-primaryText">Security Operations Centre (SOC)</h3>
+                <h3 className="text-base font-bold text-primaryText">{t('hub.securityOperationsCentreSoc')}</h3>
                 <p className="text-xs text-secondaryText mt-1">
-                  Training console with sample alerts and simulated escalation, plus analysis of logs you paste in.
+                  {t('hub.trainingConsoleWithSampleAlertsAnd')}
                 </p>
               </div>
             </div>
@@ -411,7 +415,7 @@ export const PlatformHub: React.FC = () => {
                 className="w-full text-xs border-[#CFD8CC] dark:border-[#2E3E30]"
                 onClick={() => handlePortalEnter('soc_analyst', '/defense')}
               >
-                Enter SOC Workspace <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                {t('hub.enterSocWorkspace')}{' '}<ArrowRight className="w-3.5 h-3.5 ml-1" />
               </Button>
             </div>
           </Card>
@@ -423,12 +427,12 @@ export const PlatformHub: React.FC = () => {
                 <div className="w-10 h-10 rounded-lg bg-[#FEF3C7] dark:bg-[#382F1B] flex items-center justify-center text-[#D97706] shadow-xs">
                   <Scale className="w-5 h-5" />
                 </div>
-                <Badge variant="warning">Command Desk</Badge>
+                <Badge variant="warning">{t('hub.commandDesk')}</Badge>
               </div>
               <div>
-                <h3 className="text-base font-bold text-primaryText">Investigation Command</h3>
+                <h3 className="text-base font-bold text-primaryText">{t('hub.investigationCommand')}</h3>
                 <p className="text-xs text-secondaryText mt-1">
-                  Supervisory caseload balancing, specialization-based officer assignment, official directives, and report approval.
+                  {t('hub.supervisoryCaseloadBalancingSpecializationBasedOfficer')}
                 </p>
               </div>
             </div>
@@ -438,7 +442,7 @@ export const PlatformHub: React.FC = () => {
                 className="w-full text-xs border-[#CFD8CC] dark:border-[#2E3E30]"
                 onClick={() => handlePortalEnter('supervisor', '/defense')}
               >
-                Enter Investigation Command <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                {t('hub.enterInvestigationCommand')}{' '}<ArrowRight className="w-3.5 h-3.5 ml-1" />
               </Button>
             </div>
           </Card>
@@ -450,12 +454,12 @@ export const PlatformHub: React.FC = () => {
                 <div className="w-10 h-10 rounded-lg bg-[#F5F3FF] dark:bg-[#2D1B38] flex items-center justify-center text-[#7C3AED] shadow-xs">
                   <FileSearch className="w-5 h-5" />
                 </div>
-                <Badge variant="violet">Forensics Lab</Badge>
+                <Badge variant="violet">{t('hub.forensicsLab')}</Badge>
               </div>
               <div>
-                <h3 className="text-base font-bold text-primaryText">Digital Forensics Laboratory</h3>
+                <h3 className="text-base font-bold text-primaryText">{t('hub.digitalForensicsLaboratory')}</h3>
                 <p className="text-xs text-secondaryText mt-1">
-                  Simulated write-blocker evidence intake, EXIF/GPS parsing, SHA-256/SHA-512 verification, and crime timeline simulations.
+                  {t('hub.simulatedWriteBlockerEvidenceIntakeExif')}
                 </p>
               </div>
             </div>
@@ -465,7 +469,7 @@ export const PlatformHub: React.FC = () => {
                 className="w-full text-xs border-[#CFD8CC] dark:border-[#2E3E30]"
                 onClick={() => handlePortalEnter('digital_forensics', '/forensics')}
               >
-                Enter Digital Forensics <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                {t('hub.enterDigitalForensics')}{' '}<ArrowRight className="w-3.5 h-3.5 ml-1" />
               </Button>
             </div>
           </Card>
@@ -478,13 +482,13 @@ export const PlatformHub: React.FC = () => {
                   <Eye className="w-5 h-5" />
                 </div>
                 <span className="font-mono text-[10px] font-bold text-[#0F766E] dark:text-[#2DD4BF] bg-[#E6F4F1] dark:bg-[#132A26] px-2 py-0.5 rounded border border-[#0F766E]/30">
-                  Stego Studio
+                  {t('hub.stegoStudio')}
                 </span>
               </div>
               <div>
-                <h3 className="text-base font-bold text-primaryText">Steganography Studio</h3>
+                <h3 className="text-base font-bold text-primaryText">{t('hub.steganographyStudio')}</h3>
                 <p className="text-xs text-secondaryText mt-1">
-                  8-bit plane decomposition, Chi-Square PoV inspection, spatial heuristic scoring, and TSG1 / generic LSB payload extraction.
+                  {t('hub.8BitPlaneDecompositionChiSquare')}
                 </p>
               </div>
             </div>
@@ -494,7 +498,7 @@ export const PlatformHub: React.FC = () => {
                 className="w-full text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white"
                 onClick={() => handlePortalEnter('steganography_analyst', '/steganography')}
               >
-                Enter Steganography Studio <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                {t('hub.enterSteganographyStudio')}{' '}<ArrowRight className="w-3.5 h-3.5 ml-1" />
               </Button>
             </div>
           </Card>
@@ -506,12 +510,12 @@ export const PlatformHub: React.FC = () => {
                 <div className="w-10 h-10 rounded-lg bg-statusGreenBg flex items-center justify-center text-statusGreenText shadow-xs">
                   <HelpCircle className="w-5 h-5" />
                 </div>
-                <Badge variant="success">Citizen Safety</Badge>
+                <Badge variant="success">{t('hub.citizenSafety')}</Badge>
               </div>
               <div>
-                <h3 className="text-base font-bold text-primaryText">Public Cyber Safety</h3>
+                <h3 className="text-base font-bold text-primaryText">{t('hub.publicCyberSafety')}</h3>
                 <p className="text-xs text-secondaryText mt-1">
-                  Public cybercrime reporting, 10-digit mobile tracking, 3-stage UPI fraud shield, and educational simulations.
+                  {t('hub.publicCybercrimeReporting10DigitMobile')}
                 </p>
               </div>
             </div>
@@ -521,7 +525,7 @@ export const PlatformHub: React.FC = () => {
                 className="w-full text-xs border-[#CFD8CC] dark:border-[#2E3E30]"
                 onClick={() => navigate('/safety')}
               >
-                Access Public Cyber Safety <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                {t('hub.accessPublicCyberSafety')}{' '}<ArrowRight className="w-3.5 h-3.5 ml-1" />
               </Button>
             </div>
           </Card>
@@ -532,26 +536,26 @@ export const PlatformHub: React.FC = () => {
       {/* Shared Platform Feature Matrix */}
       <Card className="p-6 bg-secondaryBg/40 border-shieldBorder space-y-4">
         <h3 className="text-sm font-bold text-primaryText uppercase tracking-wider">
-          Unified Platform Architecture & Verification Standards
+          {t('hub.unifiedPlatformArchitectureVerificationStandards')}
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-secondaryText">
           <div className="space-y-1 p-3.5 rounded-lg bg-cardBg border border-shieldBorder shadow-sm">
             <div className="font-semibold text-primaryText flex items-center gap-1.5">
-              <CheckCircle className="w-4 h-4 text-electricCyan" /> Unified JWT Authentication
+              <CheckCircle className="w-4 h-4 text-electricCyan" />{' '}{t('hub.unifiedJwtAuthentication')}
             </div>
-            <p>Single sign-on architecture supporting role-based access for Cyber Defense, Digital Forensics, and Public Safety.</p>
+            <p>{t('hub.singleSignOnArchitectureSupportingRole')}</p>
           </div>
           <div className="space-y-1 p-3.5 rounded-lg bg-cardBg border border-shieldBorder shadow-sm">
             <div className="font-semibold text-primaryText flex items-center gap-1.5">
-              <CheckCircle className="w-4 h-4 text-shieldViolet" /> Hash-Chained Audit & Evidence Seals
+              <CheckCircle className="w-4 h-4 text-shieldViolet" />{' '}{t('hub.hashChainedAuditEvidenceSeals')}
             </div>
-            <p>Every seized digital artifact is hashed with SHA-256 and recorded in a SHA-256 hash-chained audit trail with verification support.</p>
+            <p>{t('hub.everySeizedDigitalArtifactIsHashed')}</p>
           </div>
           <div className="space-y-1 p-3.5 rounded-lg bg-cardBg border border-shieldBorder shadow-sm">
             <div className="font-semibold text-primaryText flex items-center gap-1.5">
-              <CheckCircle className="w-4 h-4 text-shieldSuccess" /> Statutory Helpline Integration
+              <CheckCircle className="w-4 h-4 text-shieldSuccess" />{' '}{t('hub.statutoryHelplineIntegration')}
             </div>
-            <p>Direct citizen routing to the Indian National Cybercrime Helpline 1930 and cybercrime.gov.in e-FIR portal.</p>
+            <p>{t('hub.directCitizenRoutingToTheIndian')}</p>
           </div>
         </div>
       </Card>
@@ -561,14 +565,14 @@ export const PlatformHub: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-bold text-primaryText uppercase tracking-wider">
-              Methodology &amp; How We Tested (Observed Synthetic Evaluation)
+              {t('hub.methodologyHowWeTestedObservedSynthetic')}
             </h3>
             <p className="text-xs text-secondaryText mt-0.5">
-              Measurements recorded directly against local backend modules using controlled synthetic inputs — zero fabricated external benchmarks.
+              {t('hub.measurementsRecordedDirectlyAgainstLocalBackend')}
             </p>
           </div>
           <span className="text-[11px] font-mono px-2.5 py-1 rounded bg-secondaryBg border border-shieldBorder text-secondaryText shrink-0">
-            Scope: Internal Synthetic Test Harness
+            {t('hub.scopeInternalSyntheticTestHarness')}
           </span>
         </div>
 
@@ -576,36 +580,36 @@ export const PlatformHub: React.FC = () => {
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-shieldBorder text-secondaryText">
-                <th className="py-2 pr-3 font-semibold">Module Evaluated</th>
-                <th className="py-2 pr-3 font-semibold">Dataset (Clean vs Positive)</th>
-                <th className="py-2 pr-3 font-semibold">Observed Outcomes</th>
-                <th className="py-2 font-semibold">Known Limitations &amp; Untested Scope</th>
+                <th className="py-2 pr-3 font-semibold">{t('hub.moduleEvaluated')}</th>
+                <th className="py-2 pr-3 font-semibold">{t('hub.datasetCleanVsPositive')}</th>
+                <th className="py-2 pr-3 font-semibold">{t('hub.observedOutcomes')}</th>
+                <th className="py-2 font-semibold">{t('hub.knownLimitationsUntestedScope')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-shieldBorder/60 text-primaryText">
               <tr>
-                <td className="py-2.5 pr-3 font-semibold">Steganography LSB &amp; TSG1</td>
-                <td className="py-2.5 pr-3 font-mono text-[11px]">n=8 PNG (4 clean, 2 TSG1, 2 raw LSB)</td>
-                <td className="py-2.5 pr-3 font-mono text-[11px]">TP: 4/4 • TN: 4/4 • FP: 0 • FN: 0</td>
-                <td className="py-2.5 text-secondaryText">PNG RGB LSB &amp; EOI carving only; no JPEG DCT extraction; BOSSbase/ALASKA2 corpora not tested.</td>
+                <td className="py-2.5 pr-3 font-semibold">{t('hub.steganographyLsbTsg1')}</td>
+                <td className="py-2.5 pr-3 font-mono text-[11px]">{t('hub.n8Png4Clean2')}</td>
+                <td className="py-2.5 pr-3 font-mono text-[11px]">{t('hub.tp44Tn44')}</td>
+                <td className="py-2.5 text-secondaryText">{t('hub.pngRgbLsbEoiCarvingOnly')}</td>
               </tr>
               <tr>
-                <td className="py-2.5 pr-3 font-semibold">SOC Log Correlation Engine</td>
-                <td className="py-2.5 pr-3 font-mono text-[11px]">n=6 logs (3 benign, 3 attack telemetry)</td>
-                <td className="py-2.5 pr-3 font-mono text-[11px]">TP: 2/3 • TN: 3/3 • FP: 0 • FN: 1</td>
-                <td className="py-2.5 text-secondaryText">Rule-correlated auth/shell engine; catches T1110→T1078 &amp; curl|bash; missed bespoke HTTP dump line outside rule set.</td>
+                <td className="py-2.5 pr-3 font-semibold">{t('hub.socLogCorrelationEngine')}</td>
+                <td className="py-2.5 pr-3 font-mono text-[11px]">{t('hub.n6Logs3Benign3')}</td>
+                <td className="py-2.5 pr-3 font-mono text-[11px]">{t('hub.tp23Tn33')}</td>
+                <td className="py-2.5 text-secondaryText">{t('hub.ruleCorrelatedAuthShellEngineCatches')}</td>
               </tr>
               <tr>
-                <td className="py-2.5 pr-3 font-semibold">Citizen Scam Scorer</td>
-                <td className="py-2.5 pr-3 font-mono text-[11px]">n=6 texts (3 benign, 3 scam presets)</td>
-                <td className="py-2.5 pr-3 font-mono text-[11px]">TP: 3/3 • TN: 3/3 • FP: 0 • FN: 0</td>
-                <td className="py-2.5 text-secondaryText">Heuristic indicator weights (Telegram/UPI/KYC); relies on text keywords rather than OCR on images.</td>
+                <td className="py-2.5 pr-3 font-semibold">{t('hub.citizenScamScorer')}</td>
+                <td className="py-2.5 pr-3 font-mono text-[11px]">{t('hub.n6Texts3Benign3')}</td>
+                <td className="py-2.5 pr-3 font-mono text-[11px]">{t('hub.tp33Tn33')}</td>
+                <td className="py-2.5 text-secondaryText">{t('hub.heuristicIndicatorWeightsTelegramUpiKyc')}</td>
               </tr>
               <tr>
-                <td className="py-2.5 pr-3 font-semibold">EXIF GPS, Audit Chain &amp; RBAC</td>
-                <td className="py-2.5 pr-3 font-mono text-[11px]">Pytest API integration &amp; 10-stage E2E</td>
-                <td className="py-2.5 pr-3 font-mono text-[11px]">Verified decimal DMS, 429 limit, chain tamper alert</td>
-                <td className="py-2.5 text-secondaryText">Live SMS gateway not configured (uses HMAC demo OTP in DEMO_MODE); hardware write-blocker labeled Simulated.</td>
+                <td className="py-2.5 pr-3 font-semibold">{t('hub.exifGpsAuditChainRbac')}</td>
+                <td className="py-2.5 pr-3 font-mono text-[11px]">{t('hub.pytestApiIntegration10StageE2e')}</td>
+                <td className="py-2.5 pr-3 font-mono text-[11px]">{t('hub.verifiedDecimalDms429LimitChain')}</td>
+                <td className="py-2.5 text-secondaryText">{t('hub.liveSmsGatewayNotConfiguredUses')}</td>
               </tr>
             </tbody>
           </table>

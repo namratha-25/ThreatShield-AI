@@ -349,7 +349,7 @@ async def test_telugu_certificate_embeds_the_telugu_font(ac):
     assert b"NotoSansTelugu" in res.content and b"/FontFile2" in res.content
 
 
-@pytest.mark.parametrize("lang", ["en", "te"])
+@pytest.mark.parametrize("lang", ["en", "te", "hi"])
 def test_every_certificate_character_has_a_glyph(lang, monkeypatch):
     """Anything missing from the embedded fonts would print as an empty box."""
     missing = []

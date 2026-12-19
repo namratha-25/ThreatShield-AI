@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 interface ModalProps {
@@ -30,7 +31,8 @@ export const Modal: React.FC<ModalProps> = ({
 
   if (!isOpen) return null;
 
-  return (
+  // Rendered in <body>: inside the blurred top bar, "fixed" would mean the bar and the top would be cut off.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-primaryText/40 backdrop-blur-sm">
       <div className="bg-cardBg border border-shieldBorder w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         <div className="flex items-center justify-between px-6 py-4 border-b border-shieldBorder bg-secondaryBg">
@@ -48,6 +50,7 @@ export const Modal: React.FC<ModalProps> = ({
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

@@ -1,20 +1,22 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Sun, Moon, Laptop } from 'lucide-react';
 import { useTheme, ThemeMode } from '../../context/ThemeContext';
 
 export const ThemeToggle: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const { t } = useTranslation();
   const { theme, setTheme } = useTheme();
 
   const options: { mode: ThemeMode; label: string; icon: React.ElementType }[] = [
-    { mode: 'light', label: 'Light Theme (Sage & Ivory)', icon: Sun },
-    { mode: 'dark', label: 'Dark Theme (Deep Forest)', icon: Moon },
-    { mode: 'system', label: 'System Automatic', icon: Laptop },
+    { mode: 'light', label: t('theme.lightThemeSageIvory'), icon: Sun },
+    { mode: 'dark', label: t('theme.darkThemeDeepForest'), icon: Moon },
+    { mode: 'system', label: t('theme.systemAutomatic'), icon: Laptop },
   ];
 
   return (
     <div
       role="group"
-      aria-label="Theme selection"
+      aria-label={t('theme.themeSelection')}
       className={`inline-flex items-center p-0.5 rounded-lg border border-shieldBorder bg-secondaryBg/40 transition-colors ${className}`}
     >
       {options.map((opt) => {

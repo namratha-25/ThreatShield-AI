@@ -5,9 +5,9 @@ import { apiRequest } from '../../api/client';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
-import { AlertBody, LangButtons } from './ScamAlerts';
-import { AlertContent, formatTime } from './alertText';
-import type { Lang } from './scamRoom';
+import { AlertBody } from './ScamAlerts';
+import { AlertContent, AlertText, formatTime, inLang } from './alertText';
+import { LANGUAGES, Lang } from '../../i18n';
 
 interface AdminAlert extends AlertContent {
   id: string;
@@ -43,22 +43,36 @@ type Draft = Record<Lang, { title: string; description: string; red_flags: strin
 const EMPTY: Draft = {
   en: { title: '', description: '', red_flags: '', actions: '' },
   te: { title: '', description: '', red_flags: '', actions: '' },
+  hi: { title: '', description: '', red_flags: '', actions: '' },
 };
-const LANGS: [Lang, string][] = [['en', 'English'], ['te', 'Telugu']];
+const LANGS: [Lang, string][] = [['en', 'English'], ['te', 'Telugu'], ['hi', 'Hindi']];
 const INPUT = 'w-full bg-inputBg border border-shieldBorder rounded-lg px-3 py-2 text-sm text-primaryText';
 const lines = (text: string) => text.split('\n').map(line => line.trim()).filter(Boolean);
 
 const toDraft = (alert: AdminAlert): Draft => {
-  const one = (lang: Lang) => ({
-    title: alert[lang].title, description: alert[lang].description,
-    red_flags: (alert[lang].red_flags ?? []).join('\n'), actions: alert[lang].actions.join('\n'),
+  const one = (text: AlertText) => ({
+    title: text.title, description: text.description,
+    red_flags: (text.red_flags ?? []).join('\n'), actions: text.actions.join('\n'),
   });
-  return { en: one('en'), te: one('te') };
+  return { en: one(alert.en), te: one(alert.te), hi: alert.hi ? one(alert.hi) : EMPTY.hi };
 };
+
+/** Hindi may be left out. Subscribers who read Hindi then get the English text. */
+const withoutHindi = (draft: Draft) => Object.values(draft.hi).every(text => !text.trim());
+
+const LangButtons: React.FC<{ lang: Lang; onPick: (lang: Lang) => void }> = ({ lang, onPick }) => (
+  <div role="group" aria-label="Preview language" className="flex flex-wrap gap-1">
+    {LANGUAGES.map(({ id, name }) => (
+      <Button key={id} type="button" lang={id} size="sm" variant={lang === id ? 'primary' : 'outline'} aria-pressed={lang === id}
+        onClick={() => onPick(id)}>{name}</Button>
+    ))}
+  </div>
+);
 
 /** What the server would refuse, or null. */
 function problem(draft: Draft): string | null {
   for (const [lang, name] of LANGS) {
+    if (lang === 'hi' && withoutHindi(draft)) continue;
     const { title, description, red_flags, actions } = draft[lang];
     if (title.trim().length < 3) return `${name}: the title is too short.`;
     if (description.trim().length < 10) return `${name}: the description is too short.`;
@@ -106,7 +120,7 @@ export const ScamAlertAdmin: React.FC = () => {
     void run(async () => {
       const one = (lang: Lang) => ({ ...draft[lang], red_flags: lines(draft[lang].red_flags), actions: lines(draft[lang].actions) });
       await apiRequest(`/scam-alerts/admin${editing ? `/${editing}` : ''}`, {
-        method: editing ? 'PUT' : 'POST', body: JSON.stringify({ en: one('en'), te: one('te') }),
+        method: editing ? 'PUT' : 'POST', body: JSON.stringify({ en: one('en'), te: one('te'), hi: withoutHindi(draft) ? null : one('hi') }),
       });
       closeForm();
       await load();
@@ -134,7 +148,7 @@ export const ScamAlertAdmin: React.FC = () => {
 
   const field = (lang: Lang, name: keyof Draft['en'], label: string, rows = 0) => {
     const props = {
-      id: `alert-${lang}-${name}`, lang, className: INPUT, value: draft[lang][name], required: true,
+      id: `alert-${lang}-${name}`, lang, className: INPUT, value: draft[lang][name], required: lang !== 'hi',
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
         setDraft({ ...draft, [lang]: { ...draft[lang], [name]: e.target.value } }),
     };
@@ -176,8 +190,8 @@ export const ScamAlertAdmin: React.FC = () => {
           </div>
           {data.digest ? (
             <>
-              <h4 lang={previewLang} className="text-sm font-bold text-primaryText">{data.digest[previewLang].title}</h4>
-              <AlertBody text={data.digest[previewLang]} lang={previewLang} />
+              <h4 lang={previewLang} className="text-sm font-bold text-primaryText">{inLang(data.digest, previewLang).title}</h4>
+              <AlertBody text={inLang(data.digest, previewLang)} lang={previewLang} />
             </>
           ) : <p className="text-sm text-secondaryText">No risky scans or complaints in the last 7 days, so there is no digest.</p>}
           <p className="text-xs text-secondaryText">Counted from Threat Scanner results and citizen complaints of the last 7 days. Built-in demo samples and [DEMO DATA] complaints are left out.</p>
@@ -187,10 +201,10 @@ export const ScamAlertAdmin: React.FC = () => {
       <Card>
         <form onSubmit={submit} className="space-y-4">
           <h3 ref={formTitle} tabIndex={-1} className="text-base font-bold text-primaryText">{editing ? 'Edit alert' : 'New alert'}</h3>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {LANGS.map(([lang, name]) => (
               <fieldset key={lang} className="space-y-3 min-w-0">
-                <legend className="text-sm font-bold text-primaryText mb-2">{name}</legend>
+                <legend className="text-sm font-bold text-primaryText mb-2">{name}{lang === 'hi' && ' (optional)'}</legend>
                 {field(lang, 'title', 'Title')}
                 {field(lang, 'description', 'Description', 4)}
                 {field(lang, 'red_flags', 'Warning signs (one per line)', 3)}

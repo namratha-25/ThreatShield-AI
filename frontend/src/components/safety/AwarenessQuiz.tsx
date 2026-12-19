@@ -1,21 +1,21 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Download, Lightbulb, PhoneCall, RotateCcw, Share2, Shield, X } from 'lucide-react';
 
 import { API_BASE, apiRequest } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import type { Lang } from './scamRoom';
+import { Lang, currentLang } from '../../i18n';
 import {
-  OptionId, QUIZ_UI, QuizCheck, QuizHistory, QuizReport, QuizStart, QuizStrings, formatDate,
+  OptionId, QuizCheck, QuizHistory, QuizReport, QuizStart, formatDate,
 } from './quizText';
 import './awarenessQuiz.css';
-
-const LANG_KEY = 'awareness_quiz_lang';
 
 async function downloadCertificate(attemptId: string, certificateId: string, lang: Lang) {
   const token = localStorage.getItem('threatshield_token');
   const res = await fetch(`${API_BASE}/safety/quiz/attempts/${attemptId}/certificate?lang=${lang}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: { 'Accept-Language': lang, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const url = URL.createObjectURL(await res.blob());
@@ -54,7 +54,7 @@ async function copyText(text: string) {
 interface PlayProps {
   quiz: QuizStart;
   lang: Lang;
-  t: QuizStrings;
+  t: TFunction;
   onFinished: (report: QuizReport) => void;
   onStartOver: () => void;
 }
@@ -119,11 +119,11 @@ const Play: React.FC<PlayProps> = ({ quiz, lang, t, onFinished, onStartOver }) =
   return (
     <div className="qz-panel">
       <div className="qz-meta">
-        <strong>{t.question(idx + 1, total)}</strong>
-        <span>{t.correctCount(rightCount)}</span>
+        <strong>{t('quiz.question', { n: idx + 1, total })}</strong>
+        <span>{t('quiz.correctCount', { n: rightCount })}</span>
       </div>
       <div
-        className="qz-progress" role="progressbar" aria-label={t.question(idx + 1, total)}
+        className="qz-progress" role="progressbar" aria-label={t('quiz.question', { n: idx + 1, total })}
         aria-valuemin={0} aria-valuemax={total} aria-valuenow={answered}
       >
         <i style={{ width: `${(answered / total) * 100}%` }} />
@@ -132,7 +132,7 @@ const Play: React.FC<PlayProps> = ({ quiz, lang, t, onFinished, onStartOver }) =
       <p className="qz-category">{category?.name[lang]}</p>
       <h3 className="qz-scenario" ref={scenarioRef} tabIndex={-1}>{q.scenario[lang]}</h3>
 
-      <div className="qz-options" role="group" aria-label={t.chooseLabel}>
+      <div className="qz-options" role="group" aria-label={t('quiz.chooseLabel')}>
         {q.options.map(o => {
           const isRight = result?.correct_answer === o.id;
           const isWrong = Boolean(result) && chosen === o.id && !isRight;
@@ -150,7 +150,7 @@ const Play: React.FC<PlayProps> = ({ quiz, lang, t, onFinished, onStartOver }) =
                 {(isRight || isWrong) && (
                   <small>
                     {isRight ? <Check size={15} aria-hidden="true" /> : <X size={15} aria-hidden="true" />}
-                    {isRight ? t.right : t.yourAnswer}
+                    {isRight ? t('quiz.right') : t('quiz.yourAnswer')}
                   </small>
                 )}
               </span>
@@ -158,27 +158,27 @@ const Play: React.FC<PlayProps> = ({ quiz, lang, t, onFinished, onStartOver }) =
           );
         })}
       </div>
-      <p className="qz-sr" role="status">{busy && !result ? t.checking : ''}</p>
+      <p className="qz-sr" role="status">{busy && !result ? t('quiz.checking') : ''}</p>
 
       {result && (
         <div className={`qz-feedback ${result.correct ? 'right' : 'wrong'}`}>
-          <h4 ref={feedbackRef} tabIndex={-1}>{result.correct ? t.right : t.wrong(result.correct_answer)}</h4>
+          <h4 ref={feedbackRef} tabIndex={-1}>{result.correct ? t('quiz.right') : t('quiz.wrong', { id: result.correct_answer })}</h4>
           <p>{result.explanation[lang]}</p>
           <p className="qz-tip">
             <Lightbulb size={20} aria-hidden="true" />
-            <span><b>{t.tip}</b>{result.tip[lang]}</span>
+            <span><b>{t('quiz.tip')}</b>{result.tip[lang]}</span>
           </p>
         </div>
       )}
 
       {error && (
         <div className="qz-error" role="alert">
-          <p>{error === 'check' ? t.checkError : t.finishError}</p>
+          <p>{error === 'check' ? t('quiz.checkError') : t('quiz.finishError')}</p>
           {/* The server may already hold this answer, so a retry always sends the same one. */}
           {error === 'check' && (
             <div className="qz-actions">
-              <button type="button" className="qz-btn primary" onClick={() => chosen && check(chosen)}>{t.tryAgain}</button>
-              <button type="button" className="qz-btn" onClick={onStartOver}>{t.startOver}</button>
+              <button type="button" className="qz-btn primary" onClick={() => chosen && check(chosen)}>{t('quiz.tryAgain')}</button>
+              <button type="button" className="qz-btn" onClick={onStartOver}>{t('quiz.startOver')}</button>
             </div>
           )}
         </div>
@@ -187,7 +187,7 @@ const Play: React.FC<PlayProps> = ({ quiz, lang, t, onFinished, onStartOver }) =
       {result && (
         <div className="qz-next">
           <button type="button" className="qz-btn primary" onClick={next} disabled={busy}>
-            {idx === total - 1 ? t.seeResult : t.next} <ArrowRight size={18} aria-hidden="true" />
+            {idx === total - 1 ? t('quiz.seeResult') : t('quiz.next')} <ArrowRight size={18} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -209,42 +209,42 @@ function rosette(turn: number): string {
 }
 const SEAL_RINGS = [0, 1, 2].map(rosette);
 
-const Certificate: React.FC<{ report: QuizReport; lang: Lang; t: QuizStrings }> = ({ report, lang, t }) => {
+const Certificate: React.FC<{ report: QuizReport; lang: Lang; t: TFunction }> = ({ report, lang, t }) => {
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { titleRef.current?.focus(); }, []);
   return (
     <article className={`qz-cert ${report.grade.id}`}>
       <div className="qz-cert-in">
         <p className="qz-cert-brand"><Shield size={22} aria-hidden="true" /> ThreatShield-AI</p>
-        <h3 className="qz-cert-title" ref={titleRef} tabIndex={-1}>{t.certTitle}</h3>
-        <p className="qz-cert-small">{t.presented}</p>
-        <p className="qz-cert-name">{report.name || t.anonymous}</p>
-        <p className="qz-cert-small">{t.completed}</p>
+        <h3 className="qz-cert-title" ref={titleRef} tabIndex={-1}>{t('quiz.certTitle')}</h3>
+        <p className="qz-cert-small">{t('quiz.presented')}</p>
+        <p className="qz-cert-name">{report.name || t('quiz.anonymous')}</p>
+        <p className="qz-cert-small">{t('quiz.completed')}</p>
         <p className="qz-cert-grade">{report.grade.title[lang]}</p>
         <p className="qz-cert-message">{report.grade.message[lang]}</p>
         <div className="qz-cert-foot">
-          <p><strong>{formatDate(report.finished_at, lang)}</strong><span>{t.date}</span></p>
-          <svg viewBox="0 0 128 128" className="qz-seal" role="img" aria-label={t.scoreLabel(report.score, report.max_score)}>
+          <p><strong>{formatDate(report.finished_at, lang)}</strong><span>{t('quiz.date')}</span></p>
+          <svg viewBox="0 0 128 128" className="qz-seal" role="img" aria-label={t('quiz.scoreLabel', { s: report.score, m: report.max_score })}>
             {SEAL_RINGS.map(d => <path key={d} d={d} fill="none" stroke="currentColor" strokeWidth="1.1" />)}
             <circle cx="64" cy="64" r="42" fill="currentColor" />
             <text x="64" y="70" textAnchor="middle" className="qz-seal-score">{report.score}</text>
             <text x="64" y="88" textAnchor="middle" className="qz-seal-max">/ {report.max_score}</text>
           </svg>
-          <p><strong className="qz-cert-id">{report.certificate_id}</strong><span>{t.certId}</span></p>
+          <p><strong className="qz-cert-id">{report.certificate_id}</strong><span>{t('quiz.certId')}</span></p>
         </div>
       </div>
     </article>
   );
 };
 
-const WeakSpots: React.FC<{ report: QuizReport; lang: Lang; t: QuizStrings }> = ({ report, lang, t }) => {
+const WeakSpots: React.FC<{ report: QuizReport; lang: Lang; t: TFunction }> = ({ report, lang, t }) => {
   const weak = report.weak_spots.map(w => w.category);
   return (
     <section className="qz-panel" aria-labelledby="qz-weak-title">
-      <h3 id="qz-weak-title" className="qz-h">{t.weakTitle}</h3>
+      <h3 id="qz-weak-title" className="qz-h">{t('quiz.weakTitle')}</h3>
       <div className="qz-weak">
         <div>
-          <h4 className="qz-sub">{t.scores}</h4>
+          <h4 className="qz-sub">{t('quiz.scores')}</h4>
           <ul className="qz-bars">
             {report.categories.map(c => (
               <li key={c.id}>
@@ -253,17 +253,17 @@ const WeakSpots: React.FC<{ report: QuizReport; lang: Lang; t: QuizStrings }> = 
                   {Array.from({ length: c.total }, (_, i) => <i key={i} className={i < c.correct ? 'on' : ''} />)}
                 </div>
                 <p className="qz-bar-note">
-                  <span>{t.rightOf(c.correct, c.total)}</span>
-                  {weak.includes(c.id) && <b>{t.practise}</b>}
+                  <span>{t('quiz.rightOf', { c: c.correct, total: c.total })}</span>
+                  {weak.includes(c.id) && <b>{t('quiz.practise')}</b>}
                 </p>
               </li>
             ))}
           </ul>
         </div>
         <div>
-          {report.weak_spots.length === 0 ? <p className="qz-perfect">{t.perfect}</p> : (
+          {report.weak_spots.length === 0 ? <p className="qz-perfect">{t('quiz.perfect')}</p> : (
             <>
-              <h4 className="qz-sub">{t.lessons}</h4>
+              <h4 className="qz-sub">{t('quiz.lessons')}</h4>
               {report.weak_spots.map(w => (
                 <div key={w.category} className="qz-lesson">
                   <h5>{w.name[lang]}</h5>
@@ -276,12 +276,12 @@ const WeakSpots: React.FC<{ report: QuizReport; lang: Lang; t: QuizStrings }> = 
       </div>
       <div className="qz-help">
         <div>
-          <h4>{t.helpTitle}</h4>
-          <p>{t.helpBody}</p>
+          <h4>{t('quiz.helpTitle')}</h4>
+          <p>{t('quiz.helpBody')}</p>
         </div>
         <div className="qz-actions">
-          <a className="qz-btn danger" href="tel:1930"><PhoneCall size={18} aria-hidden="true" /> {t.helpCall}</a>
-          <a className="qz-btn" href="https://cybercrime.gov.in" target="_blank" rel="noreferrer">{t.helpSite}</a>
+          <a className="qz-btn danger" href="tel:1930"><PhoneCall size={18} aria-hidden="true" /> {t('quiz.helpCall')}</a>
+          <a className="qz-btn" href="https://cybercrime.gov.in" target="_blank" rel="noreferrer">{t('quiz.helpSite')}</a>
         </div>
       </div>
     </section>
@@ -296,7 +296,8 @@ export const AwarenessQuiz: React.FC = () => {
   const { user, hasRole } = useAuth();
   const canSave = hasRole('citizen');
 
-  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem(LANG_KEY) === 'te' ? 'te' : 'en'));
+  const { t } = useTranslation();
+  const lang = currentLang();
   const [name, setName] = useState('');
   const [quiz, setQuiz] = useState<QuizStart | null>(null);
   const [report, setReport] = useState<QuizReport | null>(null);
@@ -306,7 +307,6 @@ export const AwarenessQuiz: React.FC = () => {
   const [historyError, setHistoryError] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
   const [notice, setNotice] = useState<'copied' | 'copyError' | 'downloadError' | null>(null);
-  const t: QuizStrings = QUIZ_UI[lang];
 
   // OTP sign-ups are stored under a placeholder, which nobody wants on a certificate.
   useEffect(() => {
@@ -327,11 +327,6 @@ export const AwarenessQuiz: React.FC = () => {
     }
   }, [canSave, user?.id]);
   useEffect(() => { void loadHistory(); }, [loadHistory]);
-
-  const pickLang = (next: Lang) => {
-    localStorage.setItem(LANG_KEY, next);
-    setLang(next);
-  };
 
   const start = async () => {
     setStarting(true);
@@ -371,7 +366,7 @@ export const AwarenessQuiz: React.FC = () => {
 
   const share = async (r: QuizReport) => {
     try {
-      await copyText(t.shareText(r.score, r.max_score, r.grade.title[lang]));
+      await copyText(t('quiz.shareText', { s: r.score, m: r.max_score, grade: r.grade.title[lang] }));
       setNotice('copied');
     } catch {
       setNotice('copyError');
@@ -382,19 +377,15 @@ export const AwarenessQuiz: React.FC = () => {
   const willSave = report ? report.saved : quiz ? quiz.will_save : canSave;
   const saveNote = (
     <p className="qz-note">
-      {willSave ? t.savedNote : user && !canSave ? t.staffNote : t.guestNote}
-      {!willSave && (!user || canSave) && <> <Link to="/login">{t.signIn}</Link></>}
+      {willSave ? t('quiz.savedNote') : user && !canSave ? t('quiz.staffNote') : t('quiz.guestNote')}
+      {!willSave && (!user || canSave) && <> <Link to="/login">{t('quiz.signIn')}</Link></>}
     </p>
   );
 
   return (
-    <section className="qz" lang={lang} aria-label={t.title}>
+    <section className="qz" lang={lang} aria-label={t('quiz.title')}>
       <div className="qz-head">
-        <h2>{t.title}</h2>
-        <div className="qz-lang" role="group" aria-label="Language / భాష">
-          <button type="button" lang="en" aria-pressed={lang === 'en'} onClick={() => pickLang('en')}>EN</button>
-          <button type="button" lang="te" aria-pressed={lang === 'te'} onClick={() => pickLang('te')}>తెలుగు</button>
-        </div>
+        <h2>{t('quiz.title')}</h2>
       </div>
 
       {quiz ? (
@@ -410,36 +401,36 @@ export const AwarenessQuiz: React.FC = () => {
               type="button" className="qz-btn primary" disabled={downloading !== null}
               onClick={() => download(report.attempt_id, report.certificate_id)}
             >
-              <Download size={18} aria-hidden="true" /> {downloading === report.attempt_id ? t.downloading : t.download}
+              <Download size={18} aria-hidden="true" /> {downloading === report.attempt_id ? t('quiz.downloading') : t('quiz.download')}
             </button>
             <button type="button" className="qz-btn" disabled={starting} onClick={start}>
-              <RotateCcw size={18} aria-hidden="true" /> {t.retake}
+              <RotateCcw size={18} aria-hidden="true" /> {t('quiz.retake')}
             </button>
             <button type="button" className="qz-btn" onClick={() => share(report)}>
-              <Share2 size={18} aria-hidden="true" /> {t.share}
+              <Share2 size={18} aria-hidden="true" /> {t('quiz.share')}
             </button>
           </div>
         </>
       ) : (
         <form className="qz-panel qz-intro" onSubmit={e => { e.preventDefault(); void start(); }}>
-          <p className="qz-lead">{t.intro}</p>
+          <p className="qz-lead">{t('quiz.intro')}</p>
           <div className="qz-field">
-            <label htmlFor="qz-name">{t.nameLabel}</label>
+            <label htmlFor="qz-name">{t('quiz.nameLabel')}</label>
             <input
               id="qz-name" type="text" value={name} maxLength={60} autoComplete="name"
               aria-describedby="qz-name-hint" onChange={e => setName(e.target.value)}
             />
-            <small id="qz-name-hint">{t.nameHint}</small>
+            <small id="qz-name-hint">{t('quiz.nameHint')}</small>
           </div>
           <button type="submit" className="qz-btn primary" disabled={starting}>
-            {starting ? t.starting : t.start} <ArrowRight size={18} aria-hidden="true" />
+            {starting ? t('quiz.starting') : t('quiz.start')} <ArrowRight size={18} aria-hidden="true" />
           </button>
           {saveNote}
         </form>
       )}
 
       <div role="status" className={notice || startError ? 'qz-toast' : 'qz-sr'}>
-        {startError ? t.startError : notice ? t[notice] : ''}
+        {startError ? t('quiz.startError') : notice ? t(`quiz.${notice}`) : ''}
       </div>
 
       {report && !quiz && (
@@ -451,26 +442,26 @@ export const AwarenessQuiz: React.FC = () => {
 
       {!quiz && canSave && (history || historyError) && (
         <section className="qz-panel" aria-labelledby="qz-history-title">
-          <h3 id="qz-history-title" className="qz-h">{t.historyTitle}</h3>
+          <h3 id="qz-history-title" className="qz-h">{t('quiz.historyTitle')}</h3>
           {historyError && (
             <div className="qz-error" role="alert">
-              <p>{t.historyError}</p>
-              <button type="button" className="qz-btn" onClick={loadHistory}>{t.tryAgain}</button>
+              <p>{t('quiz.historyError')}</p>
+              <button type="button" className="qz-btn" onClick={loadHistory}>{t('quiz.tryAgain')}</button>
             </div>
           )}
-          {history && history.total_attempts === 0 && <p className="qz-note">{t.historyEmpty}</p>}
+          {history && history.total_attempts === 0 && <p className="qz-note">{t('quiz.historyEmpty')}</p>}
           {history && history.total_attempts > 0 && (
             <>
               <dl className="qz-stats">
-                <div><dt>{t.best}</dt><dd>{history.best_score}/100</dd></div>
+                <div><dt>{t('quiz.best')}</dt><dd>{history.best_score}/100</dd></div>
                 <div>
-                  <dt>{t.change}</dt>
+                  <dt>{t('quiz.change')}</dt>
                   <dd>
-                    {history.improvement === null ? t.firstAttempt
-                      : history.improvement === 0 ? t.noChange : t.points(history.improvement)}
+                    {history.improvement === null ? t('quiz.firstAttempt')
+                      : history.improvement === 0 ? t('quiz.noChange') : t('quiz.points', { change: `${history.improvement > 0 ? '+' : '−'}${Math.abs(history.improvement)}` })}
                   </dd>
                 </div>
-                <div><dt>{t.total}</dt><dd>{history.total_attempts}</dd></div>
+                <div><dt>{t('quiz.total')}</dt><dd>{history.total_attempts}</dd></div>
               </dl>
               <ol className="qz-history">
                 {history.attempts.map(a => {
@@ -481,7 +472,7 @@ export const AwarenessQuiz: React.FC = () => {
                       <p>{a.grade.title[lang]}<small>{date}</small></p>
                       <button
                         type="button" className="qz-btn" disabled={downloading !== null}
-                        aria-label={t.pdfFor(date, a.score)} onClick={() => download(a.attempt_id, a.certificate_id)}
+                        aria-label={t('quiz.pdfFor', { date, score: a.score })} onClick={() => download(a.attempt_id, a.certificate_id)}
                       >
                         <Download size={16} aria-hidden="true" /> PDF
                       </button>

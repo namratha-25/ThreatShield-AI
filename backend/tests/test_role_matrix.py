@@ -59,7 +59,7 @@ allow(PUBLIC,
 
 # Any account, for its own data only
 allow(ALL,
-      "GET /api/auth/me", "POST /api/auth/logout",
+      "GET /api/auth/me", "PUT /api/auth/me/language", "POST /api/auth/logout",
       "GET /api/notifications", "PATCH /api/notifications/{notification_id}/read", "POST /api/notifications/mark-all-read")
 
 # A citizen only their own complaints: see test_complaints_are_for_the_owner_and_staff

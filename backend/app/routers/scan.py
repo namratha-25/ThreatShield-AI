@@ -2,11 +2,12 @@ import hashlib
 import time
 from typing import Optional
 
-from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.routing import APIRoute
 
 from backend.app.core.rate_limit import auth_rate_limiter, extract_client_ip
+from backend.app.i18n import get_language, localize
 from backend.app.schemas.scan import ScanResponse
 from backend.app.services import scam_digest, scanner, threat_intel
 
@@ -61,9 +62,11 @@ async def scan(
     url: Optional[str] = Form(None, description="A web link"),
     file: Optional[UploadFile] = File(None, description="Any file up to 10 MB. Only its SHA-256 is checked; it is not kept"),
     sample: bool = Form(False, description="True for the built-in demo samples, which are not counted in the weekly digest"),
+    lang: str = Depends(get_language),
 ):
     """
     Scans one message, link or file. Send a form with exactly one of the three fields.
+    The reasons come back in the language of the Accept-Language header (en, te or hi).
     For the weekly scam digest, a risky result is counted by scam type only. The content is not stored.
     """
     started = time.perf_counter()
@@ -99,4 +102,5 @@ async def scan(
 
     if not sample:
         background.add_task(scam_digest.record_scan, result["type"], message or url or "", result["verdict"])
+    result = localize(result, lang, ("detail", "message", "label", "source"))
     return {**result, "time_ms": round((time.perf_counter() - started) * 1000)}

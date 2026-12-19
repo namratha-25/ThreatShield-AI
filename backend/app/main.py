@@ -2,14 +2,17 @@ import json
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.app.config import settings
 from backend.app.core import log_redaction
 from backend.app.core.uploads import BodySizeLimit
 from backend.app.database import engine, Base, AsyncSessionLocal
+from backend.app.i18n import get_language, translate
 from backend.app.ml.classifier import load_models
 from backend.app.services import threat_intel
 from backend.app.services.scam_alert_service import create_scheduler
@@ -72,7 +75,7 @@ def server_error(request: Request, exc: Exception) -> JSONResponse:
     logger.error("Unhandled exception on %s %s: %s", request.method, request.url.path, type(exc).__name__, exc_info=exc)
     return JSONResponse(
         status_code=500,
-        content={"detail": "An internal server error occurred while processing the security request."}
+        content={"detail": translate("An internal server error occurred while processing the security request.", get_language(request))}
     )
 
 
@@ -168,13 +171,26 @@ async def health_check():
     }
 
 
+ERROR_LIMITS = ("min_length", "max_length", "gt", "ge", "lt", "le", "expected")
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error_in_language(request: Request, exc: StarletteHTTPException):
+    """Every error the app raises on purpose, in the language of the request."""
+    if isinstance(exc.detail, str):
+        exc.detail = translate(exc.detail, get_language(request))
+    return await http_exception_handler(request, exc)
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request, exc):
     """
     422 without echoing the rejected input: the default handler repeats it back, which
     leaks whatever was sent (passwords, PINs) and turns NaN or broken unicode into a 500.
     """
-    errors = [{"type": e["type"], "loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]
+    # ctx holds our own limits, such as max_length. The web page needs them to word the error in Telugu or Hindi
+    errors = [{"type": e["type"], "loc": e["loc"], "msg": e["msg"],
+               "ctx": {k: v for k, v in e.get("ctx", {}).items() if k in ERROR_LIMITS}} for e in exc.errors()]
     return Response(
         content=json.dumps({"detail": errors}),  # ASCII-escaped, so any text is encodable
         status_code=422,

@@ -32,7 +32,7 @@ class AlertSubscription(Base):
 
     user_id = Column(String, ForeignKey("users.id"), primary_key=True)
     active = Column(Boolean, default=True, nullable=False)
-    language = Column(String(2), default="en", nullable=False)  # en, te
+    language = Column(String(2), default="en", nullable=False)  # en, te, hi
     email = Column(String(254), nullable=True)                  # optional; citizen accounts have no real address
     updated_at = Column(DateTime, default=_now, onupdate=_now, nullable=False)
 

@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { currentLang, dateLocale, useLabel, useLanguageChange } from '../../i18n';
 import { Bell, Check, CheckCheck, Clock, ShieldAlert, FileText, AlertTriangle } from 'lucide-react';
 import { Notification } from '../../types';
 import { Badge } from '../ui/Badge';
@@ -14,6 +16,8 @@ interface NotificationDropdownProps {
 }
 
 export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSelectCase, onSelectAlert }) => {
+  const { t } = useTranslation();
+  const label = useLabel();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [isOpen, setIsOpen] = useState<boolean>(false);
@@ -31,6 +35,8 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
     };
   }, [filterUnreadOnly]);
 
+  useLanguageChange(() => { void fetchNotifications(); });
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
@@ -46,7 +52,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
       const token = localStorage.getItem('token') || localStorage.getItem('threatshield_token');
       const url = filterUnreadOnly ? '/api/notifications?unread_only=true' : '/api/notifications';
       const res = await fetch(url, {
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { 'Accept-Language': currentLang(), ...(token ? { Authorization: `Bearer ${token}` } : {}) }
       });
       if (res.ok) {
         const data = await res.json();
@@ -131,8 +137,8 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="relative p-2 rounded-xl bg-secondaryBg hover:bg-cardBg border border-shieldBorder text-secondaryText hover:text-primaryText transition flex items-center justify-center focus:outline-none focus:ring-1 focus:ring-electricCyan"
-        title={onSelectAlert ? 'Notifications' : 'Case Notifications & Supervisor Directives'}
-        aria-label={`Notifications, ${unreadCount} unread`}
+        title={onSelectAlert ? t('bell.notifications') : 'Case Notifications & Supervisor Directives'}
+        aria-label={t('bell.notificationsUnread', { unreadCount })}
         aria-expanded={isOpen}
       >
         <Bell className="w-5 h-5" />
@@ -149,10 +155,10 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
           <div className="flex items-center justify-between px-4 py-3 border-b border-shieldBorder bg-secondaryBg/80">
             <div className="flex items-center gap-2">
               <Bell className="w-4 h-4 text-electricCyan" />
-              <span className="text-xs font-bold uppercase tracking-wider text-primaryText">Notifications</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-primaryText">{t('bell.notifications')}</span>
               {unreadCount > 0 && (
                 <span className="px-1.5 py-0.2 rounded-full bg-red-500/20 text-red-400 text-[10px] font-bold border border-red-500/30">
-                  {unreadCount} new
+                  {t('bell.new', { unreadCount })}
                 </span>
               )}
             </div>
@@ -164,7 +170,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
                   filterUnreadOnly ? 'bg-electricCyan/20 text-electricCyan font-semibold' : 'text-secondaryText hover:text-primaryText'
                 }`}
               >
-                {filterUnreadOnly ? 'Showing Unread' : 'Filter Unread'}
+                {filterUnreadOnly ? t('bell.showingUnread') : t('bell.filterUnread')}
               </button>
               {unreadCount > 0 && (
                 <button
@@ -173,7 +179,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
                   disabled={isLoading}
                   className="text-[11px] text-electricCyan hover:underline font-medium disabled:opacity-50"
                 >
-                  Mark all read
+                  {t('bell.markAllRead')}
                 </button>
               )}
             </div>
@@ -184,7 +190,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
             {notifications.length === 0 ? (
               <div className="p-8 text-center text-secondaryText text-xs">
                 <CheckCheck className="w-8 h-8 mx-auto mb-2 opacity-40 text-emerald-400" />
-                No {filterUnreadOnly ? 'unread ' : ''}notifications at this time.
+                {filterUnreadOnly ? t('bell.noUnreadNotificationsAtThisTime') : t('bell.noNotificationsAtThisTime')}
               </div>
             ) : (
               notifications.map((notif) => (
@@ -200,9 +206,9 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1 mb-1">
-                      <h4 className="text-xs font-semibold text-primaryText truncate">{notif.title}</h4>
+                      <h4 className="text-xs font-semibold text-primaryText break-words min-w-0">{notif.title}</h4>
                       <span className="text-[10px] text-secondaryText shrink-0 font-mono">
-                        {utcDate(notif.created_at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                        {utcDate(notif.created_at).toLocaleString(dateLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
                     <p className="text-[11px] text-secondaryText line-clamp-2 leading-relaxed mb-1.5">
@@ -219,7 +225,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
                           variant={notif.priority === 'critical' || notif.priority === 'high' ? 'critical' : 'neutral'}
                           className="text-[9px] px-1.5 py-0"
                         >
-                          {notif.priority}
+                          {label(notif.priority)}
                         </Badge>
                       </div>
                       {!notif.is_read && (
@@ -227,9 +233,9 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
                           type="button"
                           onClick={(e) => handleMarkAsRead(notif.id, e)}
                           className="text-[10px] text-secondaryText hover:text-electricCyan flex items-center gap-0.5 font-medium"
-                          title="Mark as read"
+                          title={t('bell.markAsRead')}
                         >
-                          <Check className="w-3 h-3" /> Read
+                          <Check className="w-3 h-3" />{' '}{t('bell.read')}
                         </button>
                       )}
                     </div>
@@ -241,7 +247,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
 
           {/* Footer */}
           <div className="p-2 border-t border-shieldBorder bg-secondaryBg/40 text-center text-[10px] text-secondaryText font-mono">
-            {onSelectAlert ? 'Select a scam alert to read it in full' : 'Directives & Assignment Updates Sync Live'}
+            {onSelectAlert ? t('bell.selectAScamAlertToRead') : 'Directives & Assignment Updates Sync Live'}
           </div>
         </div>
       )}

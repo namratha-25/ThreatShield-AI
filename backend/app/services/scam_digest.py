@@ -23,42 +23,49 @@ logger = logging.getLogger("threatshield.scam_digest")
 IST = timezone(timedelta(hours=5, minutes=30))
 DAYS = 7
 
-# key: (pattern, English, Telugu). The first pattern that matches wins, so specific types come first.
+# key: (pattern, English, Telugu, Hindi). The first pattern that matches wins, so specific types come first.
 SCAM_TYPES = {
-    "arrest": (r"digital arrest|arrest warrant|\bcbi\b|customs officer|డిజిటల్ అరెస్ట్|అరెస్ట్",
-               "Fake police or digital arrest call", "నకిలీ పోలీస్ లేదా డిజిటల్ అరెస్ట్ కాల్"),
-    "electricity": (r"electricity|power (?:cut|supply|bill)|current bill|విద్యుత్|కరెంట్|కరెంటు",
-                    "Electricity bill threat", "కరెంట్ బిల్లు బెదిరింపు"),
-    "job": (r"\bjobs?\b|recruitment|part[- ]?time|work from home|offer letter|ఉద్యోగ|జాబ్|పార్ట్ ?టైమ్",
-            "Fake job or part-time work", "నకిలీ ఉద్యోగం లేదా పార్ట్‌టైమ్ పని"),
-    "prize": (r"lottery|lucky draw|\bprize|you(?: have|'ve)? won|\bkbc\b|లాటరీ|బహుమతి|లక్కీ",
-              "Lottery or prize scam", "లాటరీ లేదా బహుమతి మోసం"),
-    "parcel": (r"parcel|courier|customs (?:duty|fee)|delivery fee|పార్సెల్|కొరియర్",
-               "Fake parcel or courier message", "నకిలీ పార్సెల్ లేదా కొరియర్ సందేశం"),
-    "loan": (r"\bloans?\b|లోన్|రుణ", "Loan scam", "లోన్ మోసం"),
-    "identity": (r"identity theft|sim[- ]?swap|సిమ్ స్వాప్", "Identity theft or SIM swap", "గుర్తింపు దొంగతనం లేదా సిమ్ స్వాప్"),
-    "impersonation": (r"deepfake|voice clon|impersonat|డీప్‌?ఫేక్", "Deepfake or impersonation", "డీప్‌ఫేక్ లేదా వేరొకరిలా నటించే మోసం"),
-    "malware": (r"malware|\.apk\b|steganograph|anydesk|teamviewer", "Harmful file or app", "హానికరమైన ఫైల్ లేదా యాప్"),
-    "bank_kyc": (r"\bkyc\b|account (?:will be |is |has been )?(?:blocked|suspended|frozen)|net ?banking|కేవైసీ|ఖాతా బ్లాక్",
-                 "Fake bank or KYC message", "నకిలీ బ్యాంక్ లేదా KYC సందేశం"),
-    "upi": (r"\bupi\b|refund|collect request|cashback|qr code|యూపీఐ|రీఫండ్", "UPI payment or refund scam", "UPI చెల్లింపు లేదా రీఫండ్ మోసం"),
-    "link": (r"phishing|https?://|www\.", "Phishing message or link", "ఫిషింగ్ సందేశం లేదా లింక్"),
-    "other": (r"(?!)", "Other scam", "ఇతర మోసం"),
+    "arrest": (r"digital arrest|arrest warrant|\bcbi\b|customs officer|డిజిటల్ అరెస్ట్|అరెస్ట్|गिरफ़्तार|गिरफ्तार|अरेस्ट",
+               "Fake police or digital arrest call", "నకిలీ పోలీస్ లేదా డిజిటల్ అరెస్ట్ కాల్",
+               "नकली पुलिस या डिजिटल अरेस्ट कॉल"),
+    "electricity": (r"electricity|power (?:cut|supply|bill)|current bill|విద్యుత్|కరెంట్|కరెంటు|बिजली",
+                    "Electricity bill threat", "కరెంట్ బిల్లు బెదిరింపు", "बिजली बिल की धमकी"),
+    "job": (r"\bjobs?\b|recruitment|part[- ]?time|work from home|offer letter|ఉద్యోగ|జాబ్|పార్ట్ ?టైమ్|नौकरी|जॉब|पार्ट[- ]?टाइम",
+            "Fake job or part-time work", "నకిలీ ఉద్యోగం లేదా పార్ట్‌టైమ్ పని", "नकली नौकरी या पार्ट-टाइम काम"),
+    "prize": (r"lottery|lucky draw|\bprize|you(?: have|'ve)? won|\bkbc\b|లాటరీ|బహుమతి|లక్కీ|लॉटरी|इनाम|लकी ड्रॉ",
+              "Lottery or prize scam", "లాటరీ లేదా బహుమతి మోసం", "लॉटरी या इनाम की ठगी"),
+    "parcel": (r"parcel|courier|customs (?:duty|fee)|delivery fee|పార్సెల్|కొరియర్|पार्सल|कूरियर|कोरियर",
+               "Fake parcel or courier message", "నకిలీ పార్సెల్ లేదా కొరియర్ సందేశం", "नकली पार्सल या कूरियर मैसेज"),
+    "loan": (r"\bloans?\b|లోన్|రుణ|लोन|कर्ज़|कर्ज", "Loan scam", "లోన్ మోసం", "लोन की ठगी"),
+    "identity": (r"identity theft|sim[- ]?swap|సిమ్ స్వాప్|सिम स्वैप", "Identity theft or SIM swap", "గుర్తింపు దొంగతనం లేదా సిమ్ స్వాప్",
+                 "पहचान की चोरी या सिम स्वैप"),
+    "impersonation": (r"deepfake|voice clon|impersonat|డీప్‌?ఫేక్|डीप ?फ\u093c?ेक", "Deepfake or impersonation", "డీప్‌ఫేక్ లేదా వేరొకరిలా నటించే మోసం",
+                      "डीपफेक या किसी और का रूप धरना"),
+    "malware": (r"malware|\.apk\b|steganograph|anydesk|teamviewer", "Harmful file or app", "హానికరమైన ఫైల్ లేదా యాప్", "नुकसान पहुँचाने वाली फ़ाइल या ऐप"),
+    "bank_kyc": (r"\bkyc\b|account (?:will be |is |has been )?(?:blocked|suspended|frozen)|net ?banking|కేవైసీ|ఖాతా బ్లాక్|केवाईसी|खाता .{0,12}ब्लॉक",
+                 "Fake bank or KYC message", "నకిలీ బ్యాంక్ లేదా KYC సందేశం", "नकली बैंक या KYC मैसेज"),
+    "upi": (r"\bupi\b|refund|collect request|cashback|qr code|యూపీఐ|రీఫండ్|यूपीआई|रिफंड", "UPI payment or refund scam", "UPI చెల్లింపు లేదా రీఫండ్ మోసం",
+            "UPI भुगतान या रिफंड की ठगी"),
+    "link": (r"phishing|https?://|www\.", "Phishing message or link", "ఫిషింగ్ సందేశం లేదా లింక్", "नकली मैसेज या लिंक"),
+    "other": (r"(?!)", "Other scam", "ఇతర మోసం", "दूसरी ठगी"),
 }
 
 RED_FLAGS = {
-    "urgent": (r"urgent|immediate|within \d+ (?:minutes?|hours?)|\btonight\b|\btoday\b|వెంటనే|అత్యవసర|ఈ ?రోజే|ఈ రాత్రి", "urgent / immediately", "వెంటనే / అత్యవసరం"),
-    "blocked": (r"\bblock(?:ed)?\b|suspen|disconnect|cut off|deactivat|బ్లాక్|కట్ చేయ|నిలిపివేయ", "blocked / disconnected", "బ్లాక్ / కట్ చేస్తాం"),
-    "kyc": (r"\bkyc\b|కేవైసీ", "KYC", "KYC"),
-    "otp": (r"\botp\b|one[- ]time password|ఓటీపీ", "OTP", "OTP"),
-    "pin": (r"\bupi pin\b|\bpin\b|పిన్", "UPI PIN", "UPI పిన్"),
-    "refund": (r"refund|cashback|రీఫండ్|క్యాష్‌?బ్యాక్", "refund / cashback", "రీఫండ్ / క్యాష్‌బ్యాక్"),
-    "prize": (r"\bprize|lottery|\bwon\b|బహుమతి|లాటరీ", "prize / lottery", "బహుమతి / లాటరీ"),
-    "deposit": (r"deposit|registration fee|processing fee|verification fee|security fee|డిపాజిట్|ఫీజు", "deposit / fee", "డిపాజిట్ / ఫీజు"),
-    "job": (r"\bjobs?\b|earn|part[- ]?time|ఉద్యోగ|సంపాదించ", "job / earn money", "ఉద్యోగం / డబ్బు సంపాదించండి"),
-    "free": (r"\bfree\b|ఉచిత", "free", "ఉచితం"),
-    "link": (r"https?://|www\.|click|లింక్", "click this link", "ఈ లింక్ నొక్కండి"),
-    "arrest": (r"arrest|\bpolice\b|court|అరెస్ట్|పోలీస్", "police / arrest", "పోలీస్ / అరెస్ట్"),
+    "urgent": (r"urgent|immediate|within \d+ (?:minutes?|hours?)|\btonight\b|\btoday\b|వెంటనే|అత్యవసర|ఈ ?రోజే|ఈ రాత్రి|तुरंत|तत्काल|फौरन|आज ही|आज रात",
+               "urgent / immediately", "వెంటనే / అత్యవసరం", "तुरंत / तत्काल"),
+    "blocked": (r"\bblock(?:ed)?\b|suspen|disconnect|cut off|deactivat|బ్లాక్|కట్ చేయ|నిలిపివేయ|ब्लॉक|काट दी|काट दिया|बंद हो",
+                "blocked / disconnected", "బ్లాక్ / కట్ చేస్తాం", "ब्लॉक / काट देंगे"),
+    "kyc": (r"\bkyc\b|కేవైసీ|केवाईसी", "KYC", "KYC", "KYC"),
+    "otp": (r"\botp\b|one[- ]time password|ఓటీపీ|ओटीपी", "OTP", "OTP", "OTP"),
+    "pin": (r"\bupi pin\b|\bpin\b|పిన్|पिन", "UPI PIN", "UPI పిన్", "UPI PIN"),
+    "refund": (r"refund|cashback|రీఫండ్|క్యాష్‌?బ్యాక్|रिफंड|कैशबैक", "refund / cashback", "రీఫండ్ / క్యాష్‌బ్యాక్", "रिफंड / कैशबैक"),
+    "prize": (r"\bprize|lottery|\bwon\b|బహుమతి|లాటరీ|इनाम|लॉटरी", "prize / lottery", "బహుమతి / లాటరీ", "इनाम / लॉटरी"),
+    "deposit": (r"deposit|registration fee|processing fee|verification fee|security fee|డిపాజిట్|ఫీజు|डिपॉज़िट|डिपॉजिट|फ़ीस|फीस",
+                "deposit / fee", "డిపాజిట్ / ఫీజు", "जमा राशि / फ़ीस"),
+    "job": (r"\bjobs?\b|earn|part[- ]?time|ఉద్యోగ|సంపాదించ|नौकरी|कमाएँ|कमाएं|कमाई", "job / earn money", "ఉద్యోగం / డబ్బు సంపాదించండి", "नौकरी / पैसे कमाएँ"),
+    "free": (r"\bfree\b|ఉచిత|मुफ़्त|मुफ्त", "free", "ఉచితం", "मुफ़्त"),
+    "link": (r"https?://|www\.|click|లింక్|लिंक", "click this link", "ఈ లింక్ నొక్కండి", "इस लिंक पर क्लिक करें"),
+    "arrest": (r"arrest|\bpolice\b|court|అరెస్ట్|పోలీస్|गिरफ़्तार|गिरफ्तार|अरेस्ट|पुलिस", "police / arrest", "పోలీస్ / అరెస్ట్", "पुलिस / गिरफ्तारी"),
 }
 
 ACTIONS = {
@@ -68,6 +75,9 @@ ACTIONS = {
     "te": ["OTP, పిన్ లేదా పాస్‌వర్డ్ ఎవరికీ చెప్పకండి. డబ్బు అందుకోవడానికి UPI పిన్ అవసరం లేదు.",
            "అనుకోని సందేశాల్లోని లింక్‌లు తెరవకండి. అధికారిక వెబ్‌సైట్ చిరునామాను మీరే టైప్ చేయండి.",
            "డబ్బు పోతే వెంటనే 1930కి కాల్ చేయండి లేదా cybercrime.gov.in లో ఫిర్యాదు చేయండి."],
+    "hi": ["OTP, PIN या पासवर्ड किसी को न बताएँ। पैसे पाने के लिए UPI PIN की ज़रूरत नहीं होती।",
+           "अचानक आए मैसेज के लिंक न खोलें। आधिकारिक वेबसाइट का पता खुद टाइप करें।",
+           "पैसे चले जाएँ तो तुरंत 1930 पर कॉल करें या cybercrime.gov.in पर शिकायत करें।"],
 }
 
 
@@ -106,7 +116,7 @@ def _complaint_type(complaint: CitizenComplaint) -> str:
 
 
 async def build_digest(db: AsyncSession, now: Optional[datetime] = None) -> Optional[dict]:
-    """The digest in both languages, or None if nothing was reported in the last 7 days."""
+    """The digest in every language, or None if nothing was reported in the last 7 days."""
     now = now or datetime.now(timezone.utc)
     since = now - timedelta(days=DAYS)
     scans = (await db.execute(select(ScamScanStat).where(
@@ -139,5 +149,11 @@ async def build_digest(db: AsyncSession, now: Optional[datetime] = None) -> Opti
             "description": f"గత {DAYS} రోజుల్లో థ్రెట్ స్కానర్ గుర్తించిన ప్రమాదకర అంశాలు: {len(scans)}. పౌరులు చేసిన ఫిర్యాదులు: {len(complaints)}. "
                            "ఎక్కువగా కనిపించిన మోసాలు ఇవి.",
             "types": top(types, SCAM_TYPES, 2), "words": top(flags, RED_FLAGS, 2), "actions": ACTIONS["te"],
+        },
+        "hi": {
+            "title": f"इस हफ़्ते की ठगी का सार, {first} से {last} तक",
+            "description": f"पिछले {DAYS} दिनों में खतरा स्कैनर ने {len(scans)} खतरनाक चीज़ें पकड़ीं। नागरिकों की शिकायतें: {len(complaints)}। "
+                           "सबसे आम ठगी ये थीं।",
+            "types": top(types, SCAM_TYPES, 3), "words": top(flags, RED_FLAGS, 3), "actions": ACTIONS["hi"],
         },
     }

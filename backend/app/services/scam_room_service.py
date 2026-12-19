@@ -1,7 +1,7 @@
 """
 Live Scam Room: scenario loading, validation and server-side grading.
 
-Scenarios live in backend/app/content/scam_room_scenarios.json (English + Telugu).
+Scenarios live in backend/app/content/scam_room_scenarios.json (English, Telugu, Hindi).
 Grading happens here, never in the browser, so a client cannot report its own score.
 """
 import json
@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional
 from backend.app.core.rate_limit import SlidingWindowRateLimiter
 
 SCENARIO_FILE = Path(__file__).resolve().parent.parent / "content" / "scam_room_scenarios.json"
-LANGS = ("en", "te")
+LANGS = ("en", "te", "hi")
 ACTIONS = ("pay", "reply", "block")
 
 # Points: correct on the first move, correct after replying once, wrong.
@@ -32,9 +32,9 @@ class InvalidAttempt(ValueError):
     """Raised when an attempt's actions or flags are not valid for its scenario."""
 
 
-def _require_bilingual(value: Any, where: str) -> None:
+def _require_text(value: Any, where: str) -> None:
     if not isinstance(value, dict) or any(not isinstance(value.get(l), str) or not value.get(l).strip() for l in LANGS):
-        raise ScenarioDataError(f"{where} must have non-empty 'en' and 'te' text")
+        raise ScenarioDataError(f"{where} must have non-empty text in en, te and hi")
 
 
 def validate_scenarios(data: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -53,8 +53,8 @@ def validate_scenarios(data: Dict[str, Any]) -> List[Dict[str, Any]]:
         if sc.get("kind") not in ("scam", "genuine"):
             raise ScenarioDataError(f"{where}: kind must be 'scam' or 'genuine'")
         for key in ("title", "setup", "notification"):
-            _require_bilingual(sc.get(key), f"{where}.{key}")
-        _require_bilingual(sc.get("contact", {}).get("name"), f"{where}.contact.name")
+            _require_text(sc.get(key), f"{where}.{key}")
+        _require_text(sc.get("contact", {}).get("name"), f"{where}.contact.name")
         if not isinstance(sc.get("balance"), int) or sc["balance"] <= 0:
             raise ScenarioDataError(f"{where}: balance must be a positive integer")
 
@@ -64,7 +64,7 @@ def validate_scenarios(data: Dict[str, Any]) -> List[Dict[str, Any]]:
         if not sc.get("messages"):
             raise ScenarioDataError(f"{where}: needs at least one message")
         for m in all_msgs:
-            _require_bilingual(m, f"{where}.message {m.get('id')}")
+            _require_text(m, f"{where}.message {m.get('id')}")
             if not m.get("id") or m["id"] in messages:
                 raise ScenarioDataError(f"{where}: missing or duplicate message id {m.get('id')!r}")
             messages[m["id"]] = m
@@ -73,7 +73,7 @@ def validate_scenarios(data: Dict[str, Any]) -> List[Dict[str, Any]]:
             if not reply or not reply.get("follow_up"):
                 raise ScenarioDataError(f"{where}: a scam needs a reply with follow-up messages")
         if reply:
-            _require_bilingual(reply.get("text"), f"{where}.reply.text")
+            _require_text(reply.get("text"), f"{where}.reply.text")
 
         flag_ids = set()
         for f in sc.get("flags", []):
@@ -84,8 +84,8 @@ def validate_scenarios(data: Dict[str, Any]) -> List[Dict[str, Any]]:
             msg = messages.get(f.get("message"))
             if msg is None:
                 raise ScenarioDataError(f"{where}.{fid}: unknown message {f.get('message')!r}")
-            _require_bilingual(f.get("phrase"), f"{where}.{fid}.phrase")
-            _require_bilingual(f.get("why"), f"{where}.{fid}.why")
+            _require_text(f.get("phrase"), f"{where}.{fid}.phrase")
+            _require_text(f.get("why"), f"{where}.{fid}.why")
             for lang in LANGS:
                 if f["phrase"][lang] not in msg[lang]:
                     raise ScenarioDataError(
@@ -106,7 +106,7 @@ def validate_scenarios(data: Dict[str, Any]) -> List[Dict[str, Any]]:
             out = outcomes.get(action)
             if not out:
                 raise ScenarioDataError(f"{where}: missing outcome for {action!r}")
-            _require_bilingual(out.get("reveal"), f"{where}.outcomes.{action}.reveal")
+            _require_text(out.get("reveal"), f"{where}.outcomes.{action}.reveal")
             loss = out.get("loss", 0)
             if not isinstance(loss, int) or loss < 0 or loss > sc["balance"]:
                 raise ScenarioDataError(f"{where}.outcomes.{action}: loss must be 0..balance")

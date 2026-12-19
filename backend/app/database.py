@@ -175,6 +175,14 @@ def run_safe_migrations(sync_conn):
     ]
     add_missing_columns("users", user_cols)
 
+    user_columns = get_existing_columns("users")
+    if user_columns and "language" not in user_columns:
+        add_missing_columns("users", [("language", "VARCHAR(2)")])
+        if get_existing_columns("alert_subscriptions"):
+            # People who already chose a language for their scam alerts keep it
+            sync_conn.execute(text(
+                "UPDATE users SET language = (SELECT s.language FROM alert_subscriptions s WHERE s.user_id = users.id)"))
+
     # public_safety was merged into citizen. Only accounts change: old audit entries are hash-chained.
     if get_existing_columns("users"):
         sync_conn.execute(text("UPDATE users SET role = 'citizen' WHERE role = 'public_safety'"))

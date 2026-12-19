@@ -16,6 +16,7 @@ from backend.app.models.conversation import CaseMessage
 from backend.app.models.user import STAFF_ROLES, User
 from backend.app.core.dependencies import AuditTrail, get_current_user_optional, limit_uploads, rate_limit, require_role
 from backend.app.core.uploads import CITIZEN_EVIDENCE, read_upload, safe_filename
+from backend.app.i18n import get_language, localize, translate
 from backend.app.services.assignment import officer_by_badge, set_officer
 from backend.app.services.case_service import CaseService
 from backend.app.services.entity_service import store_file_entities
@@ -141,6 +142,7 @@ class PostMessageRequest(BaseModel):
 async def submit_citizen_complaint(
     payload: ComplaintCreate,
     current_user: Optional[User] = Depends(get_current_user_optional),
+    lang: str = Depends(get_language),
     db: AsyncSession = Depends(get_db),
     audit: AuditTrail = Depends()
 ):
@@ -265,7 +267,7 @@ async def submit_citizen_complaint(
     return {
         "success": True,
         "reference_id": ref_id,
-        "message": f"Complaint successfully filed under reference {ref_id}. Keep this ID to track live investigation progress.",
+        "message": translate(f"Complaint successfully filed under reference {ref_id}. Keep this ID to track live investigation progress.", lang),
         "complaint": complaint.to_dict(),
         "triage": triage_eval
     }
@@ -415,6 +417,7 @@ async def promote_complaint_to_case(
 @router.get("/{identifier}/tracking")
 async def get_citizen_tracking_dossier(
     identifier: str,
+    lang: str = Depends(get_language),
     db: AsyncSession = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user_optional)
 ):
@@ -498,7 +501,8 @@ async def get_citizen_tracking_dossier(
     ] + case_updates
     updates.sort(key=lambda u: u["timestamp"] or "")
 
-    return {
+    # Statuses and units stay English here: they are fixed values that the web page translates
+    return localize({
         "reference_id": complaint.reference_id,
         "victim_name": victim_display,
         "incident_type": complaint.incident_type,
@@ -513,7 +517,7 @@ async def get_citizen_tracking_dossier(
         "public_messages": public_msgs,
         "contact_phone_masked": f"+91-****{complaint.contact_phone[-4:]}" if complaint.contact_phone and len(complaint.contact_phone) >= 4 else "Registered",
         "created_at": complaint.created_at.isoformat() if complaint.created_at else None
-    }
+    }, lang, ("title", "message"))
 
 
 @router.post("/{identifier}/evidence", dependencies=[limit_uploads])
@@ -522,6 +526,7 @@ async def upload_citizen_complaint_evidence(
     file: UploadFile = File(...),
     description: Text = Form("Additional evidentiary artifact submitted by complainant"),
     current_user: User = Depends(citizen_or_staff),
+    lang: str = Depends(get_language),
     db: AsyncSession = Depends(get_db),
     audit: AuditTrail = Depends()
 ):
@@ -596,7 +601,7 @@ async def upload_citizen_complaint_evidence(
     await audit.log("EVIDENCE_UPLOADED", "complaint", complaint.reference_id, filename=safe_name, sha256=file_hash)
     return {
         "success": True,
-        "message": f"File '{file.filename}' securely uploaded and registered with SHA-256 fingerprint: {file_hash[:16]}...",
+        "message": translate(f"File '{file.filename}' securely uploaded and registered with SHA-256 fingerprint: {file_hash[:16]}...", lang),
         "sha256": file_hash,
         "filename": safe_name
     }
@@ -605,6 +610,7 @@ async def upload_citizen_complaint_evidence(
 @router.get("/{identifier}/messages")
 async def get_complaint_messages(
     identifier: str,
+    lang: str = Depends(get_language),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(citizen_or_staff)
 ):
@@ -635,7 +641,7 @@ async def get_complaint_messages(
 
     return {
         "complaint_reference": complaint.reference_id,
-        "messages": filtered_msgs,
+        "messages": localize(filtered_msgs, lang, ("message",)),
         "is_investigator_view": is_staff
     }
 

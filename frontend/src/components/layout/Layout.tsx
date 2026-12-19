@@ -1,9 +1,11 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Navbar } from './Navbar';
 import { PhoneCall, Globe } from 'lucide-react';
 import { BrandLogo } from '../ui/BrandLogo';
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { t } = useTranslation();
   return (
     <div className="min-h-screen bg-midnight text-primaryText flex flex-col font-sans">
       <Navbar />
@@ -17,13 +19,13 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           <div className="flex items-center gap-3">
             <BrandLogo size="xs" showTagline={false} linkTo="/" />
             <span className="hidden sm:inline text-secondaryText/50">|</span>
-            <span className="italic text-[11px] text-secondaryText">“Detect the Threat. Trace the Evidence. Protect the Trust.”</span>
+            <span className="italic text-[11px] text-secondaryText">{t('layout.detectTheThreatTraceTheEvidence')}</span>
           </div>
 
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1.5 text-shieldWarning font-medium">
               <PhoneCall className="w-3.5 h-3.5" />
-              National Cyber Helpline: <strong className="text-primaryText font-mono">1930</strong>
+              {t('layout.nationalCyberHelpline')}{' '}<strong className="text-primaryText font-mono">1930</strong>
             </span>
             <span className="hidden sm:inline">•</span>
             <a

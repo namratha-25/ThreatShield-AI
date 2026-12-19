@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useLanguageChange } from '../i18n';
 import { useNavigate } from 'react-router-dom';
 import {
   Shield,
@@ -47,6 +49,8 @@ interface AuthConfigResponse {
 }
 
 export const LoginPage: React.FC = () => {
+  const { t } = useTranslation();
+  useLanguageChange(() => { setError(null); setSuccessMsg(null); });
   const [activeTab, setActiveTab] = useState<'citizen' | 'official'>('citizen');
 
   // Auth mode config fetched from backend
@@ -118,7 +122,7 @@ export const LoginPage: React.FC = () => {
 
     const cleaned = mobileNumber.replace(/\D/g, '');
     if (cleaned.length !== 10 || !/^[6-9]\d{9}$/.test(cleaned)) {
-      setError('Please enter a valid 10-digit Indian mobile number starting with 6-9 (e.g. 9876543210).');
+      setError(t('login.pleaseEnterAValid10Digit'));
       return;
     }
 
@@ -135,7 +139,7 @@ export const LoginPage: React.FC = () => {
         setSuccessMsg(res.message);
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to generate verification OTP.');
+      setError(err.message || t('login.failedToGenerateVerificationOtp'));
     } finally {
       setIsSubmitting(false);
     }
@@ -145,7 +149,7 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     setError(null);
     if (!/^\d{6}$/.test(otp.trim())) {
-      setError('Please enter the 6-digit verification code.');
+      setError(t('login.pleaseEnterThe6DigitVerification'));
       return;
     }
 
@@ -154,7 +158,7 @@ export const LoginPage: React.FC = () => {
       const user = await citizenVerifyOtp(mobileNumber, otp.trim());
       redirectForRole(user.role);
     } catch (err: any) {
-      setError(err.message || 'Verification failed. Please check the code.');
+      setError(err.message || t('login.verificationFailedPleaseCheckTheCode'));
     } finally {
       setIsSubmitting(false);
     }
@@ -165,7 +169,7 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     setError(null);
     if (!email.trim() || !password.trim()) {
-      setError('Please provide both official email and secure password.');
+      setError(t('login.pleaseProvideBothOfficialEmailAnd'));
       return;
     }
 
@@ -174,7 +178,7 @@ export const LoginPage: React.FC = () => {
       const user = await login(email.trim(), password);
       redirectForRole(user.role);
     } catch (err: any) {
-      setError(err.message || 'Invalid email or password credentials.');
+      setError(err.message || t('login.invalidEmailOrPasswordCredentials'));
     } finally {
       setIsSubmitting(false);
     }
@@ -188,23 +192,23 @@ export const LoginPage: React.FC = () => {
       const user = await demoLogin(roleOrBadge);
       redirectForRole(user.role);
     } catch (err: any) {
-      setError(err.message || 'Failed to authenticate demo role');
+      setError(err.message || t('login.failedToAuthenticateDemoRole'));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const mainRoles = [
-    { key: 'citizen', label: 'Citizen', hint: 'Own complaints and awareness', icon: <User className="w-4 h-4" /> },
-    { key: 'investigator', label: 'Investigator', hint: 'Cases and investigation tools', icon: <Shield className="w-4 h-4" /> },
-    { key: 'admin', label: 'Admin', hint: 'Everything, with the audit trail', icon: <Lock className="w-4 h-4" /> }
+    { key: 'citizen', label: t('login.citizen'), hint: t('login.ownComplaintsAndAwareness'), icon: <User className="w-4 h-4" /> },
+    { key: 'investigator', label: t('login.investigator'), hint: t('login.casesAndInvestigationTools'), icon: <Shield className="w-4 h-4" /> },
+    { key: 'admin', label: t('login.admin'), hint: t('login.everythingWithTheAuditTrail'), icon: <Lock className="w-4 h-4" /> }
   ];
 
   const departments: DepartmentRoleOption[] = [
     {
       id: 'cybercrime',
-      name: 'Cybercrime Investigation',
-      division: 'Investigation Division',
+      name: t('login.cybercrimeInvestigation'),
+      division: t('login.investigationDivision'),
       roleKey: 'cybercrime_investigation',
       email: 'inv001@threatshield.demo',
       icon: <Shield className="w-5 h-5 text-[#3D5A45] dark:text-[#8BB094]" />,
@@ -215,8 +219,8 @@ export const LoginPage: React.FC = () => {
     },
     {
       id: 'soc',
-      name: 'Security Operations Centre (SOC)',
-      division: 'SOC Division',
+      name: t('login.securityOperationsCentreSoc'),
+      division: t('login.socDivision'),
       roleKey: 'security_operations_centre',
       email: 'soc001@threatshield.demo',
       icon: <Activity className="w-5 h-5 text-[#2563EB] dark:text-[#60A5FA]" />,
@@ -227,8 +231,8 @@ export const LoginPage: React.FC = () => {
     },
     {
       id: 'command',
-      name: 'Investigation Command',
-      division: 'Command Desk',
+      name: t('login.investigationCommand'),
+      division: t('login.commandDesk'),
       roleKey: 'investigation_command',
       email: 'supervisor@threatshield.demo',
       icon: <Scale className="w-5 h-5 text-[#D97706] dark:text-[#FBBF24]" />,
@@ -239,8 +243,8 @@ export const LoginPage: React.FC = () => {
     },
     {
       id: 'forensics',
-      name: 'Digital Forensics Laboratory',
-      division: 'Forensics Lab',
+      name: t('login.digitalForensicsLaboratory'),
+      division: t('login.forensicsLab'),
       roleKey: 'digital_forensics_laboratory',
       email: 'forensics@threatshield.demo',
       icon: <FileSearch className="w-5 h-5 text-[#7C3AED] dark:text-[#A78BFA]" />,
@@ -251,8 +255,8 @@ export const LoginPage: React.FC = () => {
     },
     {
       id: 'steganography',
-      name: 'Steganography Studio',
-      division: 'Stego Studio',
+      name: t('login.steganographyStudio'),
+      division: t('login.stegoStudio'),
       roleKey: 'steganography_studio',
       email: 'stego@threatshield.demo',
       icon: <Layers className="w-5 h-5 text-[#0F766E] dark:text-[#2DD4BF]" />,
@@ -269,7 +273,7 @@ export const LoginPage: React.FC = () => {
       <div className="text-center mb-6 sm:mb-8 flex flex-col items-center">
         <BrandLogo size="lg" layout="stacked" showTagline={true} className="mb-2" />
         <p className="text-xs sm:text-sm text-[#4A5D4E] dark:text-[#A2B5A5] max-w-xl mx-auto font-medium tracking-wide">
-          Secure Unified Authentication & Casework Command
+          {t('login.secureUnifiedAuthenticationCaseworkCommand')}
         </p>
       </div>
 
@@ -286,7 +290,7 @@ export const LoginPage: React.FC = () => {
             }`}
           >
             <Smartphone className="w-4 h-4 text-[#3D5A45] shrink-0" />
-            <span>Citizen Mobile Access</span>
+            <span>{t('login.citizenMobileAccess')}</span>
           </button>
           <button
             type="button"
@@ -298,7 +302,7 @@ export const LoginPage: React.FC = () => {
             }`}
           >
             <ShieldCheck className="w-4 h-4 text-[#3D5A45] shrink-0" />
-            <span>Department Official Login</span>
+            <span>{t('login.departmentOfficialLogin')}</span>
           </button>
         </div>
       </div>
@@ -319,8 +323,8 @@ export const LoginPage: React.FC = () => {
 
       {/* One-click login for the three main roles (demo mode only) */}
       {demoMode && (
-        <section aria-label="Quick demo login" className="max-w-2xl mx-auto mb-6">
-          <p className="text-center text-xs font-semibold text-[#5E7262] dark:text-[#8FA192] mb-2">Quick demo login</p>
+        <section aria-label={t('login.quickDemoLogin')} className="max-w-2xl mx-auto mb-6">
+          <p className="text-center text-xs font-semibold text-[#5E7262] dark:text-[#8FA192] mb-2">{t('login.quickDemoLogin')}</p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {mainRoles.map((role) => (
               <button
@@ -349,13 +353,13 @@ export const LoginPage: React.FC = () => {
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E8EFE5] dark:bg-[#243527] border border-[#CFD8CC] dark:border-[#2F4233] text-[11px] font-semibold text-[#3D5A45] dark:text-[#A7C7AD] mb-2">
                 <BrandLogo size="xs" showTagline={false} />
                 <span className="text-[#3D5A45]/40 dark:text-[#A7C7AD]/40">•</span>
-                <span>Citizen Portal</span>
+                <span>{t('login.citizenPortal')}</span>
               </div>
               <h2 className="text-xl font-extrabold text-[#1B3322] dark:text-[#E2EDE3]">
-                Track Your Cybercrime Complaint
+                {t('login.trackYourCybercrimeComplaint')}
               </h2>
               <p className="text-xs text-[#5E7262] dark:text-[#8FA192] mt-1.5 max-w-md mx-auto leading-relaxed">
-                Securely access your registered complaints, investigation updates, and private communication with your assigned investigation officer.
+                {t('login.securelyAccessYourRegisteredComplaintsInvestigation')}
               </p>
             </div>
 
@@ -366,7 +370,7 @@ export const LoginPage: React.FC = () => {
                 <div>
                   <div className="flex items-center justify-between mb-2 gap-2">
                     <label className="block text-xs font-bold text-[#3D5A45] dark:text-[#8BB094] uppercase tracking-wider">
-                      Enter Registered Mobile Number
+                      {t('login.enterRegisteredMobileNumber')}
                     </label>
                     {demoMode && seededDemoMobile && (
                       <button
@@ -374,7 +378,7 @@ export const LoginPage: React.FC = () => {
                         onClick={() => setMobileNumber(seededDemoMobile)}
                         className="text-[11px] font-semibold text-[#3D5A45] dark:text-[#8BB094] hover:underline"
                       >
-                        Use Test Number
+                        {t('login.useTestNumber')}
                       </button>
                     )}
                   </div>
@@ -395,7 +399,7 @@ export const LoginPage: React.FC = () => {
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
                     <span className="text-[11px] text-[#5E7262] dark:text-[#8FA192]">
-                      Standard 10-digit Indian mobile number (server-generated OTP, 5 min expiry)
+                      {t('login.standard10DigitIndianMobileNumber')}
                     </span>
                   </div>
                 </div>
@@ -407,7 +411,7 @@ export const LoginPage: React.FC = () => {
                   isLoading={isSubmitting}
                   className="w-full bg-[#3D5A45] hover:bg-[#2E4534] text-white font-semibold text-sm py-3 shadow-xs"
                 >
-                  Send Verification OTP <ArrowRight className="w-4 h-4 ml-2" />
+                  {t('login.sendVerificationOtp')}{' '}<ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
               </form>
             ) : (
@@ -415,7 +419,7 @@ export const LoginPage: React.FC = () => {
                 <div className="p-3.5 rounded-xl bg-[#F7F9F5] dark:bg-[#152017] border border-[#CFD8CC] dark:border-[#2E3E30] flex items-center justify-between text-xs">
                   <div>
                     <span className="text-[#5E7262] dark:text-[#8FA192] block text-[10px] font-semibold uppercase tracking-wider">
-                      Verifying Mobile
+                      {t('login.verifyingMobile')}
                     </span>
                     <span className="font-mono font-bold text-sm text-[#1B3322] dark:text-[#E2EDE3]">
                       +91 {mobileNumber}
@@ -426,13 +430,13 @@ export const LoginPage: React.FC = () => {
                     onClick={() => { setOtpSent(false); setOtp(''); setOtpHint(null); }}
                     className="text-xs text-[#3D5A45] dark:text-[#8BB094] hover:underline font-bold px-2 py-1 rounded bg-[#E8EFE5] dark:bg-[#263729]"
                   >
-                    Change Number
+                    {t('login.changeNumber')}
                   </button>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-[#3D5A45] dark:text-[#8BB094] uppercase tracking-wider mb-2">
-                    Enter 6-Digit OTP Code
+                    {t('login.enter6DigitOtpCode')}
                   </label>
                   <div className="relative">
                     <KeyRound className="w-5 h-5 text-[#5E7262] absolute left-3.5 top-3.5" />
@@ -450,18 +454,18 @@ export const LoginPage: React.FC = () => {
                   <div className="flex flex-wrap items-center justify-between gap-2 mt-2 text-xs text-[#5E7262] dark:text-[#8FA192]">
                     {demoMode && otpHint ? (
                       <span>
-                        Demo OTP (Simulated):{' '}
+                        {t('login.demoOtpSimulated')}{' '}
                         <strong className="font-mono text-[#3D5A45] dark:text-[#8BB094] select-all">{otpHint}</strong>
                       </span>
                     ) : (
-                      <span>Enter the 6-digit OTP issued for your number.</span>
+                      <span>{t('login.enterThe6DigitOtpIssued')}</span>
                     )}
                     <button
                       type="button"
                       onClick={() => handleSendOtp()}
                       className="text-[#3D5A45] dark:text-[#8BB094] hover:underline font-semibold"
                     >
-                      Resend Code
+                      {t('login.resendCode')}
                     </button>
                   </div>
                 </div>
@@ -473,7 +477,7 @@ export const LoginPage: React.FC = () => {
                   isLoading={isSubmitting}
                   className="w-full bg-[#3D5A45] hover:bg-[#2E4534] text-white font-semibold text-sm py-3 shadow-xs"
                 >
-                  Verify & Access Complainant Dashboard <ArrowRight className="w-4 h-4 ml-2" />
+                  {t('login.verifyAccessComplainantDashboard')}{' '}<ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
               </form>
             )}
@@ -481,7 +485,7 @@ export const LoginPage: React.FC = () => {
             <div className="mt-8 pt-5 border-t border-[#CFD8CC]/60 dark:border-[#2E3E30] flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
               <span className="text-[11px] text-[#5E7262] dark:text-[#8FA192] flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-[#3D5A45] dark:text-[#8BB094] shrink-0" />
-                Protected by End-to-End Complainant Privacy Isolation
+                {t('login.protectedByEndToEndComplainant')}
               </span>
               <button
                 type="button"
@@ -489,7 +493,7 @@ export const LoginPage: React.FC = () => {
                 className="inline-flex items-center gap-1 text-[11px] font-bold text-[#3D5A45] dark:text-[#8BB094] hover:underline"
               >
                 <FileText className="w-3.5 h-3.5" />
-                Register New Complaint
+                {t('login.registerNewComplaint')}
               </button>
             </div>
           </Card>
@@ -508,10 +512,10 @@ export const LoginPage: React.FC = () => {
                 </div>
                 <div>
                   <h2 className="text-base font-bold text-[#1B3322] dark:text-[#E2EDE3]">
-                    Official Personnel Terminal
+                    {t('login.officialPersonnelTerminal')}
                   </h2>
                   <p className="text-xs text-[#5E7262] dark:text-[#8FA192]">
-                    Cybercrime investigation unit & supervisory access
+                    {t('login.cybercrimeInvestigationUnitSupervisoryAccess')}
                   </p>
                 </div>
               </div>
@@ -521,7 +525,7 @@ export const LoginPage: React.FC = () => {
               <form onSubmit={handleStandardSubmit} className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-[#3D5A45] dark:text-[#8BB094] uppercase tracking-wider mb-1.5">
-                    Official Email Address
+                    {t('login.officialEmailAddress')}
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-[#5E7262] absolute left-3.5 top-3" />
@@ -538,7 +542,7 @@ export const LoginPage: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-semibold text-[#3D5A45] dark:text-[#8BB094] uppercase tracking-wider mb-1.5">
-                    Secure Password
+                    {t('login.securePassword')}
                   </label>
                   <div className="relative">
                     <Lock className="w-4 h-4 text-[#5E7262] absolute left-3.5 top-3" />
@@ -567,13 +571,13 @@ export const LoginPage: React.FC = () => {
                   isLoading={isSubmitting}
                   className="w-full bg-[#3D5A45] hover:bg-[#2E4534] text-white font-semibold text-xs py-2.5 shadow-xs"
                 >
-                  Sign In to Terminal <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+                  {t('login.signInToTerminal')}{' '}<ArrowRight className="w-3.5 h-3.5 ml-1.5" />
                 </Button>
               </form>
 
               <div className="mt-5 pt-4 border-t border-[#CFD8CC]/50 dark:border-[#2E3E30] text-center">
                 <span className="text-[11px] text-[#5E7262] dark:text-[#8FA192] font-mono">
-                  Backend: {databaseBackend} • JWT HS256 • Rate Limited (5/min)
+                  {t('login.backendJwtHs256RateLimited5', { databaseBackend })}
                 </span>
               </div>
             </Card>
@@ -586,14 +590,14 @@ export const LoginPage: React.FC = () => {
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs font-bold text-[#1B3322] dark:text-[#E2EDE3] uppercase tracking-wider">
-                      Controlled Demo Portal Access
+                      {t('login.controlledDemoPortalAccess')}
                     </span>
                     <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#3D5A45] text-white">
-                      DEMO_MODE Enabled
+                      {t('login.demoModeEnabled')}
                     </span>
                   </div>
                   <p className="text-[11px] text-[#5E7262] dark:text-[#8FA192] mt-0.5">
-                    Select a departmental division below to initiate an authenticated demo session.
+                    {t('login.selectADepartmentalDivisionBelowTo')}
                   </p>
                 </div>
               </div>
@@ -634,7 +638,7 @@ export const LoginPage: React.FC = () => {
                           : 'border-[#CFD8CC] dark:border-[#2E3E30]'
                       }`}
                     >
-                      Quick Enter <ArrowRight className="w-3 h-3 ml-1" />
+                      {t('login.quickEnter')}{' '}<ArrowRight className="w-3 h-3 ml-1" />
                     </Button>
                   </div>
                 </div>

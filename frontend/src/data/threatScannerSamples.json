@@ -3,55 +3,43 @@
   "message": [
     {
       "id": "upi-refund",
-      "label": "UPI refund trick",
       "kind": "scam",
-      "lang": "en",
       "text": "Dear customer, your refund of Rs 4,999 is ready. We have sent a UPI collect request. Approve it and enter your UPI PIN within 10 minutes to receive the money."
     },
     {
       "id": "bank-kyc",
-      "label": "Bank KYC block",
       "kind": "scam",
-      "lang": "en",
       "text": "SBI ALERT: Your account will be blocked today because your KYC has expired. Update your KYC now at http://sbi-kyc-update.top/verify to avoid suspension."
     },
     {
       "id": "electricity-te",
-      "label": "కరెంట్ కట్ బెదిరింపు",
       "kind": "scam",
-      "lang": "te",
       "text": "ప్రియమైన వినియోగదారులారా, మీ గత నెల కరెంట్ బిల్లు చెల్లించలేదు. ఈ రోజు రాత్రి 9:30 గంటలకు మీ విద్యుత్ కనెక్షన్ కట్ చేయబడుతుంది. వెంటనే మా అధికారికి 9000012345 నంబర్‌కు కాల్ చేయండి."
     },
     {
       "id": "otp",
-      "label": "OTP message",
       "kind": "genuine",
-      "lang": "en",
       "text": "482913 is your OTP to log in to your account. It is valid for 10 minutes. Do not share it with anyone. The bank never asks for your OTP."
     },
     {
       "id": "delivery",
-      "label": "Delivery update",
       "kind": "genuine",
-      "lang": "en",
       "text": "Your order of 1 item has been shipped and will be delivered tomorrow by 7 PM. You can track it in the app. Thank you for shopping with us."
     },
     {
       "id": "bank-debit",
-      "label": "Bank debit alert",
       "kind": "genuine",
-      "lang": "en",
       "text": "Rs 1,250.00 debited from A/c XX4321 on 18-12-26 at BIG BAZAAR. Available balance: Rs 23,410.55. Not you? Call the number on the back of your card."
     }
   ],
   "url": [
-    { "id": "blocklist", "label": "Blocklisted site", "kind": "scam", "lang": "en", "text": "https://demo-phishing.example/offer" },
-    { "id": "fake-kyc", "label": "Fake bank KYC site", "kind": "scam", "lang": "en", "text": "http://sbi-kyc-update.top/verify" },
-    { "id": "shortener", "label": "Shortened link", "kind": "scam", "lang": "en", "text": "https://bit.ly/free-recharge-offer" },
-    { "id": "official", "label": "Official SBI site", "kind": "genuine", "lang": "en", "text": "https://www.onlinesbi.sbi" }
+    { "id": "blocklist", "kind": "scam", "text": "https://demo-phishing.example/offer" },
+    { "id": "fake-kyc", "kind": "scam", "text": "http://sbi-kyc-update.top/verify" },
+    { "id": "shortener", "kind": "scam", "text": "https://bit.ly/free-recharge-offer" },
+    { "id": "official", "kind": "genuine", "text": "https://www.onlinesbi.sbi" }
   ],
   "file": [
-    { "id": "malware", "label": "Scan demo malware sample", "kind": "scam", "lang": "en", "name": "simulated_malware_sample.txt", "source": "/scan/demo-malware-sample" },
-    { "id": "clean", "label": "Scan a clean demo file", "kind": "genuine", "lang": "en", "name": "clean_demo_file.txt", "text": "ThreatShield-AI: clean demo file\nThis is a harmless text file. It is not on any list of known bad files.\n" }
+    { "id": "malware", "kind": "scam", "name": "simulated_malware_sample.txt", "source": "/scan/demo-malware-sample" },
+    { "id": "clean", "kind": "genuine", "name": "clean_demo_file.txt", "text": "ThreatShield-AI: clean demo file\nThis is a harmless text file. It is not on any list of known bad files.\n" }
   ]
 }

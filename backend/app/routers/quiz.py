@@ -1,5 +1,5 @@
 """
-Cyber Awareness Quiz (R3): 20 bilingual questions, answered one at a time.
+Cyber Awareness Quiz (R3): 20 questions in three languages, answered one at a time.
 
 Anyone can play. The first answer to each question is locked on the server, and the
 score is worked out from those locked answers. Citizens get each attempt saved.
@@ -244,7 +244,7 @@ async def list_attempts(
 @router.get("/attempts/{attempt_id}/certificate", dependencies=[Depends(limit_rate)])
 async def download_certificate(
     attempt_id: str,
-    lang: Literal["en", "te"] = "en",
+    lang: Literal["en", "te", "hi"] = "en",
     player: Optional[User] = Depends(quiz_player),
     db: AsyncSession = Depends(get_db),
 ):

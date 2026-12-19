@@ -141,7 +141,7 @@ async def test_only_subscribers_receive_alerts_in_their_language(client):
     assert sorted(a["kind"] for a in alerts) == ["alert", "digest"]
     written = next(a for a in alerts if a["kind"] == "alert")
     assert written["te"] == ALERT["te"] and written["en"] == ALERT["en"]
-    bell = (await client.get("/api/notifications?unread_only=true")).json()
+    bell = (await client.get("/api/notifications?unread_only=true", headers={"Accept-Language": "te"})).json()
     assert ALERT["te"]["title"] in [n["title"] for n in bell["notifications"]]
     assert (await client.get(f"{BASE}/subscription")).json()["unread"] == 2
     await client.patch(f"/api/notifications/{written['id']}/read")

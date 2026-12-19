@@ -104,14 +104,19 @@
   body {
     background-color: var(--bg-midnight);
     color: var(--text-primary);
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'Inter', 'Noto Sans Telugu', 'Noto Sans Devanagari', 'Nirmala UI', system-ui, -apple-system, sans-serif;
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 }
 
+/* Letter spacing pulls Telugu and Hindi letters away from their vowel signs */
+:lang(te), :lang(hi) {
+  letter-spacing: normal !important;
+}
+
 @layer utilities {
   .font-brand {
-    font-family: 'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'Space Grotesk', 'Inter', 'Noto Sans Telugu', 'Noto Sans Devanagari', 'Nirmala UI', system-ui, -apple-system, sans-serif;
   }
 }
 

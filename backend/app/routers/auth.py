@@ -4,7 +4,7 @@ import random
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
@@ -16,14 +16,20 @@ from backend.app.core.dependencies import AuditTrail, get_current_user, record_a
 from backend.app.core.rate_limit import enforce_login_rate_limit
 from backend.app.core.security import create_access_token, get_password_hash, verify_password
 from backend.app.database import get_db
+from backend.app.i18n import get_language, localize
 from backend.app.models.case import Case
 from backend.app.models.complaint import CitizenComplaint
 from backend.app.models.otp import OTPChallenge
+from backend.app.models.scam_alert import AlertSubscription
 from backend.app.models.user import STAFF_ROLES, User, UserRole
 from backend.app.schemas.auth import DemoAccountInfo, Token, UserLogin, UserResponse
 from backend.app.services.assignment import list_officers
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+class LanguageInput(BaseModel):
+    language: Literal["en", "te", "hi"]
 
 
 class DemoLoginRequest(BaseModel):
@@ -232,6 +238,7 @@ async def login(credentials: UserLogin, request: Request, db: AsyncSession = Dep
 async def send_citizen_otp(
     payload: CitizenSendOtpRequest,
     request: Request,
+    lang: str = Depends(get_language),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -280,7 +287,7 @@ async def send_citizen_otp(
         resp["demo_otp"] = otp_code
         resp["demo_hint"] = f"DEMO MODE ONLY (no SMS gateway): Enter OTP {otp_code} within {settings.OTP_EXPIRE_MINUTES} minutes."
 
-    return resp
+    return localize(resp, lang, ("message", "demo_hint"))
 
 
 @router.post("/citizen/verify-otp", response_model=Token)
@@ -625,6 +632,21 @@ async def get_current_user_profile(
         data["assigned_cases"] = []
 
     return UserResponse(**data)
+
+
+@router.put("/me/language")
+async def set_my_language(
+    payload: LanguageInput,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Remembers the language chosen on the language switch. Weekly scam alerts follow it too."""
+    current_user.language = payload.language
+    subscription = await db.get(AlertSubscription, current_user.id)
+    if subscription:
+        subscription.language = payload.language
+    await db.commit()
+    return {"language": payload.language}
 
 
 @router.post("/logout")

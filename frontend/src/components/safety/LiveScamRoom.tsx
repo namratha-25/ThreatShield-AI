@@ -1,24 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
   Ban, Check, Copy, FileText, KeyRound, MessageSquare, PhoneCall, RotateCcw,
   ScanLine, User, UserX, Volume2, VolumeX,
 } from 'lucide-react';
 import { apiRequest } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { Lang, currentLang } from '../../i18n';
 import type { ScamResult, UPISafetyResult } from '../../types';
 import {
-  UI, buildBankBlockRequest, buildComplaint, combineVerdict, findTerms, formatRupees, gradeLocally,
+  buildBankBlockRequest, buildComplaint, combineVerdict, findTerms, formatRupees, gradeLocally,
   maxPoints, receiveTrapTerms, segmentText, tappableChunks,
 } from './scamRoom';
 import type {
-  Action, ComplaintPrefill, Grade, Lang, Mark, ScamMessage, ScamRoomProgress, Scenario, UIStrings, Verdict,
+  Action, ComplaintPrefill, Grade, Mark, ScamMessage, ScamRoomProgress, Scenario, Verdict,
 } from './scamRoom';
 import './scamRoom.css';
 
 type Tone = 'message' | 'loss' | 'win';
 type Best = Record<string, { points: number; correct: boolean }>;
 
-const LANG_KEY = 'scam_room_lang';
 const GOLDEN_MS = 60 * 60 * 1000;
 
 function usePrefersReducedMotion(): boolean {
@@ -87,7 +89,7 @@ function marksFor(sc: Scenario, msg: ScamMessage, lang: Lang): Mark[] {
 interface LevelProps {
   sc: Scenario;
   lang: Lang;
-  t: UIStrings;
+  t: TFunction;
   reduced: boolean;
   play: (tone: Tone) => void;
   isLast: boolean;
@@ -169,11 +171,11 @@ const Level: React.FC<LevelProps> = ({
             <button type="button" className="srm-banner" onClick={() => setPhase('chat')}>
               <span className="srm-avatar" aria-hidden="true"><MessageSquare size={18} /></span>
               <span>
-                <strong>{sc.contact.name[lang]} · {t.now}</strong>
+                <strong>{sc.contact.name[lang]} · {t('room.now')}</strong>
                 <span className="srm-banner-text">{sc.notification[lang]}</span>
               </span>
             </button>
-            <button type="button" className="srm-btn primary" onClick={() => setPhase('chat')}>{t.open}</button>
+            <button type="button" className="srm-btn primary" onClick={() => setPhase('chat')}>{t('room.open')}</button>
           </div>
         </div>
       </div>
@@ -187,9 +189,9 @@ const Level: React.FC<LevelProps> = ({
   if (phase === 'result' && grade) {
     const total = grade.spotted_flags.length + grade.missed_flags.length;
     const headline = grade.correct
-      ? (sc.kind === 'scam' ? t.caughtHeadline : t.genuineHeadline)
-      : grade.loss > 0 ? t.lossHeadline(formatRupees(grade.loss))
-        : grade.final_action === 'block' ? t.falseAlarmHeadline : t.noLossHeadline;
+      ? (sc.kind === 'scam' ? t('room.caughtHeadline') : t('room.genuineHeadline'))
+      : grade.loss > 0 ? t('room.lossHeadline', { amt: formatRupees(grade.loss) })
+        : grade.final_action === 'block' ? t('room.falseAlarmHeadline') : t('room.noLossHeadline');
     return (
       <div className="srm-screen">
         <div className="srm-scroll">
@@ -197,21 +199,21 @@ const Level: React.FC<LevelProps> = ({
             <div className={`srm-verdict srm-stack ${grade.correct ? 'good' : grade.loss > 0 ? 'bad' : 'warn'}`}>
               <ScreenTitle>{headline}</ScreenTitle>
               <p className="srm-body">{sc.outcomes[grade.final_action]?.reveal[lang]}</p>
-              <p className="srm-points">{t.points(grade.points, grade.max_points)}</p>
+              <p className="srm-points">{t('room.points', { p: grade.points, m: grade.max_points })}</p>
               {total > 0 && (
                 <p className="srm-note">
-                  {grade.spotted_flags.length ? t.spotted(grade.spotted_flags.length, total) : t.couldHave(total)}
+                  {grade.spotted_flags.length ? t('room.spotted', { s: grade.spotted_flags.length, total }) : t('room.couldHave', { total })}
                 </p>
               )}
             </div>
-            {saveFailed && <p className="srm-note" role="status">{t.saveFailed}</p>}
+            {saveFailed && <p className="srm-note" role="status">{t('room.saveFailed')}</p>}
           </div>
         </div>
         <div className="srm-foot">
           <button type="button" className="srm-btn primary" onClick={() => setPhase('xray')}>
-            <ScanLine size={18} aria-hidden="true" /> {t.xray}
+            <ScanLine size={18} aria-hidden="true" /> {t('room.xray')}
           </button>
-          <button type="button" className="srm-btn" onClick={onNext}>{isLast ? t.finish : t.next}</button>
+          <button type="button" className="srm-btn" onClick={onNext}>{isLast ? t('room.finish') : t('room.next')}</button>
         </div>
       </div>
     );
@@ -224,13 +226,13 @@ const Level: React.FC<LevelProps> = ({
           <XRay key={xrayRun} sc={sc} messages={queue} spotted={grade.spotted_flags} lang={lang} t={t} reduced={reduced} />
         </div>
         <div className="srm-foot">
-          <button type="button" className="srm-btn primary" onClick={onNext}>{isLast ? t.finish : t.next}</button>
+          <button type="button" className="srm-btn primary" onClick={onNext}>{isLast ? t('room.finish') : t('room.next')}</button>
           <div className="srm-actions">
             <button type="button" className="srm-btn" onClick={() => setXrayRun(n => n + 1)}>
-              <ScanLine size={16} aria-hidden="true" /> {t.xrayAgain}
+              <ScanLine size={16} aria-hidden="true" /> {t('room.xrayAgain')}
             </button>
             <button type="button" className="srm-btn" onClick={onRetry}>
-              <RotateCcw size={16} aria-hidden="true" /> {t.retry}
+              <RotateCcw size={16} aria-hidden="true" /> {t('room.retry')}
             </button>
           </div>
         </div>
@@ -239,7 +241,7 @@ const Level: React.FC<LevelProps> = ({
   }
 
   // Chat, and the short pause after a decision
-  const label = (a: Action) => sc.action_labels?.[a]?.[lang] ?? t.actions[a];
+  const label = (a: Action) => sc.action_labels?.[a]?.[lang] ?? t(`room.actions.${a}`);
   const locked = phase !== 'chat' || typing;
   const ownReply = sc.reply ? <div className="srm-msg mine">{sc.reply.text[lang]}</div> : null;
   return (
@@ -250,9 +252,9 @@ const Level: React.FC<LevelProps> = ({
         </div>
         <div>
           <strong>{sc.contact.name[lang]}</strong>
-          <small>{sc.contact.known ? t.saved : `${sc.contact.handle} · ${t.unknown}`}</small>
+          <small>{sc.contact.known ? t('room.saved') : `${sc.contact.handle} · ${t('room.unknown')}`}</small>
         </div>
-        <div className="srm-balance">{t.balance}<b>{formatRupees(sc.balance)}</b></div>
+        <div className="srm-balance">{t('room.balance')}<b>{formatRupees(sc.balance)}</b></div>
       </div>
       <div className="srm-scroll" ref={scrollRef}>
         <div className="srm-chat" role="log" aria-live="polite">
@@ -282,16 +284,16 @@ const Level: React.FC<LevelProps> = ({
           ))}
           {replied && shown <= sc.messages.length && ownReply}
           {typing && (
-            <div className="srm-msg srm-typing" role="img" aria-label={`${sc.contact.name[lang]}: ${t.typing}`}>
+            <div className="srm-msg srm-typing" role="img" aria-label={`${sc.contact.name[lang]}: ${t('room.typing')}`}>
               <i /><i /><i />
             </div>
           )}
-          {phase === 'settle' && grade?.final_action === 'block' && <div className="srm-sys">{t.blocked}</div>}
-          {phase === 'settle' && grade?.final_action === 'reply' && !sc.reply && <div className="srm-sys">{t.marked}</div>}
+          {phase === 'settle' && grade?.final_action === 'block' && <div className="srm-sys">{t('room.blocked')}</div>}
+          {phase === 'settle' && grade?.final_action === 'reply' && !sc.reply && <div className="srm-sys">{t('room.marked')}</div>}
         </div>
       </div>
       <div className="srm-foot">
-        <p className="srm-note">{replied && sc.kind === 'scam' && !typing ? t.replyLocked : t.spotHint}</p>
+        <p className="srm-note">{replied && sc.kind === 'scam' && !typing ? t('room.replyLocked') : t('room.spotHint')}</p>
         <div className="srm-actions">
           <button type="button" className="srm-btn" disabled={locked} onClick={() => decide('pay')}>
             <KeyRound size={16} aria-hidden="true" /> {label('pay')}
@@ -308,7 +310,7 @@ const Level: React.FC<LevelProps> = ({
   );
 };
 
-const MoneyFlow: React.FC<{ sc: Scenario; loss: number; t: UIStrings; reduced: boolean }> = ({ sc, loss, t, reduced }) => {
+const MoneyFlow: React.FC<{ sc: Scenario; loss: number; t: TFunction; reduced: boolean }> = ({ sc, loss, t, reduced }) => {
   const stolen = loss > 0;
   const amount = stolen ? loss : sc.outcomes.pay?.amount ?? 0;
   const [balance, setBalance] = useState(reduced ? sc.balance - amount : sc.balance);
@@ -329,20 +331,20 @@ const MoneyFlow: React.FC<{ sc: Scenario; loss: number; t: UIStrings; reduced: b
 
   return (
     <div className={`srm-screen srm-flow ${stolen ? 'bad' : 'good'}`}>
-      <ScreenTitle>{stolen ? t.moneyLeaving : t.moneySent}</ScreenTitle>
+      <ScreenTitle>{stolen ? t('room.moneyLeaving') : t('room.moneySent')}</ScreenTitle>
       <div className="srm-track" aria-hidden="true">
-        <div className="srm-party"><div><User size={26} /></div>{t.you}</div>
+        <div className="srm-party"><div><User size={26} /></div>{t('room.you')}</div>
         {[0, 1, 2, 3, 4, 5].map(i => (
           <span key={i} className="srm-coin" style={{ animationDelay: `${0.3 + i * 0.22}s` }}>₹</span>
         ))}
-        <div className="srm-party"><div>{stolen ? <UserX size={26} /> : <User size={26} />}</div>{stolen ? t.scammer : t.friend}</div>
+        <div className="srm-party"><div>{stolen ? <UserX size={26} /> : <User size={26} />}</div>{stolen ? t('room.scammer') : t('room.friend')}</div>
       </div>
       <div aria-hidden="true">
-        <p className="srm-note">{t.balance}</p>
+        <p className="srm-note">{t('room.balance')}</p>
         <p className="srm-big">{formatRupees(balance)}</p>
       </div>
       <p className="srm-points" role="status" style={{ color: stolen ? 'var(--danger)' : 'var(--good)' }}>
-        {stolen ? t.debited(formatRupees(amount)) : t.paidFriend(formatRupees(amount))}
+        {stolen ? t('room.debited', { amt: formatRupees(amount) }) : t('room.paidFriend', { amt: formatRupees(amount) })}
       </p>
     </div>
   );
@@ -353,7 +355,7 @@ interface XRayProps {
   messages: ScamMessage[];
   spotted: string[];
   lang: Lang;
-  t: UIStrings;
+  t: TFunction;
   reduced: boolean;
 }
 
@@ -386,7 +388,7 @@ const XRay: React.FC<XRayProps> = ({ sc, messages, spotted, lang, t, reduced }) 
   return (
     <div className="srm-xray srm-stack" ref={box}>
       <div className="srm-beam" aria-hidden="true" />
-      <ScreenTitle>{t.xray}</ScreenTitle>
+      <ScreenTitle>{t('room.xray')}</ScreenTitle>
       {messages.map(msg => {
         const marks = marksFor(sc, msg, lang).filter(m => num(m.id) <= revealed);
         return (
@@ -403,7 +405,7 @@ const XRay: React.FC<XRayProps> = ({ sc, messages, spotted, lang, t, reduced }) 
                   return (
                     <li key={m.id} data-flag={m.id}>
                       <b>{num(m.id)}</b>
-                      <span><small className={hit ? 'hit' : ''}>{hit ? t.youCaught : t.youMissed}</small>{m.why}</span>
+                      <span><small className={hit ? 'hit' : ''}>{hit ? t('room.youCaught') : t('room.youMissed')}</small>{m.why}</span>
                     </li>
                   );
                 })}
@@ -414,7 +416,7 @@ const XRay: React.FC<XRayProps> = ({ sc, messages, spotted, lang, t, reduced }) 
       })}
       {sc.good_signs && (
         <div className="srm-verdict good">
-          <p className="srm-points">{t.goodSigns}</p>
+          <p className="srm-points">{t('room.goodSigns')}</p>
           <ul className="srm-signs">
             {sc.good_signs[lang].map(g => <li key={g}><Check size={16} aria-hidden="true" /><span>{g}</span></li>)}
           </ul>
@@ -428,10 +430,10 @@ const XRay: React.FC<XRayProps> = ({ sc, messages, spotted, lang, t, reduced }) 
 // "Got a real message?" and the golden hour
 // ---------------------------------------------------------------------------
 
-interface CheckerProps { lang: Lang; t: UIStrings; onFileComplaint: (prefill: ComplaintPrefill) => void }
+interface CheckerProps { t: TFunction; onFileComplaint: (prefill: ComplaintPrefill) => void }
 interface CheckResult { text: string; verdict: Verdict; reasons: ReturnType<typeof combineVerdict>['reasons'] }
 
-const Checker: React.FC<CheckerProps> = ({ lang, t, onFileComplaint }) => {
+const Checker: React.FC<CheckerProps> = ({ t, onFileComplaint }) => {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<'short' | 'backend' | null>(null);
@@ -469,34 +471,35 @@ const Checker: React.FC<CheckerProps> = ({ lang, t, onFileComplaint }) => {
   if (!result) {
     return (
       <form className="srm-stack" onSubmit={scan}>
-        <ScreenTitle>{t.checkerTitle}</ScreenTitle>
-        <p className="srm-body">{t.checkerLead}</p>
+        <ScreenTitle>{t('room.checkerTitle')}</ScreenTitle>
+        <p className="srm-body">{t('room.checkerLead')}</p>
         <textarea
           className="srm-input"
-          aria-label={t.messageLabel}
-          placeholder={t.checkerPlaceholder}
+          aria-label={t('room.messageLabel')}
+          placeholder={t('room.checkerPlaceholder')}
           maxLength={5000}
           value={text}
           onChange={e => setText(e.target.value)}
         />
-        {error && <p className="srm-error" role="alert">{error === 'short' ? t.checkerTooShort : t.backendError}</p>}
+        {error && <p className="srm-error" role="alert">{error === 'short' ? t('room.checkerTooShort') : t('room.backendError')}</p>}
         <button type="submit" className="srm-btn primary" disabled={busy}>
-          <ScanLine size={18} aria-hidden="true" /> {busy ? t.checking : t.checkerButton}
+          <ScanLine size={18} aria-hidden="true" /> {busy ? t('room.checking') : t('room.checkerButton')}
         </button>
       </form>
     );
   }
 
-  const marks = findTerms(result.text, result.reasons.flatMap(r => r.terms.map(term => ({ term, why: r.why[lang] }))));
-  const headline = { scam: t.verdictScam, suspicious: t.verdictSuspicious, clear: t.verdictClear }[result.verdict];
+  const why = (reason: string) => t(`room.why.${reason}`, { defaultValue: reason });
+  const marks = findTerms(result.text, result.reasons.flatMap(r => r.terms.map(term => ({ term, why: why(r.why) }))));
+  const headline = { scam: t('room.verdictScam'), suspicious: t('room.verdictSuspicious'), clear: t('room.verdictClear') }[result.verdict];
   return (
     <div className="srm-stack">
       <div className={`srm-verdict srm-stack ${{ scam: 'bad', suspicious: 'warn', clear: 'good' }[result.verdict]}`}>
         <ScreenTitle>{headline}</ScreenTitle>
         <p className="srm-body">
-          {result.verdict === 'clear' ? t.verdictClearNote : t.flagsFound(result.reasons.length)}
+          {result.verdict === 'clear' ? t('room.verdictClearNote') : t('room.flagsFound', { count: result.reasons.length })}
         </p>
-        {result.verdict === 'clear' && /[\u0C00-\u0C7F]/.test(result.text) && <p className="srm-body">{t.teluguLimit}</p>}
+        {result.verdict === 'clear' && /[\u0900-\u097F\u0C00-\u0C7F]/.test(result.text) && <p className="srm-body">{t('room.nonEnglishLimit')}</p>}
       </div>
       <div className="srm-xray">
         <div className="srm-beam" aria-hidden="true" />
@@ -507,7 +510,7 @@ const Checker: React.FC<CheckerProps> = ({ lang, t, onFileComplaint }) => {
         </div>
         <ul className="srm-why">
           {result.reasons.map((r, i) => (
-            <li key={i}><b>{i + 1}</b><span><small>{r.terms.join(' · ')}</small>{r.why[lang]}</span></li>
+            <li key={i}><b>{i + 1}</b><span><small>{r.terms.join(' · ')}</small>{why(r.why)}</span></li>
           ))}
         </ul>
       </div>
@@ -516,18 +519,16 @@ const Checker: React.FC<CheckerProps> = ({ lang, t, onFileComplaint }) => {
           t={t}
           text={result.text}
           onComplaint={() => onFileComplaint(buildComplaint(
-            result.text,
-            result.verdict === 'scam' ? UI.en.verdictScam : UI.en.verdictSuspicious,
-            result.reasons.map(r => r.why.en.replace(/\.$/, '')),
+            result.text, headline, result.reasons.map(r => why(r.why).replace(/[.।]$/, '')), t,
           ))}
         />
       )}
-      <button type="button" className="srm-btn" onClick={() => { setResult(null); setText(''); }}>{t.checkAnother}</button>
+      <button type="button" className="srm-btn" onClick={() => { setResult(null); setText(''); }}>{t('room.checkAnother')}</button>
     </div>
   );
 };
 
-const GoldenHour: React.FC<{ t: UIStrings; text: string; onComplaint: () => void }> = ({ t, text, onComplaint }) => {
+const GoldenHour: React.FC<{ t: TFunction; text: string; onComplaint: () => void }> = ({ t, text, onComplaint }) => {
   const [openedAt] = useState(() => Date.now());
   const [ago, setAgo] = useState(0);
   const [now, setNow] = useState(openedAt);
@@ -555,36 +556,36 @@ const GoldenHour: React.FC<{ t: UIStrings; text: string; onComplaint: () => void
 
   return (
     <div className="srm-golden">
-      <h4>{t.goldenTitle}</h4>
-      <p className="srm-body">{left > 0 ? t.goldenLead : t.goldenOver}</p>
+      <h4>{t('room.goldenTitle')}</h4>
+      <p className="srm-body">{left > 0 ? t('room.goldenLead') : t('room.goldenOver')}</p>
       <div className="srm-clock">
         <div
           className="srm-ring"
           role="timer"
-          aria-label={`${t.timeLeft}: ${clock}`}
+          aria-label={`${t('room.timeLeft')}: ${clock}`}
           style={{ '--left': (left / GOLDEN_MS) * 100 } as React.CSSProperties}
         >{clock}</div>
         <label>
-          {t.paidWhen}
+          {t('room.paidWhen')}
           <select value={ago} onChange={e => setAgo(Number(e.target.value))}>
-            {[0, 15, 30, 45, 60].map(n => <option key={n} value={n}>{t.paidAgo(n)}</option>)}
+            {[0, 15, 30, 45, 60].map(n => <option key={n} value={n}>{n === 0 ? t('room.paidNow') : n >= 60 ? t('room.paidOverHour') : t('room.paidAgo', { minutes: n })}</option>)}
           </select>
         </label>
       </div>
       <a className="srm-btn danger srm-act" href="tel:1930">
-        <PhoneCall size={20} aria-hidden="true" /><span>{t.call1930}<small>{t.call1930Sub}</small></span>
+        <PhoneCall size={20} aria-hidden="true" /><span>{t('room.call1930')}<small>{t('room.call1930Sub')}</small></span>
       </a>
       <button type="button" className="srm-btn srm-act" onClick={onComplaint}>
-        <FileText size={20} aria-hidden="true" /><span>{t.fileComplaint}<small>{t.fileComplaintSub}</small></span>
+        <FileText size={20} aria-hidden="true" /><span>{t('room.fileComplaint')}<small>{t('room.fileComplaintSub')}</small></span>
       </button>
       <button type="button" className="srm-btn srm-act" onClick={copyTemplate}>
         {copy === 'done' ? <Check size={20} aria-hidden="true" /> : <Copy size={20} aria-hidden="true" />}
-        <span aria-live="polite">{copy === 'done' ? t.copied : t.copyTemplate}<small>{t.copyTemplateSub}</small></span>
+        <span aria-live="polite">{copy === 'done' ? t('room.copied') : t('room.copyTemplate')}<small>{t('room.copyTemplateSub')}</small></span>
       </button>
       {copy === 'failed' && (
         <>
-          <p className="srm-error" role="alert">{t.copyFailed}</p>
-          <textarea className="srm-input" readOnly aria-label={t.copyTemplate} value={template} onFocus={e => e.target.select()} />
+          <p className="srm-error" role="alert">{t('room.copyFailed')}</p>
+          <textarea className="srm-input" readOnly aria-label={t('room.copyTemplate')} value={template} onFocus={e => e.target.select()} />
         </>
       )}
     </div>
@@ -606,7 +607,8 @@ export const LiveScamRoom: React.FC<{ onFileComplaint: (prefill: ComplaintPrefil
   const canSave = hasRole('citizen');
   const reduced = usePrefersReducedMotion();
 
-  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem(LANG_KEY) === 'te' ? 'te' : 'en'));
+  const { t } = useTranslation();
+  const lang = currentLang();
   const [sound, setSound] = useState(false);
   const [scenarios, setScenarios] = useState<Scenario[] | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -617,7 +619,6 @@ export const LiveScamRoom: React.FC<{ onFileComplaint: (prefill: ComplaintPrefil
   const [run, setRun] = useState(0);
   const [lost, setLost] = useState(false);
   const play = useSound(sound);
-  const t: UIStrings = UI[lang];
 
   const load = useCallback(async () => {
     setLoadError(false);
@@ -639,12 +640,6 @@ export const LiveScamRoom: React.FC<{ onFileComplaint: (prefill: ComplaintPrefil
       .catch(() => { /* Play still works; saving reports its own failure. */ });
     return () => { stale = true; };
   }, [canSave, user?.id]);
-
-  const switchLang = () => {
-    const next: Lang = lang === 'en' ? 'te' : 'en';
-    localStorage.setItem(LANG_KEY, next);
-    setLang(next);
-  };
 
   const startLevel = (i: number) => {
     setIdx(i);
@@ -685,9 +680,9 @@ export const LiveScamRoom: React.FC<{ onFileComplaint: (prefill: ComplaintPrefil
   if (screen === 'checker') {
     content = (
       <div className="srm-screen">
-        <div className="srm-scroll"><Checker lang={lang} t={t} onFileComplaint={onFileComplaint} /></div>
+        <div className="srm-scroll"><Checker t={t} onFileComplaint={onFileComplaint} /></div>
         <div className="srm-foot">
-          <button type="button" className="srm-btn" onClick={() => setScreen('intro')}>{t.back}</button>
+          <button type="button" className="srm-btn" onClick={() => setScreen('intro')}>{t('room.back')}</button>
         </div>
       </div>
     );
@@ -696,23 +691,23 @@ export const LiveScamRoom: React.FC<{ onFileComplaint: (prefill: ComplaintPrefil
       <div className="srm-screen">
         <div className="srm-scroll">
           <div className="srm-stack srm-center">
-            <h4 className="srm-title">{t.tagline}</h4>
+            <h4 className="srm-title">{t('room.tagline')}</h4>
             {scenarios ? (
               <>
-                <p className="srm-note">{canSave ? t.savedNote : user ? t.staffNote : t.guestNote}</p>
+                <p className="srm-note">{canSave ? t('room.savedNote') : user ? t('room.staffNote') : t('room.guestNote')}</p>
                 <button type="button" className="srm-btn primary" onClick={() => startLevel(canResume ? firstUnplayed : 0)}>
-                  {canResume ? t.resume(firstUnplayed + 1) : t.enter}
+                  {canResume ? t('room.resume', { n: firstUnplayed + 1 }) : t('room.enter')}
                 </button>
-                {canResume && <button type="button" className="srm-btn" onClick={() => startLevel(0)}>{t.restart}</button>}
+                {canResume && <button type="button" className="srm-btn" onClick={() => startLevel(0)}>{t('room.restart')}</button>}
               </>
             ) : (
               <>
-                <p className="srm-note" role="status">{loadError ? t.loadError : t.loading}</p>
-                {loadError && <button type="button" className="srm-btn primary" onClick={load}>{t.tryAgain}</button>}
+                <p className="srm-note" role="status">{loadError ? t('room.loadError') : t('room.loading')}</p>
+                {loadError && <button type="button" className="srm-btn primary" onClick={load}>{t('room.tryAgain')}</button>}
               </>
             )}
             <button type="button" className="srm-btn" onClick={() => setScreen('checker')}>
-              <ScanLine size={18} aria-hidden="true" /> {t.haveMessage}
+              <ScanLine size={18} aria-hidden="true" /> {t('room.haveMessage')}
             </button>
           </div>
         </div>
@@ -724,16 +719,16 @@ export const LiveScamRoom: React.FC<{ onFileComplaint: (prefill: ComplaintPrefil
         <div className="srm-scroll">
           <div className="srm-stack">
             <div className="srm-verdict good srm-stack">
-              <p className="srm-points">{t.finaleTitle}</p>
-              <p className="srm-big">{t.finaleScore(score, list.reduce((sum, s) => sum + maxPoints(s), 0))}</p>
-              <p className="srm-body">{t.finaleCorrect(Object.values(best).filter(b => b.correct).length, list.length)}</p>
+              <p className="srm-points">{t('room.finaleTitle')}</p>
+              <p className="srm-big">{t('room.finaleScore', { s: score, m: list.reduce((sum, s) => sum + maxPoints(s), 0) })}</p>
+              <p className="srm-body">{t('room.finaleCorrect', { c: Object.values(best).filter(b => b.correct).length, total: list.length })}</p>
             </div>
-            <Checker lang={lang} t={t} onFileComplaint={onFileComplaint} />
+            <Checker t={t} onFileComplaint={onFileComplaint} />
           </div>
         </div>
         <div className="srm-foot">
           <button type="button" className="srm-btn" onClick={() => startLevel(0)}>
-            <RotateCcw size={16} aria-hidden="true" /> {t.playAgain}
+            <RotateCcw size={16} aria-hidden="true" /> {t('room.playAgain')}
           </button>
         </div>
       </div>
@@ -758,22 +753,19 @@ export const LiveScamRoom: React.FC<{ onFileComplaint: (prefill: ComplaintPrefil
   }
 
   return (
-    <section className="srm" lang={lang} aria-label={t.roomName}>
+    <section className="srm" lang={lang} aria-label={t('room.roomName')}>
       <div className="srm-head">
-        <h3>{t.roomName}</h3>
+        <h3>{t('room.roomName')}</h3>
         <div className="srm-tools">
-          <button type="button" className="srm-tool" onClick={() => setSound(s => !s)} aria-label={sound ? t.soundOn : t.soundOff}>
+          <button type="button" className="srm-tool" onClick={() => setSound(s => !s)} aria-label={sound ? t('room.soundOn') : t('room.soundOff')}>
             {sound ? <Volume2 size={18} /> : <VolumeX size={18} />}
-          </button>
-          <button type="button" className="srm-tool" onClick={switchLang} lang={lang === 'en' ? 'te' : 'en'}>
-            {lang === 'en' ? 'తెలుగు' : 'English'}
           </button>
         </div>
       </div>
       <div className={`srm-phone ${lost ? 'is-loss' : ''}`}>
         <div className="srm-status">
-          <span>{screen === 'level' && list.length ? t.level(idx + 1, list.length) : t.roomName}</span>
-          <span>{t.score} {score}</span>
+          <span>{screen === 'level' && list.length ? t('room.level', { n: idx + 1, total: list.length }) : t('room.roomName')}</span>
+          <span>{t('room.score')} {score}</span>
         </div>
         <div className="srm-progress" aria-hidden="true">
           {list.map((s, i) => (

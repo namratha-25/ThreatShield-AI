@@ -28,6 +28,7 @@ export interface User {
     lifecycle_stage: string;
     investigation_status?: string;
   }>;
+  language?: 'en' | 'te' | 'hi' | null;
   is_active: boolean;
   created_at?: string;
   last_login?: string;

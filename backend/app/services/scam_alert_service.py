@@ -45,8 +45,17 @@ _HEADINGS = {
     "te": {"types": "ఎక్కువగా కనిపించిన మోసాలు", "words": "జాగ్రత్తగా చూడాల్సిన పదాలు", "red_flags": "హెచ్చరిక సంకేతాలు", "actions": "ఏమి చేయాలి",
            "subject": "ThreatShield: ఈ వారం మోసాల హెచ్చరికలు",
            "footer": "ఈ చిరునామాను ThreatShield వారపు హెచ్చరికలకు జోడించినందున ఈ ఈమెయిల్ వచ్చింది. "
-                     "ఆపడానికి Public Cyber Safety > Scam Alerts తెరిచి సభ్యత్వం రద్దు చేయండి."},
+                     "ఆపడానికి ప్రజా సైబర్ భద్రత > మోసాల హెచ్చరికలు తెరిచి సభ్యత్వం రద్దు చేయండి."},
+    "hi": {"types": "सबसे आम ठगी", "words": "इन शब्दों से सावधान", "red_flags": "खतरे के संकेत", "actions": "क्या करें",
+           "subject": "ThreatShield: इस हफ़्ते ठगी की चेतावनियाँ",
+           "footer": "यह पता ThreatShield की हर हफ़्ते की चेतावनियों में जोड़ा गया था, इसलिए यह ईमेल आया है। "
+                     "बंद करने के लिए जन साइबर सुरक्षा > ठगी की चेतावनियाँ खोलें और सदस्यता बंद करें।"},
 }
+
+
+def text_in(content: dict, lang: str) -> dict:
+    """An alert or digest in one language. Hindi is optional, and older ones never had it: those show English."""
+    return content.get(lang) or content["en"]
 
 
 def email_configured() -> bool:
@@ -75,7 +84,7 @@ def _send_emails(recipients: List[Tuple[str, str]], contents: List[dict]) -> int
         for address, lang in recipients:
             mail = EmailMessage()
             mail["Subject"], mail["From"], mail["To"] = _HEADINGS[lang]["subject"], settings.SMTP_FROM, address
-            mail.set_content("\n\n---\n\n".join([_as_text(c[lang], lang) for c in contents] + [_HEADINGS[lang]["footer"]]))
+            mail.set_content("\n\n---\n\n".join([_as_text(text_in(c, lang), lang) for c in contents] + [_HEADINGS[lang]["footer"]]))
             try:
                 server.send_message(mail)
                 accepted += 1
@@ -152,7 +161,7 @@ async def send_weekly_alerts(db: AsyncSession, trigger: str, user=None, request=
     if people:
         for subscriber in subscribers:
             for index, content in enumerate(contents):
-                text = content[subscriber.language]
+                text = text_in(content, subscriber.language)
                 db.add(Notification(
                     user_id=subscriber.user_id, title=text["title"], message=text["description"], notification_type=NOTIFICATION_TYPE,
                     created_at=now, metadata_json=json.dumps({"kind": "digest" if digest and index == 0 else "alert", **content}, ensure_ascii=False)))

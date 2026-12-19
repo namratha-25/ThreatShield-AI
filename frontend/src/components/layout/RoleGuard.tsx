@@ -1,4 +1,7 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { useLabel } from '../../i18n';
+import { Rich } from '../ui/Rich';
 import { Navigate, useLocation, Link } from 'react-router-dom';
 import { ShieldAlert, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -12,6 +15,8 @@ interface RoleGuardProps {
 }
 
 export const RoleGuard: React.FC<RoleGuardProps> = ({ allowedRoles, children }) => {
+  const { t } = useTranslation();
+  const label = useLabel();
   const { user, isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
 
@@ -19,7 +24,7 @@ export const RoleGuard: React.FC<RoleGuardProps> = ({ allowedRoles, children }) 
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center">
         <div className="w-8 h-8 border-2 border-electricCyan border-t-transparent rounded-full animate-spin mb-3"></div>
-        <p className="text-xs text-secondaryText tracking-wider uppercase font-mono font-semibold">Verifying Access Credentials...</p>
+        <p className="text-xs text-secondaryText tracking-wider uppercase font-mono font-semibold">{t('guard.verifyingAccessCredentials')}</p>
       </div>
     );
   }
@@ -37,19 +42,19 @@ export const RoleGuard: React.FC<RoleGuardProps> = ({ allowedRoles, children }) 
           <div className="w-14 h-14 rounded-full bg-statusRedBg border border-statusRedBorder flex items-center justify-center mx-auto mb-4 text-shieldCritical">
             <ShieldAlert className="w-8 h-8" />
           </div>
-          <h2 className="text-xl font-bold text-primaryText mb-2">Restricted Security Enclave</h2>
+          <h2 className="text-xl font-bold text-primaryText mb-2">{t('guard.restrictedSecurityEnclave')}</h2>
           <p className="text-secondaryText text-sm mb-6 max-w-md mx-auto">
-            Your current account role (<span className="text-shieldWarning font-mono font-semibold">{user.role}</span>) does not possess clearance for this portal. This resource is strictly restricted to authorized personnel with roles: <span className="font-semibold text-primaryText">{allowedRoles.join(', ')}</span>.
+            <Rich text={t('guard.yourRoleCannotOpen', { role: label(user.role), allowed: allowedRoles.map(label).join(', ') })} />
           </p>
 
           <div className="bg-secondaryBg border border-shieldBorder rounded-xl p-4 mb-6 text-center space-y-2">
             <p className="text-xs text-secondaryText">
-              To access this operational department, please authenticate using authorized departmental credentials:
+              {t('guard.toAccessThisOperationalDepartmentPlease')}
             </p>
             <div className="pt-2">
               <Link to={`/login?redirect=${encodeURIComponent(location.pathname)}`}>
                 <Button size="sm" variant="primary" className="bg-[#0F766E] hover:bg-[#0D655E] text-white">
-                  Authenticate with Authorized Account <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                  {t('guard.authenticateWithAuthorizedAccount')}{' '}<ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </Button>
               </Link>
             </div>
@@ -57,10 +62,10 @@ export const RoleGuard: React.FC<RoleGuardProps> = ({ allowedRoles, children }) 
 
           <div className="flex justify-center gap-3">
             <Link to="/hub">
-              <Button variant="secondary" size="sm">Return to Platform Hub</Button>
+              <Button variant="secondary" size="sm">{t('guard.returnToPlatformHub')}</Button>
             </Link>
             <Link to="/safety">
-              <Button variant="secondary" size="sm">Public Safety Portal</Button>
+              <Button variant="secondary" size="sm">{t('guard.publicSafetyPortal')}</Button>
             </Link>
           </div>
         </Card>

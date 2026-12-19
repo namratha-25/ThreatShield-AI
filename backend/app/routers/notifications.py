@@ -1,3 +1,4 @@
+import json
 from typing import Optional, List
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status, Query
@@ -8,6 +9,18 @@ from backend.app.database import get_db
 from backend.app.models.user import User
 from backend.app.models.notification import Notification
 from backend.app.core.dependencies import get_current_user
+from backend.app.i18n import get_language
+from backend.app.services.scam_alert_service import NOTIFICATION_TYPE, text_in
+
+
+def _in_language(notification: Notification, lang: str) -> dict:
+    """Scam alerts are stored in every language, so they follow the language switch."""
+    item = notification.to_dict()
+    if notification.notification_type == NOTIFICATION_TYPE:
+        text = text_in(json.loads(notification.metadata_json), lang)
+        item.update(title=text["title"], message=text["description"])
+    return item
+
 
 router = APIRouter(prefix="/notifications", tags=["Case Notifications & Alerts"])
 
@@ -17,6 +30,7 @@ async def list_notifications(
     unread_only: bool = False,
     case_id: Optional[str] = None,
     limit: int = Query(50, ge=1, le=100),
+    lang: str = Depends(get_language),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
@@ -52,7 +66,7 @@ async def list_notifications(
     unread_count = len(count_res.scalars().all())
 
     return {
-        "notifications": [n.to_dict() for n in notifications],
+        "notifications": [_in_language(n, lang) for n in notifications],
         "total": len(notifications),
         "unread_count": unread_count
     }

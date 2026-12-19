@@ -21,6 +21,7 @@ class UserResponse(BaseModel):
     department: Optional[str] = None
     designation: Optional[str] = None
     specialization: Optional[str] = None
+    language: Optional[str] = None
     permissions: List[str] = []
     assigned_cases_count: Optional[int] = 0
     assigned_cases: Optional[List[dict]] = []

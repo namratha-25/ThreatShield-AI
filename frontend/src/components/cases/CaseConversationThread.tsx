@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { dateLocale, useLabel, useLanguageChange } from '../../i18n';
 import { MessageSquare, Lock, Globe, Send } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '../ui/Button';
@@ -23,6 +25,8 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
   identifier,
   isCaseView = false
 }) => {
+  const { t } = useTranslation();
+  const label = useLabel();
   const { user, isAuthenticated } = useAuth();
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [newMessage, setNewMessage] = useState('');
@@ -42,7 +46,7 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
       setIsInvestigatorView(data.is_investigator_view || false);
     } catch (err: any) {
       setMessages([]);
-      setLoadError(err.message || 'The conversation could not be loaded.');
+      setLoadError(err.message || t('thread.theConversationCouldNotBeLoaded'));
     } finally {
       setIsLoading(false);
     }
@@ -51,6 +55,7 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
   useEffect(() => {
     if (isAuthenticated) fetchMessages();
   }, [identifier, isAuthenticated]);
+  useLanguageChange(() => { if (isAuthenticated) void fetchMessages(); });
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,8 +84,8 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
   if (!isAuthenticated) {
     return (
       <p className="p-4 rounded-xl bg-cardBg border border-shieldBorder text-xs text-secondaryText">
-        Log in with the mobile number used in this complaint to read and send messages.{' '}
-        <Link to="/login" className="font-bold text-electricCyan underline">Log in</Link>
+        {t('thread.logInWithTheMobileNumber')}{' '}
+        <Link to="/login" className="font-bold text-electricCyan underline">{t('thread.logIn')}</Link>
       </p>
     );
   }
@@ -96,7 +101,7 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
           </div>
           <div>
             <h4 className="text-sm font-bold text-primaryText flex items-center gap-2">
-              {isCaseView ? 'Investigator Case Docket Notes' : 'Investigation & Citizen Dialogue'}
+              {isCaseView ? 'Investigator Case Docket Notes' : t('thread.investigationCitizenDialogue')}
               {isInvestigatorView && (
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-statusAmberBg border border-statusAmberBorder text-shieldWarning flex items-center gap-1">
                   <Lock className="w-3 h-3" /> Privileged View
@@ -104,7 +109,7 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
               )}
             </h4>
             <p className="text-[11px] text-secondaryText">
-              {isCaseView ? 'Case-scoped audit trail and collaboration thread between investigators and citizen updates' : 'Shared communication stream connecting citizens with SOC incident responders'}
+              {isCaseView ? 'Case-scoped audit trail and collaboration thread between investigators and citizen updates' : t('thread.sharedCommunicationStreamConnectingCitizensWith')}
             </p>
           </div>
         </div>
@@ -113,12 +118,12 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
       {/* Messages List */}
       <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
         {isLoading ? (
-          <div className="py-6 text-center text-xs text-secondaryText">Loading thread history...</div>
+          <div className="py-6 text-center text-xs text-secondaryText">{t('thread.loadingThreadHistory')}</div>
         ) : loadError ? (
           <div role="alert" className="py-6 text-center text-xs text-red-400">{loadError}</div>
         ) : messages.length === 0 ? (
           <div className="py-6 text-center text-xs text-secondaryText bg-secondaryBg/40 rounded-lg border border-shieldBorder">
-            No updates posted yet. Begin the conversation below.
+            {t('thread.noUpdatesPostedYetBeginThe')}
           </div>
         ) : (
           messages.map((m) => {
@@ -136,7 +141,7 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-primaryText">{m.sender_name}</span>
                     <span className="text-[10px] font-mono uppercase font-semibold text-secondaryText">
-                      ({m.sender_role.replace('_', ' ')})
+                      ({label(m.sender_role)})
                     </span>
                     {isInternalNote && (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold text-shieldWarning px-1.5 py-0.2 rounded bg-statusAmberBg border border-statusAmberBorder">
@@ -145,7 +150,7 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
                     )}
                   </div>
                   <span className="text-[10px] text-secondaryText">
-                    {m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                    {m.created_at ? new Date(m.created_at).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }) : ''}
                   </span>
                 </div>
                 <p className="text-primaryText leading-relaxed whitespace-pre-line font-sans">
@@ -194,7 +199,7 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
               rows={2}
-              placeholder={isInternal ? 'Record internal investigative note (admissible in forensic ledger)...' : 'Type reply or evidence update for the investigation thread...'}
+              placeholder={isInternal ? 'Record internal investigative note (admissible in forensic ledger)...' : t('thread.typeReplyOrEvidenceUpdateFor')}
               className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan placeholder:text-secondaryText/60"
             />
           </div>

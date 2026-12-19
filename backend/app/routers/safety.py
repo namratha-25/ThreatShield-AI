@@ -23,12 +23,14 @@ from backend.app.schemas.safety import (
 from backend.app.core.dependencies import get_optional_user, limit_public_uploads, record_audit, require_role
 from backend.app.core.rate_limit import extract_client_ip
 from backend.app.core.uploads import AUDIO, IMAGES, read_upload, safe_filename
+from backend.app.i18n import get_language, localize, translate
 from backend.app.models.scam_room import ScamRoomProgress
 from backend.app.services import scam_room_service
 from backend.app.services.ai_engine import ThreatShieldAIEngine
 from backend.app.services.safety_engine import SafetyEngineService
 
 router = APIRouter(prefix="/safety", tags=["AI Public Cyber Safety"])
+MEDIA_TEXTS = ("observed_anomalies", "acoustic_checks", "disclaimer", "error")
 
 
 @router.post("/scan", response_model=ScamCheckResponse)
@@ -36,6 +38,7 @@ async def scan_message(
     payload: ScamCheckRequest,
     request: Request,
     current_user: Optional[User] = Depends(get_optional_user),
+    lang: str = Depends(get_language),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -91,6 +94,8 @@ async def scan_message(
             request=request
         )
 
+    # Saved in English above, answered in the user's language
+    analysis = localize(analysis, lang, ("detail", "description", "explanation", "confidence", "uncertainty_limitations", "recommended_actions"))
     return ScamCheckResponse(
         analysis_id=analysis_id,
         verdict=analysis["verdict"],
@@ -108,7 +113,7 @@ async def scan_message(
     )
 
 @router.post("/upi-analyze", response_model=UPIContextResponse)
-async def analyze_upi(payload: UPIContextRequest):
+async def analyze_upi(payload: UPIContextRequest, lang: str = Depends(get_language)):
     """
     Dedicated 3-stage interactive UPI safety advisor.
     Enforces cardinal UPI security axioms without requesting secrets or initiating payments.
@@ -120,11 +125,12 @@ async def analyze_upi(payload: UPIContextRequest):
         is_known=payload.is_known_contact,
         context_type=payload.context_type
     )
-    return UPIContextResponse(**res)
+    return UPIContextResponse(**localize(res, lang, ("primary_warning", "critical_rules", "recommended_checklist")))
 
 @router.get("/my-cases")
 async def get_my_safety_cases(
     current_user: User = Depends(require_role("citizen")),
+    lang: str = Depends(get_language),
     db: AsyncSession = Depends(get_db)
 ):
     """Retrieves all cases linked to or saved by the authenticated citizen/user."""
@@ -136,7 +142,7 @@ async def get_my_safety_cases(
     ).order_by(desc(Case.created_at))
     result = await db.execute(stmt)
     cases = result.scalars().all()
-    return [c.to_dict() for c in cases]
+    return [{**c.to_dict(), "title": translate(c.title, lang), "description": translate(c.description, lang, cut=True)} for c in cases]
 
 @router.get("/lessons")
 async def get_safety_lessons():
@@ -188,16 +194,17 @@ async def get_safety_lessons():
     ]
 
 @router.post("/url-check")
-async def check_url_safety(payload: URLCheckRequest):
+async def check_url_safety(payload: URLCheckRequest, lang: str = Depends(get_language)):
     """
     Safely inspects URLs for typosquatting, deceptive subdomains, risky TLDs, and bare IPs.
     Rules plus a URL classifier trained on phishing addresses. Nothing is fetched (Zero SSRF risk).
     """
-    return SafetyEngineService.analyze_url(payload.url)
+    return localize(SafetyEngineService.analyze_url(payload.url), lang, ("factor", "detail", "recommendation", "https_caveat", "error"))
 
 @router.post("/deepfake-screen", dependencies=[limit_public_uploads])
 async def screen_deepfake_image(
-    file: UploadFile = File(...)
+    file: UploadFile = File(...),
+    lang: str = Depends(get_language)
 ):
     """
     Public Deepfake Image Screening:
@@ -207,12 +214,13 @@ async def screen_deepfake_image(
     """
     contents = await read_upload(file, IMAGES, max_mb=20)
     filename = safe_filename(file.filename, "media.jpg")
-    return SafetyEngineService.screen_deepfake_image(contents, filename)
+    return localize(SafetyEngineService.screen_deepfake_image(contents, filename), lang, MEDIA_TEXTS)
 
 
 @router.post("/audio-screen", dependencies=[limit_public_uploads])
 async def screen_synthetic_audio(
-    file: UploadFile = File(...)
+    file: UploadFile = File(...),
+    lang: str = Depends(get_language)
 ):
     """
     Voice Cloning / Synthetic Audio Screening:
@@ -222,11 +230,11 @@ async def screen_synthetic_audio(
     """
     contents = await read_upload(file, AUDIO, max_mb=30)
     filename = safe_filename(file.filename, "recording.wav")
-    return SafetyEngineService.screen_synthetic_audio(contents, filename)
+    return localize(SafetyEngineService.screen_synthetic_audio(contents, filename), lang, MEDIA_TEXTS)
 
 
 # ---------------------------------------------------------------------------
-# Live Scam Room: bilingual scam scenarios with server-side grading and
+# Live Scam Room: scam scenarios with server-side grading and
 # per-user progress. Scenarios are public; saving progress needs a citizen
 # (or public safety) account.
 # ---------------------------------------------------------------------------
@@ -265,7 +273,7 @@ async def _scam_room_progress(db: AsyncSession, user_id: str) -> dict:
 
 @router.get("/scam-room/scenarios")
 async def get_scam_room_scenarios():
-    """All Live Scam Room scenarios in play order, in English and Telugu."""
+    """All Live Scam Room scenarios in play order, in English, Telugu and Hindi."""
     scenarios = scam_room_service.load_scenarios()
     return {"scenarios": scenarios, "total_levels": len(scenarios)}
 

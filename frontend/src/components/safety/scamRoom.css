@@ -17,7 +17,7 @@
   max-width: 400px;
   min-width: 0;
   margin: 0 auto;
-  font-family: 'Inter', 'Noto Sans Telugu', 'Nirmala UI', system-ui, sans-serif;
+  font-family: 'Inter', 'Noto Sans Telugu', 'Noto Sans Devanagari', 'Nirmala UI', system-ui, sans-serif;
 }
 .srm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .srm-head h3 { font-size: 18px; font-weight: 800; color: var(--text-heading); line-height: 1.3; }

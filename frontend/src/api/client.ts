@@ -1,3 +1,7 @@
+import i18n from 'i18next';
+
+import { currentLang } from '../i18n';
+
 export const BACKEND_URL = (import.meta.env.VITE_API_URL as string) || (
   typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? 'http://127.0.0.1:8000'
@@ -11,7 +15,12 @@ export function errorText(detail: unknown, fallback: string): string {
   if (typeof detail === 'string' && detail) return detail;
   if (Array.isArray(detail) && detail.length > 0) {
     return detail
-      .map(({ loc, msg }) => `${String(loc?.[loc.length - 1] ?? 'input').replace(/_/g, ' ')}: ${String(msg).startsWith('String should match pattern') ? 'is not in the expected format' : msg}`)
+      .map(({ loc, msg, type, ctx }) => {
+        const name = String(loc?.[loc.length - 1] ?? 'input');
+        const field = i18n.t(`errors.fields.${name}`, { defaultValue: name.replace(/_/g, ' ') });
+        const problem = i18n.t(`errors.types.${type}`, { ...ctx, defaultValue: i18n.t('errors.types.other', { msg }) });
+        return `${field}: ${problem}`;
+      })
       .join('. ');
   }
   return fallback;
@@ -24,6 +33,7 @@ export async function apiRequest<T>(
   const token = localStorage.getItem('threatshield_token');
 
   const headers: Record<string, string> = {
+    'Accept-Language': currentLang(),
     ...(options.headers as Record<string, string> || {}),
   };
 
@@ -44,7 +54,7 @@ export async function apiRequest<T>(
     });
   } catch (err: any) {
     throw new Error(
-      'Unable to connect to ThreatShield-AI backend. Please ensure the backend server is running on http://127.0.0.1:8000.'
+      i18n.t('client.unableToConnectToThreatshieldAi')
     );
   }
 
@@ -59,15 +69,15 @@ export async function apiRequest<T>(
 
     if (!errorDetail) {
       if (response.status === 500 || response.status === 502 || response.status === 503 || response.status === 504) {
-        errorDetail = `Backend service unavailable (HTTP ${response.status}). Please ensure the backend is running on http://127.0.0.1:8000.`;
+        errorDetail = i18n.t('client.backendServiceUnavailableHttpPleaseEnsure', { status: response.status });
       } else if (response.status === 401) {
-        errorDetail = 'Invalid credentials or expired session. Please check your email and password.';
+        errorDetail = i18n.t('client.invalidCredentialsOrExpiredSessionPlease');
       } else if (response.status === 403) {
-        errorDetail = 'Access restricted: Your account role does not have authorization for this resource.';
+        errorDetail = i18n.t('client.accessRestrictedYourAccountRoleDoes');
       } else if (response.status === 404) {
-        errorDetail = 'The requested security resource or endpoint was not found.';
+        errorDetail = i18n.t('client.theRequestedSecurityResourceOrEndpoint');
       } else {
-        errorDetail = `Request failed with status code ${response.status}.`;
+        errorDetail = i18n.t('client.requestFailedWithStatusCode', { status: response.status });
       }
     }
     throw new Error(errorDetail);
