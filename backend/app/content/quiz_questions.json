@@ -1,0 +1,538 @@
+{
+  "categories": [
+    { "id": "upi", "name": { "en": "UPI & payments", "te": "UPI, చెల్లింపులు" } },
+    { "id": "phishing", "name": { "en": "Phishing links & fake websites", "te": "మోసపు లింకులు, నకిలీ వెబ్‌సైట్లు" } },
+    { "id": "bank", "name": { "en": "OTP, KYC & bank impersonation", "te": "OTP, KYC, నకిలీ బ్యాంక్ కాల్స్" } },
+    { "id": "money_lure", "name": { "en": "Job, investment & lottery scams", "te": "ఉద్యోగం, పెట్టుబడి, లాటరీ మోసాలు" } },
+    { "id": "social", "name": { "en": "Social media, voice & deepfake scams", "te": "సోషల్ మీడియా, నకిలీ గొంతు, డీప్‌ఫేక్ మోసాలు" } }
+  ],
+  "grades": [
+    {
+      "id": "cyber_sentinel",
+      "min": 90,
+      "title": { "en": "Cyber Sentinel", "te": "సైబర్ రక్షకులు" },
+      "message": {
+        "en": "Scammers would struggle to fool you. Help your family stay safe too.",
+        "te": "మిమ్మల్ని మోసం చేయడం మోసగాళ్లకు చాలా కష్టం. మీ కుటుంబం కూడా జాగ్రత్తగా ఉండేలా సాయం చేయండి."
+      }
+    },
+    {
+      "id": "digital_guardian",
+      "min": 75,
+      "title": { "en": "Digital Guardian", "te": "డిజిటల్ సంరక్షకులు" },
+      "message": {
+        "en": "Your instincts are strong. You have just a few blind spots left to close.",
+        "te": "మోసాన్ని పసిగట్టే నేర్పు మీలో బాగా ఉంది. ఇంకా కొన్ని చిన్న లోపాలు సరిచేసుకుంటే చాలు."
+      }
+    },
+    {
+      "id": "alert_learner",
+      "min": 50,
+      "title": { "en": "Alert Learner", "te": "అప్రమత్త అభ్యాసకులు" },
+      "message": {
+        "en": "You spot the obvious scams, but clever ones can still catch you. A little practice will fix that.",
+        "te": "తేలికగా తెలిసిపోయే మోసాలను మీరు గుర్తిస్తున్నారు. కానీ తెలివైన మోసాలకు చిక్కే అవకాశం ఇంకా ఉంది. కొంచెం సాధన చేస్తే సరిపోతుంది."
+      }
+    },
+    {
+      "id": "under_threat",
+      "min": 25,
+      "title": { "en": "Under Threat", "te": "ముప్పు పొంచి ఉంది" },
+      "message": {
+        "en": "You are at real risk: tricks that use urgency and authority work on you. Learn to pause first, and you will be much safer.",
+        "te": "మీకు నిజంగానే ముప్పు ఉంది. తొందరపెట్టడం, అధికారుల పేరుతో భయపెట్టడం లాంటి ఎత్తులు మీపై పనిచేస్తున్నాయి. ముందు ఒక్క క్షణం ఆగడం అలవాటు చేసుకుంటే చాలా సురక్షితంగా ఉంటారు."
+      }
+    },
+    {
+      "id": "high_risk",
+      "min": 0,
+      "title": { "en": "High Risk Zone", "te": "అధిక ప్రమాద స్థితి" },
+      "message": {
+        "en": "Scammers would find you an easy target right now. Take the lessons below before making any online payment. Everyone can learn this.",
+        "te": "ప్రస్తుతం మోసగాళ్లు మిమ్మల్ని సులభంగా మోసం చేయగలరు. ఆన్‌లైన్‌లో డబ్బు చెల్లించే ముందు కింద ఉన్న పాఠాలు చదవండి. ఇవి ఎవరైనా నేర్చుకోవచ్చు."
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "upi_collect_refund",
+      "category": "upi",
+      "priority": 1,
+      "correct": "B",
+      "scenario": {
+        "en": "You complained online about a late food order. Minutes later, a request pops up in your UPI app from a business called 'Refund Desk': \"Approve to get your ₹1,499 refund.\" It asks for your UPI PIN. What do you do?",
+        "te": "ఫుడ్ ఆర్డర్ ఆలస్యమైందని మీరు ఆన్‌లైన్‌లో ఫిర్యాదు చేశారు. కొద్ది నిమిషాల్లోనే మీ UPI యాప్‌లో 'Refund Desk' అనే పేరుతో ఒక రిక్వెస్ట్ వచ్చింది: \"మీ ₹1,499 రీఫండ్ కోసం Approve చేయండి.\" అది మీ UPI PIN అడుగుతోంది. మీరేం చేస్తారు?"
+      },
+      "options": {
+        "A": { "en": "Enter the PIN, because a refund needs your approval", "te": "PIN కొడతాను, రీఫండ్ రావాలంటే నా అనుమతి కావాలి కదా" },
+        "B": { "en": "Decline it, because a PIN would send ₹1,499 out of my account", "te": "తిరస్కరిస్తాను, PIN కొడితే నా ఖాతా నుంచే ₹1,499 పోతాయి" },
+        "C": { "en": "Approve it, but only if the amount matches my order", "te": "నా ఆర్డర్ మొత్తంతో సరిపోతేనే Approve చేస్తాను" },
+        "D": { "en": "Leave it pending and approve it once the food app replies", "te": "ప్రస్తుతానికి వదిలేసి, ఫుడ్ యాప్ వాళ్లు స్పందించాక Approve చేస్తాను" }
+      },
+      "explanation": {
+        "en": "This is a collect request: the other side is asking you to pay them. A real refund comes into your account by itself. You never approve anything or enter a PIN to receive it.",
+        "te": "ఇది 'కలెక్ట్ రిక్వెస్ట్', అంటే అవతలి వాళ్లు మీ దగ్గర డబ్బు అడుగుతున్నారు. నిజమైన రీఫండ్ దానంతట అదే మీ ఖాతాలో పడుతుంది. దానికి Approve చేయడం, PIN కొట్టడం అవసరం లేదు."
+      },
+      "tip": {
+        "en": "UPI PIN is only for sending money, never for receiving it.",
+        "te": "UPI PIN డబ్బు పంపడానికే, తీసుకోవడానికి ఎప్పుడూ కాదు."
+      }
+    },
+    {
+      "id": "upi_buyer_qr",
+      "category": "upi",
+      "priority": 2,
+      "correct": "D",
+      "scenario": {
+        "en": "You list your old sofa on OLX for ₹8,000. A buyer who says he is an Army officer agrees at once without seeing it. He sends a QR code on WhatsApp: \"Scan this and you will receive the advance.\" What do you do?",
+        "te": "మీ పాత సోఫాను ₹8,000కు OLXలో అమ్మకానికి పెట్టారు. ఆర్మీ ఆఫీసర్‌నని చెప్పిన ఒక వ్యక్తి, సోఫాను చూడకుండానే కొంటానన్నాడు. వాట్సాప్‌లో ఒక QR కోడ్ పంపి \"ఇది స్కాన్ చేయండి, అడ్వాన్స్ మీకు వచ్చేస్తుంది\" అన్నాడు. మీరేం చేస్తారు?"
+      },
+      "options": {
+        "A": { "en": "Scan it, since an Army officer can be trusted", "te": "స్కాన్ చేస్తాను, ఆర్మీ ఆఫీసర్‌ను నమ్మవచ్చు కదా" },
+        "B": { "en": "Scan it, but ask him to send only ₹10 first as a test", "te": "ముందు పరీక్షగా ₹10 మాత్రమే పంపమని చెప్పి స్కాన్ చేస్తాను" },
+        "C": { "en": "Ask for a photo of his Army ID card, then scan it", "te": "ఆయన ఆర్మీ ID కార్డు ఫోటో అడిగి, చూశాక స్కాన్ చేస్తాను" },
+        "D": { "en": "Refuse to scan, and share only my UPI ID if he wants to pay", "te": "స్కాన్ చేయను, డబ్బు పంపాలంటే నా UPI ID మాత్రమే ఇస్తాను" }
+      },
+      "explanation": {
+        "en": "Scanning a QR code is a way to pay, not to get paid. Scammers pose as Army or CISF staff to win trust, and their ID photos are stolen or fake. The ₹10 'test' is bait too.",
+        "te": "QR కోడ్ స్కాన్ చేయడం అంటే డబ్బు చెల్లించడం, తీసుకోవడం కాదు. నమ్మకం కలిగించడానికి మోసగాళ్లు ఆర్మీ, CISF పేర్లు వాడతారు. వాళ్లు చూపే ID కార్డులు దొంగిలించినవో, నకిలీవో అయి ఉంటాయి. ₹10 'పరీక్ష' కూడా ఒక ఎరే."
+      },
+      "tip": {
+        "en": "You scan a QR code to pay. Nobody needs you to scan to get money.",
+        "te": "QR స్కాన్ చేస్తే డబ్బు పోతుంది, రాదు."
+      }
+    },
+    {
+      "id": "upi_sent_by_mistake",
+      "category": "upi",
+      "priority": 3,
+      "correct": "A",
+      "scenario": {
+        "en": "You get an SMS from a normal 10-digit number: \"₹5,000 credited to your a/c.\" Then a man calls, almost crying: \"I sent it to you by mistake, it is for my mother's hospital bill. Please send it back now!\" What is the right first step?",
+        "te": "ఒక మామూలు 10 అంకెల నంబర్ నుంచి SMS వచ్చింది: \"మీ ఖాతాలో ₹5,000 జమ అయ్యాయి.\" వెంటనే ఒకతను ఫోన్ చేసి ఏడుపు గొంతుతో \"పొరపాటున మీకు పంపాను, మా అమ్మ ఆస్పత్రి బిల్లు డబ్బులు అవి. దయచేసి వెంటనే తిరిగి పంపండి!\" అన్నాడు. ముందుగా ఏం చేయాలి?"
+      },
+      "options": {
+        "A": { "en": "Check my real balance in my bank app before doing anything", "te": "ఏదైనా చేసే ముందు నా బ్యాంక్ యాప్‌లో అసలు బ్యాలెన్స్ చూస్తాను" },
+        "B": { "en": "Send ₹5,000 back quickly, since the SMS shows the credit", "te": "SMSలో జమ అయినట్టు ఉంది కాబట్టి వెంటనే ₹5,000 తిరిగి పంపుతాను" },
+        "C": { "en": "Send back half now and the rest after he proves it", "te": "ఇప్పుడు సగం పంపి, రుజువు చూపాక మిగతాది పంపుతాను" },
+        "D": { "en": "Ask him to send a collect request and then approve it", "te": "కలెక్ట్ రిక్వెస్ట్ పంపమని చెప్పి దాన్ని Approve చేస్తాను" }
+      },
+      "explanation": {
+        "en": "The SMS is fake and no money came. Bank messages come from a sender name, not a personal number. Even if money really did arrive, tell the caller to ask their bank to reverse it, and inform your own bank.",
+        "te": "ఆ SMS నకిలీది, డబ్బేమీ రాలేదు. బ్యాంక్ మెసేజ్‌లు బ్యాంక్ పేరుతో వస్తాయి, వ్యక్తిగత నంబర్ నుంచి కాదు. ఒకవేళ నిజంగా డబ్బు వచ్చినా, అతని బ్యాంక్ ద్వారానే వెనక్కి తీసుకోమని చెప్పండి. మీ బ్యాంక్‌కు కూడా తెలియజేయండి."
+      },
+      "tip": {
+        "en": "Trust your bank balance, not an SMS.",
+        "te": "SMSను కాదు, మీ బ్యాంక్ బ్యాలెన్స్‌ను నమ్మండి."
+      }
+    },
+    {
+      "id": "upi_fake_screenshot",
+      "category": "upi",
+      "priority": 4,
+      "correct": "C",
+      "scenario": {
+        "en": "You run a kirana shop. During the evening rush a customer buys goods worth ₹2,300, shows a green \"Payment successful\" screen on his phone and picks up the bags. Your soundbox stayed silent. What do you do?",
+        "te": "మీకు ఒక కిరాణా షాపు ఉంది. సాయంత్రం రద్దీ సమయంలో ఒక కస్టమర్ ₹2,300 సామాను కొని, ఫోన్‌లో \"Payment successful\" అనే ఆకుపచ్చ స్క్రీన్ చూపించి సంచులు తీసుకున్నాడు. కానీ మీ సౌండ్‌బాక్స్ మోగలేదు. మీరేం చేస్తారు?"
+      },
+      "options": {
+        "A": { "en": "Let him go, since the green screen proves the payment", "te": "ఆకుపచ్చ స్క్రీన్ చూపించాడు కాబట్టి వెళ్లనిస్తాను" },
+        "B": { "en": "Take a photo of his screen as proof and let him go", "te": "రుజువుగా అతని స్క్రీన్‌ను ఫోటో తీసుకుని వెళ్లనిస్తాను" },
+        "C": { "en": "Ask him to wait until the money shows in my own app", "te": "డబ్బు నా యాప్‌లో కనిపించే వరకు ఆగమని చెబుతాను" },
+        "D": { "en": "Note his phone number and check the account at night", "te": "అతని ఫోన్ నంబర్ రాసుకుని, రాత్రి ఖాతా చూసుకుంటాను" }
+      },
+      "explanation": {
+        "en": "Fake payment apps can show a perfect 'successful' screen with any name and amount. The only proof of payment is money in your own app or account, or your own soundbox.",
+        "te": "నకిలీ పేమెంట్ యాప్‌లు ఏ పేరుతోనైనా, ఎంత మొత్తానికైనా అచ్చం నిజమైనదిలాంటి 'successful' స్క్రీన్ చూపించగలవు. మీ యాప్‌లో లేదా ఖాతాలో డబ్బు కనిపించడం, మీ సౌండ్‌బాక్స్ మోగడమే అసలైన రుజువు."
+      },
+      "tip": {
+        "en": "Check your own phone, not the customer's screen.",
+        "te": "కస్టమర్ స్క్రీన్ కాదు, మీ ఫోన్ చూసుకోండి."
+      }
+    },
+    {
+      "id": "phish_electricity_sms",
+      "category": "phishing",
+      "priority": 1,
+      "correct": "C",
+      "scenario": {
+        "en": "An SMS arrives at 7 PM: \"Dear consumer, your power will be cut tonight at 9:30 because last month's bill is not updated. Call electricity officer 98XXXXXX10 immediately.\" You think you paid. What do you do?",
+        "te": "రాత్రి 7 గంటలకు ఒక SMS వచ్చింది: \"ప్రియమైన వినియోగదారా, గత నెల బిల్లు అప్‌డేట్ కాలేదు, ఈ రాత్రి 9:30కి మీ కరెంట్ కట్ అవుతుంది. వెంటనే విద్యుత్ అధికారి 98XXXXXX10కు కాల్ చేయండి.\" మీరు బిల్లు కట్టినట్టే గుర్తు. ఏం చేస్తారు?"
+      },
+      "options": {
+        "A": { "en": "Call the number and explain that I have already paid", "te": "ఆ నంబర్‌కు కాల్ చేసి, బిల్లు కట్టేశానని చెబుతాను" },
+        "B": { "en": "Reply to the SMS with my consumer number and receipt", "te": "నా కన్స్యూమర్ నంబర్, రసీదు ఆ SMSకు రిప్లైగా పంపుతాను" },
+        "C": { "en": "Check my bill in the electricity company's official app", "te": "విద్యుత్ సంస్థ అధికారిక యాప్‌లో నా బిల్లు చూసుకుంటాను" },
+        "D": { "en": "Pay again right now so the power is not cut tonight", "te": "కరెంట్ పోకుండా ఇప్పుడే మళ్లీ ఒకసారి కట్టేస్తాను" }
+      },
+      "explanation": {
+        "en": "Electricity companies do not send disconnection threats from personal mobile numbers. The 'officer' will ask you to install an app or pay a small amount, and then empty your account.",
+        "te": "విద్యుత్ సంస్థలు వ్యక్తిగత మొబైల్ నంబర్ల నుంచి కరెంట్ కట్ చేస్తామని బెదిరించవు. ఆ 'అధికారి' ఒక యాప్ వేసుకోమనో, కొద్ది మొత్తం కట్టమనో చెప్పి మీ ఖాతా ఖాళీ చేస్తాడు."
+      },
+      "tip": {
+        "en": "A threat with a deadline is a warning sign. Check the official app yourself.",
+        "te": "గడువు పెట్టి భయపెడితే అనుమానించండి. అధికారిక యాప్‌లో మీరే చూసుకోండి."
+      }
+    },
+    {
+      "id": "phish_courier_fee",
+      "category": "phishing",
+      "priority": 2,
+      "correct": "A",
+      "scenario": {
+        "en": "SMS: \"India Post: your parcel is on hold, address incomplete. Pay ₹25 for redelivery at indiapost-redelivery.top\". You really are expecting a parcel. What is the safest thing to do?",
+        "te": "SMS: \"India Post: చిరునామా సరిగా లేనందున మీ పార్సిల్ ఆగిపోయింది. మళ్లీ డెలివరీ కోసం indiapost-redelivery.top లో ₹25 చెల్లించండి\". మీరు నిజంగానే ఒక పార్సిల్ కోసం ఎదురుచూస్తున్నారు. ఏది సురక్షితం?"
+      },
+      "options": {
+        "A": { "en": "Skip the link and track the parcel on indiapost.gov.in", "te": "లింక్ వదిలేసి, indiapost.gov.in లో పార్సిల్ ట్రాక్ చేస్తాను" },
+        "B": { "en": "Pay it by card, since ₹25 is too small to worry about", "te": "₹25 చిన్న మొత్తమే కాబట్టి కార్డుతో కట్టేస్తాను" },
+        "C": { "en": "Open the link and enter only my address, not my card", "te": "లింక్ తెరిచి కార్డు వివరాలు కాకుండా చిరునామా మాత్రమే ఇస్తాను" },
+        "D": { "en": "Forward it to a friend and ask them to open it first", "te": "స్నేహితుడికి పంపి ముందు అతన్ని తెరిచి చూడమంటాను" }
+      },
+      "explanation": {
+        "en": "The ₹25 is only an excuse. The fake page is after your card number, CVV and OTP, or your personal details. The real India Post website ends in .gov.in, not .top.",
+        "te": "₹25 అనేది ఒక సాకు మాత్రమే. ఆ నకిలీ పేజీకి కావాల్సింది మీ కార్డు నంబర్, CVV, OTP లేదా మీ వ్యక్తిగత వివరాలు. అసలు ఇండియా పోస్ట్ వెబ్‌సైట్ .gov.in తో ముగుస్తుంది, .top తో కాదు."
+      },
+      "tip": {
+        "en": "A small fee can be a big trap. Type the official address yourself.",
+        "te": "చిన్న ఫీజు వెనుక పెద్ద వల ఉండొచ్చు. అధికారిక అడ్రస్ మీరే టైప్ చేయండి."
+      }
+    },
+    {
+      "id": "phish_spot_real_url",
+      "category": "phishing",
+      "priority": 4,
+      "correct": "D",
+      "scenario": {
+        "en": "You want to log in to SBI net banking. A search shows four addresses. All of them have the padlock. Which one really belongs to SBI?",
+        "te": "మీరు SBI నెట్ బ్యాంకింగ్‌లోకి లాగిన్ అవ్వాలి. వెతికితే నాలుగు అడ్రస్‌లు కనిపించాయి. అన్నింటికీ తాళం గుర్తు ఉంది. వీటిలో నిజంగా SBIది ఏది?"
+      },
+      "options": {
+        "A": { "en": "https://onlinesbi.sbi.login-help.com", "te": "https://onlinesbi.sbi.login-help.com" },
+        "B": { "en": "https://sbi-netbanking-india.xyz", "te": "https://sbi-netbanking-india.xyz" },
+        "C": { "en": "https://www.sbi-kyc-update.in", "te": "https://www.sbi-kyc-update.in" },
+        "D": { "en": "https://www.onlinesbi.sbi", "te": "https://www.onlinesbi.sbi" }
+      },
+      "explanation": {
+        "en": "Look at the last part of the name, just before the first single slash. Option D ends in onlinesbi.sbi, which is SBI's own. Option A really belongs to login-help.com. The padlock only means the connection is private, not that the site is honest.",
+        "te": "వెబ్ అడ్రస్‌లో పేరు చివరి భాగం చూడాలి. D లో అది onlinesbi.sbi, అది SBI సొంతం. A నిజానికి login-help.com అనే వేరే సైట్‌ది. తాళం గుర్తు అంటే కనెక్షన్ గోప్యమని మాత్రమే, సైట్ నిజాయితీదని కాదు."
+      },
+      "tip": {
+        "en": "Read the end of a web address, and don't rely on the padlock.",
+        "te": "వెబ్ అడ్రస్ చివరి భాగం చదవండి, తాళం గుర్తును నమ్ముకోకండి."
+      }
+    },
+    {
+      "id": "phish_challan_apk",
+      "category": "phishing",
+      "priority": 3,
+      "correct": "B",
+      "scenario": {
+        "en": "A WhatsApp message with a police logo says: \"Traffic challan ₹1,000 pending on your vehicle. Open the attached file to see the photo.\" The file is named RTO-eChallan.apk. What do you do?",
+        "te": "పోలీస్ లోగోతో వాట్సాప్ మెసేజ్ వచ్చింది: \"మీ వాహనంపై ₹1,000 ట్రాఫిక్ చలాన్ పెండింగ్‌లో ఉంది. ఫోటో చూడటానికి కింది ఫైల్ తెరవండి.\" ఫైల్ పేరు RTO-eChallan.apk. మీరేం చేస్తారు?"
+      },
+      "options": {
+        "A": { "en": "Open the file, because I want to see the photo first", "te": "ముందు ఫోటో చూడాలి కాబట్టి ఫైల్ తెరుస్తాను" },
+        "B": { "en": "Delete it and check on echallan.parivahan.gov.in", "te": "దాన్ని తొలగించి, echallan.parivahan.gov.in లో చూసుకుంటాను" },
+        "C": { "en": "Install it, then remove it after seeing the challan", "te": "ఇన్‌స్టాల్ చేసి, చలాన్ చూశాక తీసేస్తాను" },
+        "D": { "en": "Share it in the family group to ask if it is real", "te": "ఇది నిజమేనా అని అడగడానికి ఫ్యామిలీ గ్రూప్‌లో పెడతాను" }
+      },
+      "explanation": {
+        "en": "An .apk file is an app, not a photo. Once installed, it can read your SMS and OTPs and take money from your bank. Removing it later does not undo the damage. Wedding invitations are sent this way too.",
+        "te": ".apk అంటే ఫోటో కాదు, అది ఒక యాప్. ఇన్‌స్టాల్ చేస్తే మీ SMSలు, OTPలు చదివి బ్యాంక్ నుంచి డబ్బు కాజేస్తుంది. తర్వాత తీసేసినా జరిగిన నష్టం పోదు. పెళ్లి పత్రికల పేరుతో కూడా ఇలాంటివి పంపుతారు."
+      },
+      "tip": {
+        "en": "Never install an .apk file that comes in a chat.",
+        "te": "చాట్‌లో వచ్చిన .apk ఫైల్‌ను ఎప్పుడూ ఇన్‌స్టాల్ చేయకండి."
+      }
+    },
+    {
+      "id": "bank_kyc_call",
+      "category": "bank",
+      "priority": 1,
+      "correct": "D",
+      "scenario": {
+        "en": "A caller says: \"I am from your bank's KYC department. Your account will be blocked in 30 minutes.\" He knows your full name and the last 4 digits of your card, and asks for the OTP you just got. What do you do?",
+        "te": "ఒకతను ఫోన్ చేసి \"మీ బ్యాంక్ KYC విభాగం నుంచి మాట్లాడుతున్నాను. 30 నిమిషాల్లో మీ ఖాతా బ్లాక్ అవుతుంది\" అన్నాడు. మీ పూర్తి పేరు, కార్డు చివరి 4 అంకెలు కూడా చెప్పాడు. ఇప్పుడే వచ్చిన OTP అడుగుతున్నాడు. మీరేం చేస్తారు?"
+      },
+      "options": {
+        "A": { "en": "Share the OTP, since he already knows my card details", "te": "నా కార్డు వివరాలు అతనికి తెలుసు కాబట్టి OTP చెబుతాను" },
+        "B": { "en": "Ask for his employee ID, and then share the OTP", "te": "అతని ఉద్యోగి ID అడిగి, ఆ తర్వాత OTP చెబుతాను" },
+        "C": { "en": "Share only the first three digits to be careful", "te": "జాగ్రత్తగా ఉండాలని మొదటి మూడు అంకెలే చెబుతాను" },
+        "D": { "en": "Cut the call and ring the number printed on my card", "te": "కాల్ కట్ చేసి, నా కార్డు మీద ఉన్న నంబర్‌కు ఫోన్ చేస్తాను" }
+      },
+      "explanation": {
+        "en": "No bank employee ever needs your OTP. Names and card digits leak easily, so knowing them proves nothing. That OTP would approve a payment or a login by the caller.",
+        "te": "ఏ బ్యాంక్ ఉద్యోగికీ మీ OTP అవసరం ఉండదు. పేర్లు, కార్డు అంకెలు సులభంగా బయటికి వెళ్తాయి, కాబట్టి అవి తెలిసినంత మాత్రాన నమ్మకూడదు. ఆ OTP చెబితే అతను మీ ఖాతా నుంచి డబ్బు తీసుకోగలడు."
+      },
+      "tip": {
+        "en": "Anyone who asks for your OTP is a scammer, even if they know your name.",
+        "te": "మీ పేరు తెలిసినా సరే, OTP అడిగితే అది మోసమే."
+      }
+    },
+    {
+      "id": "bank_genuine_otp",
+      "category": "bank",
+      "priority": 4,
+      "correct": "B",
+      "scenario": {
+        "en": "You open your electricity company's official app yourself and pay ₹640 by card. Your bank sends an SMS: \"OTP for ₹640 at your electricity company. Do not share it with anyone.\" What is the right way to use this OTP?",
+        "te": "మీరే మీ విద్యుత్ సంస్థ అధికారిక యాప్ తెరిచి కార్డుతో ₹640 కడుతున్నారు. బ్యాంక్ నుంచి SMS వచ్చింది: \"మీ విద్యుత్ సంస్థకు ₹640 చెల్లింపు కోసం OTP. ఎవరికీ చెప్పకండి.\" ఈ OTPని ఎలా వాడాలి?"
+      },
+      "options": {
+        "A": { "en": "Cancel the payment, because every OTP is a scam", "te": "ప్రతి OTP మోసమే కాబట్టి చెల్లింపు రద్దు చేస్తాను" },
+        "B": { "en": "Match the amount and name, then type it in myself", "te": "మొత్తం, పేరు సరిచూసుకుని నేనే టైప్ చేస్తాను" },
+        "C": { "en": "Read it out if someone from the company calls me", "te": "ఆ సంస్థ నుంచి ఎవరైనా ఫోన్ చేస్తే చదివి చెబుతాను" },
+        "D": { "en": "Send it on WhatsApp to a relative to enter for me", "te": "నా బదులు కొట్టమని బంధువుకు వాట్సాప్‌లో పంపుతాను" }
+      },
+      "explanation": {
+        "en": "This one is genuine: you started the payment, and the amount and name match. An OTP is safe when you type it yourself on a page you opened. It is unsafe the moment you tell it to anyone.",
+        "te": "ఇది నిజమైనదే. చెల్లింపు మొదలుపెట్టింది మీరే, మొత్తం, పేరు కూడా సరిపోయాయి. మీరు తెరిచిన పేజీలో మీరే OTP కొడితే సురక్షితం. ఇంకొకరికి చెబితే మాత్రం ప్రమాదం."
+      },
+      "tip": {
+        "en": "Read the whole OTP message: check the amount and the name before you type.",
+        "te": "OTP మెసేజ్ పూర్తిగా చదవండి. మొత్తం, పేరు చూశాకే టైప్ చేయండి."
+      }
+    },
+    {
+      "id": "bank_customs_parcel",
+      "category": "bank",
+      "priority": 3,
+      "correct": "C",
+      "scenario": {
+        "en": "A recorded call says your courier is stopped, \"press 9\". A 'customs officer' then says a parcel in your name has drugs and is linked to your Aadhaar and bank account. He wants you to move your savings to a 'safe RBI account' for checking. What do you do?",
+        "te": "మీ కొరియర్ ఆగిపోయింది, \"9 నొక్కండి\" అని రికార్డ్ చేసిన కాల్ వచ్చింది. తర్వాత ఒక 'కస్టమ్స్ అధికారి' మీ పేరు మీద ఉన్న పార్సిల్‌లో డ్రగ్స్ దొరికాయని, అది మీ ఆధార్, బ్యాంక్ ఖాతాకు లింక్ అయిందని చెప్పాడు. తనిఖీ కోసం మీ డబ్బంతా 'RBI సేఫ్ అకౌంట్'కు పంపమన్నాడు. మీరేం చేస్తారు?"
+      },
+      "options": {
+        "A": { "en": "Transfer the money, since RBI will return it after checks", "te": "తనిఖీ తర్వాత RBI తిరిగి ఇస్తుంది కాబట్టి డబ్బు పంపుతాను" },
+        "B": { "en": "Send my Aadhaar copy to prove the parcel is not mine", "te": "పార్సిల్ నాది కాదని నిరూపించడానికి ఆధార్ కాపీ పంపుతాను" },
+        "C": { "en": "Hang up, pay nothing and report the call to 1930", "te": "ఫోన్ పెట్టేసి, ఏమీ కట్టకుండా 1930కు ఫిర్యాదు చేస్తాను" },
+        "D": { "en": "Pay a small part to show that I am cooperating", "te": "సహకరిస్తున్నానని చూపడానికి కొంత మొత్తం కడతాను" }
+      },
+      "explanation": {
+        "en": "There is no 'safe RBI account'. Customs, police and RBI never ask you to transfer money so they can check it. The story is made up to scare you, and the Aadhaar talk is there to make it sound official.",
+        "te": "'RBI సేఫ్ అకౌంట్' అనేదే లేదు. తనిఖీ కోసం డబ్బు పంపమని కస్టమ్స్, పోలీసులు, RBI ఎప్పుడూ అడగరు. ఇదంతా మిమ్మల్ని భయపెట్టడానికి అల్లిన కథ. నిజమనిపించడానికే ఆధార్ పేరు వాడతారు."
+      },
+      "tip": {
+        "en": "No government office ever asks you to move money to 'verify' it.",
+        "te": "'తనిఖీ' కోసం డబ్బు పంపమని ఏ ప్రభుత్వ కార్యాలయమూ అడగదు."
+      }
+    },
+    {
+      "id": "bank_screen_share",
+      "category": "bank",
+      "priority": 2,
+      "correct": "A",
+      "scenario": {
+        "en": "A payment failed, so you searched for your bank's customer care and called the first number shown. The agent is polite: \"Install AnyDesk and tell me the 9-digit code. I will fix it from here.\" What do you do?",
+        "te": "ఒక చెల్లింపు ఫెయిల్ అయింది. మీ బ్యాంక్ కస్టమర్ కేర్ కోసం నెట్‌లో వెతికి, మొదట కనిపించిన నంబర్‌కు కాల్ చేశారు. ఏజెంట్ మర్యాదగా \"AnyDesk ఇన్‌స్టాల్ చేసి 9 అంకెల కోడ్ చెప్పండి, ఇక్కడి నుంచే సరిచేస్తాను\" అన్నాడు. మీరేం చేస్తారు?"
+      },
+      "options": {
+        "A": { "en": "Cut the call and use the help option in my bank's app", "te": "కాల్ కట్ చేసి, నా బ్యాంక్ యాప్‌లోని హెల్ప్ వాడతాను" },
+        "B": { "en": "Install it, but keep watching the screen the whole time", "te": "ఇన్‌స్టాల్ చేసి, స్క్రీన్‌ను చూస్తూనే ఉంటాను" },
+        "C": { "en": "Share the code, since I was the one who called them", "te": "నేనే కదా ఫోన్ చేశాను, కోడ్ చెబుతాను" },
+        "D": { "en": "Install it, but close my bank app before sharing the code", "te": "బ్యాంక్ యాప్ మూసేసి, ఇన్‌స్టాల్ చేసి కోడ్ చెబుతాను" }
+      },
+      "explanation": {
+        "en": "The code lets him see and control your phone, including your PIN and OTPs. Scammers post fake customer care numbers in search results and maps, so calling them yourself does not make it safe.",
+        "te": "ఆ కోడ్ చెబితే అతను మీ ఫోన్‌ను చూడగలడు, నడపగలడు. మీ PIN, OTPలు కూడా కనిపిస్తాయి. మోసగాళ్లు నెట్‌లో, మ్యాప్స్‌లో నకిలీ కస్టమర్ కేర్ నంబర్లు పెడతారు. కాబట్టి మీరే ఫోన్ చేసినా అది సురక్షితం కాదు."
+      },
+      "tip": {
+        "en": "Never share your screen. Take helpline numbers only from your bank's app or card.",
+        "te": "స్క్రీన్ షేర్ చేయకండి. హెల్ప్‌లైన్ నంబర్‌ను బ్యాంక్ యాప్ లేదా కార్డు నుంచే తీసుకోండి."
+      }
+    },
+    {
+      "id": "lure_task_job",
+      "category": "money_lure",
+      "priority": 1,
+      "correct": "C",
+      "scenario": {
+        "en": "On Telegram you get a part-time job rating hotels. After three ratings you really receive ₹300. Next, the manager says: \"Deposit ₹5,000 to unlock premium tasks and get ₹7,500 back today.\" Others in the group post their earnings. What do you do?",
+        "te": "టెలిగ్రామ్‌లో హోటళ్లకు రేటింగ్ ఇచ్చే పార్ట్‌టైమ్ పని దొరికింది. మూడు రేటింగ్‌లు ఇచ్చాక నిజంగానే ₹300 వచ్చాయి. తర్వాత మేనేజర్ \"₹5,000 డిపాజిట్ చేస్తే ప్రీమియం టాస్కులు వస్తాయి, ఈ రోజే ₹7,500 తిరిగి వస్తాయి\" అన్నాడు. గ్రూప్‌లో మిగతావాళ్లు తమ సంపాదన చూపిస్తున్నారు. మీరేం చేస్తారు?"
+      },
+      "options": {
+        "A": { "en": "Deposit ₹5,000, because they have already paid me once", "te": "ఇప్పటికే ఒకసారి డబ్బు ఇచ్చారు కాబట్టి ₹5,000 కడతాను" },
+        "B": { "en": "Deposit only ₹1,000 first and see if it comes back", "te": "ముందు ₹1,000 మాత్రమే కట్టి, తిరిగి వస్తుందో లేదో చూస్తాను" },
+        "C": { "en": "Stop here, because a real job never asks me to pay", "te": "ఇక్కడితో ఆపేస్తాను, నిజమైన ఉద్యోగం డబ్బు కట్టమనదు" },
+        "D": { "en": "Ask the others in the group whether it is genuine", "te": "ఇది నిజమేనా అని గ్రూప్‌లోని వాళ్లను అడుగుతాను" }
+      },
+      "explanation": {
+        "en": "The ₹300 is bait. Deposits grow from ₹5,000 to lakhs, and the 'profit' only shows on a screen you cannot withdraw from. The happy members in the group work with the scammers.",
+        "te": "ఆ ₹300 ఒక ఎర. డిపాజిట్ ₹5,000తో మొదలై లక్షల దాకా వెళ్తుంది. 'లాభం' స్క్రీన్ మీద కనిపిస్తుంది కానీ చేతికి రాదు. గ్రూప్‌లో సంతోషంగా మెసేజ్‌లు పెట్టేవాళ్లు కూడా మోసగాళ్ల మనుషులే."
+      },
+      "tip": {
+        "en": "A job pays you. If you have to pay, it is not a job.",
+        "te": "ఉద్యోగం మీకు డబ్బు ఇస్తుంది. మీరే కట్టాలంటే అది ఉద్యోగం కాదు."
+      }
+    },
+    {
+      "id": "lure_trading_group",
+      "category": "money_lure",
+      "priority": 2,
+      "correct": "B",
+      "scenario": {
+        "en": "You were added to a WhatsApp group run by a 'stock market expert'. On their app, your ₹20,000 has become ₹2 lakh. When you try to withdraw, they say: \"Pay 15% tax first, then the full amount will be released.\" What do you do?",
+        "te": "ఒక 'స్టాక్ మార్కెట్ నిపుణుడి' వాట్సాప్ గ్రూప్‌లో మిమ్మల్ని చేర్చారు. వాళ్ల యాప్‌లో మీ ₹20,000 కాస్తా ₹2 లక్షలు అయినట్టు కనిపిస్తోంది. డబ్బు తీసుకోబోతే \"ముందు 15% ట్యాక్స్ కడితే మొత్తం విడుదల చేస్తాం\" అంటున్నారు. మీరేం చేస్తారు?"
+      },
+      "options": {
+        "A": { "en": "Pay the tax, because ₹2 lakh is worth much more", "te": "₹2 లక్షలు వస్తాయి కదా అని ట్యాక్స్ కట్టేస్తాను" },
+        "B": { "en": "Pay nothing more, save the chats and report to 1930", "te": "ఇంకేమీ కట్టను, చాట్‌లు దాచుకుని 1930కు ఫిర్యాదు చేస్తాను" },
+        "C": { "en": "Ask them to cut the tax from my profit, and keep investing", "te": "లాభంలోంచి ట్యాక్స్ తీసుకోమని చెప్పి పెట్టుబడి కొనసాగిస్తాను" },
+        "D": { "en": "Borrow from a friend, pay the tax and withdraw it all", "te": "స్నేహితుడి దగ్గర అప్పు చేసి ట్యాక్స్ కట్టి మొత్తం తీసుకుంటాను" }
+      },
+      "explanation": {
+        "en": "The app is fake and so is the profit. 'Tax' or 'fees' before a withdrawal is the last trick to take more from you. Real brokers are registered with SEBI and never ask you to pay to withdraw your own money.",
+        "te": "ఆ యాప్ నకిలీది, లాభం కూడా అబద్ధమే. డబ్బు తీసుకునే ముందు 'ట్యాక్స్', 'ఫీజు' అడగడం మీ నుంచి ఇంకా లాగడానికి చివరి ఎత్తు. నిజమైన బ్రోకర్లు SEBIలో రిజిస్టర్ అయి ఉంటారు, మీ డబ్బు మీకివ్వడానికి ముందుగా డబ్బు అడగరు."
+      },
+      "tip": {
+        "en": "If you must pay to take out your own money, the money is not there.",
+        "te": "మీ డబ్బు తీసుకోవడానికి మళ్లీ డబ్బు అడిగితే, అక్కడ డబ్బే లేదని అర్థం."
+      }
+    },
+    {
+      "id": "lure_kbc_lottery",
+      "category": "money_lure",
+      "priority": 4,
+      "correct": "D",
+      "scenario": {
+        "en": "A WhatsApp voice note with a KBC logo says your SIM number won ₹25 lakh in a lucky draw. To release the prize, you must pay an ₹8,500 'processing fee' today and keep the news secret. What do you do?",
+        "te": "KBC లోగోతో వాట్సాప్ వాయిస్ మెసేజ్ వచ్చింది. లక్కీ డ్రాలో మీ SIM నంబర్‌కు ₹25 లక్షలు వచ్చాయట. బహుమతి కోసం ఈ రోజే ₹8,500 'ప్రాసెసింగ్ ఫీజు' కట్టాలి, ఈ విషయం ఎవరికీ చెప్పకూడదు అంటున్నారు. మీరేం చేస్తారు?"
+      },
+      "options": {
+        "A": { "en": "Pay the fee, since it is tiny next to ₹25 lakh", "te": "₹25 లక్షల ముందు ఇది చిన్న మొత్తమే కదా అని కట్టేస్తాను" },
+        "B": { "en": "Send my bank details, but do not pay the fee", "te": "ఫీజు కట్టను కానీ నా బ్యాంక్ వివరాలు పంపుతాను" },
+        "C": { "en": "Ask them to send the prize certificate first", "te": "ముందు బహుమతి సర్టిఫికెట్ పంపమని అడుగుతాను" },
+        "D": { "en": "Block the number, because I never entered any draw", "te": "నేను ఏ డ్రాలోనూ పాల్గొనలేదు కాబట్టి నంబర్ బ్లాక్ చేస్తాను" }
+      },
+      "explanation": {
+        "en": "You cannot win a draw you never entered. A fee before the prize and 'keep it secret' are sure signs of a scam. If you ask for a certificate, they will simply send a fake one.",
+        "te": "మీరు పాల్గొనని డ్రాలో బహుమతి రాదు. బహుమతికి ముందే ఫీజు అడగడం, 'ఎవరికీ చెప్పొద్దు' అనడం కచ్చితంగా మోసానికి గుర్తులు. సర్టిఫికెట్ అడిగితే నకిలీది పంపిస్తారు."
+      },
+      "tip": {
+        "en": "A real prize never asks you for a fee first.",
+        "te": "నిజమైన బహుమతి ఎప్పుడూ ముందుగా ఫీజు అడగదు."
+      }
+    },
+    {
+      "id": "lure_offer_letter",
+      "category": "money_lure",
+      "priority": 3,
+      "correct": "A",
+      "scenario": {
+        "en": "Without any interview, you get an offer letter with a big IT company's logo, sent from hr.bigcompany@gmail.com. It asks for a 'refundable' ₹3,500 laptop deposit by 5 PM or the job goes to someone else. What do you do?",
+        "te": "ఇంటర్వ్యూ లేకుండానే ఒక పెద్ద IT కంపెనీ లోగోతో ఆఫర్ లెటర్ వచ్చింది. పంపింది hr.bigcompany@gmail.com నుంచి. సాయంత్రం 5 లోపు ల్యాప్‌టాప్ కోసం ₹3,500 'రీఫండబుల్' డిపాజిట్ కట్టకపోతే ఉద్యోగం ఇంకొకరికి ఇస్తామన్నారు. మీరేం చేస్తారు?"
+      },
+      "options": {
+        "A": { "en": "Pay nothing and ask through the company's own website", "te": "ఏమీ కట్టకుండా, కంపెనీ సొంత వెబ్‌సైట్ ద్వారా అడిగి తెలుసుకుంటాను" },
+        "B": { "en": "Pay before 5 PM, since the deposit is refundable", "te": "డిపాజిట్ తిరిగి ఇస్తారు కాబట్టి 5 లోపు కట్టేస్తాను" },
+        "C": { "en": "Reply to the email and ask for a little more time", "te": "ఆ ఈమెయిల్‌కు రిప్లై ఇచ్చి ఇంకొంచెం సమయం అడుగుతాను" },
+        "D": { "en": "Send my Aadhaar and PAN now, and pay after joining", "te": "ఇప్పుడు ఆధార్, PAN పంపి, చేరాక డబ్బు కడతాను" }
+      },
+      "explanation": {
+        "en": "Big companies write from their own address, not Gmail, and they do not charge for laptops, training or joining. Your Aadhaar and PAN are valuable too: scammers can use them to take loans in your name.",
+        "te": "పెద్ద కంపెనీలు Gmail నుంచి కాదు, తమ సొంత ఈమెయిల్ నుంచే రాస్తాయి. ల్యాప్‌టాప్‌కు, శిక్షణకు, చేరడానికి డబ్బు అడగవు. మీ ఆధార్, PAN కూడా విలువైనవే. వాటితో మీ పేరు మీద లోన్లు తీసుకునే ప్రమాదం ఉంది."
+      },
+      "tip": {
+        "en": "No interview, a Gmail address and a deposit together mean a fake job.",
+        "te": "ఇంటర్వ్యూ లేదు, Gmail అడ్రస్, డిపాజిట్: ఇవి కలిస్తే అది నకిలీ ఉద్యోగం."
+      }
+    },
+    {
+      "id": "social_voice_clone",
+      "category": "social",
+      "priority": 2,
+      "correct": "D",
+      "scenario": {
+        "en": "An unknown number calls at night. It is your son's voice, crying: \"Amma, I had an accident, the police are here. Send ₹50,000 to this number, don't tell Nanna.\" He studies in another city. What do you do first?",
+        "te": "రాత్రి తెలియని నంబర్ నుంచి ఫోన్ వచ్చింది. అచ్చం మీ అబ్బాయి గొంతే, ఏడుస్తూ: \"అమ్మా, యాక్సిడెంట్ అయింది, పోలీసులు వచ్చారు. ఈ నంబర్‌కు ₹50,000 పంపు, నాన్నకు చెప్పొద్దు.\" మీ అబ్బాయి వేరే ఊళ్లో చదువుతున్నాడు. ముందుగా ఏం చేస్తారు?"
+      },
+      "options": {
+        "A": { "en": "Send the money at once, because I know his voice", "te": "అది మా అబ్బాయి గొంతే కాబట్టి వెంటనే డబ్బు పంపుతాను" },
+        "B": { "en": "Send ₹10,000 now and the rest after he is safe", "te": "ఇప్పుడు ₹10,000 పంపి, మిగతాది తర్వాత పంపుతాను" },
+        "C": { "en": "Stay on the call and ask the policeman for details", "te": "ఫోన్ పెట్టకుండా ఆ పోలీసును వివరాలు అడుగుతాను" },
+        "D": { "en": "Hang up and call my son on his own saved number", "te": "ఫోన్ పెట్టేసి, మా అబ్బాయి సొంత నంబర్‌కు కాల్ చేస్తాను" }
+      },
+      "explanation": {
+        "en": "AI can copy a voice from a few seconds of a video or a call. Crying, hurry and 'don't tell anyone' are meant to stop you from checking. One call to his own number, his friend or the hostel brings out the truth.",
+        "te": "కొన్ని సెకన్ల వీడియో లేదా కాల్ ఉంటే చాలు, AI ఎవరి గొంతునైనా అనుకరించగలదు. ఏడుపు, తొందర, 'ఎవరికీ చెప్పొద్దు' అనడం అంతా మీరు నిజం తెలుసుకోకుండా చేయడానికే. అతని నంబర్‌కు, స్నేహితుడికి లేదా హాస్టల్‌కు ఒక్క కాల్ చేస్తే నిజం తెలిసిపోతుంది."
+      },
+      "tip": {
+        "en": "A voice can be faked. Hang up and call back on the number you know.",
+        "te": "గొంతును నకలు చేయొచ్చు. ఫోన్ పెట్టేసి, మీకు తెలిసిన నంబర్‌కే కాల్ చేయండి."
+      }
+    },
+    {
+      "id": "social_digital_arrest",
+      "category": "social",
+      "priority": 1,
+      "correct": "B",
+      "scenario": {
+        "en": "On a WhatsApp video call, a man in police uniform sits in what looks like a CBI office. He says you are under 'digital arrest' for money laundering, must stay on camera, tell no one, and pay ₹2 lakh for bail. What do you do?",
+        "te": "వాట్సాప్ వీడియో కాల్‌లో పోలీస్ యూనిఫాం వేసుకున్న వ్యక్తి CBI ఆఫీసులా కనిపించే చోట కూర్చున్నాడు. మనీ లాండరింగ్ కేసులో మీరు 'డిజిటల్ అరెస్ట్' అయ్యారని, కెమెరా ముందు నుంచి కదలొద్దని, ఎవరికీ చెప్పొద్దని, బెయిల్ కోసం ₹2 లక్షలు కట్టాలని అంటున్నాడు. మీరేం చేస్తారు?"
+      },
+      "options": {
+        "A": { "en": "Stay on camera and cooperate, so the case is not worse", "te": "కేసు పెద్దది కాకుండా కెమెరా ముందే ఉండి సహకరిస్తాను" },
+        "B": { "en": "Cut the call, tell my family and report it to 1930", "te": "కాల్ కట్ చేసి, ఇంట్లో చెప్పి, 1930కు ఫిర్యాదు చేస్తాను" },
+        "C": { "en": "Pay the bail now and sort it out in court later", "te": "ఇప్పుడు బెయిల్ డబ్బు కట్టి, తర్వాత కోర్టులో తేల్చుకుంటాను" },
+        "D": { "en": "Ask him to send the arrest warrant on WhatsApp first", "te": "ముందు అరెస్ట్ వారెంట్‌ను వాట్సాప్‌లో పంపమని అడుగుతాను" }
+      },
+      "explanation": {
+        "en": "Indian law has no 'digital arrest'. Police, CBI and courts do not arrest anyone or take bail money on a video call. The uniform, office and any warrant they send are fake. They want you alone and afraid.",
+        "te": "భారత చట్టంలో 'డిజిటల్ అరెస్ట్' అనేదే లేదు. పోలీసులు, CBI, కోర్టులు వీడియో కాల్‌లో ఎవరినీ అరెస్ట్ చేయవు, బెయిల్ డబ్బు తీసుకోవు. ఆ యూనిఫాం, ఆఫీసు, వాళ్లు పంపే వారెంట్ అన్నీ నకిలీవే. మిమ్మల్ని ఒంటరిని చేసి భయపెట్టడమే వాళ్ల ఎత్తు."
+      },
+      "tip": {
+        "en": "There is no such thing as 'digital arrest'. Cut the call.",
+        "te": "'డిజిటల్ అరెస్ట్' అనేదే లేదు. కాల్ కట్ చేయండి."
+      }
+    },
+    {
+      "id": "social_friend_hacked",
+      "category": "social",
+      "priority": 3,
+      "correct": "C",
+      "scenario": {
+        "en": "An old friend messages you on Instagram from his usual account: \"Bro, stuck in hospital, UPI not working. Send ₹6,000 to this number, I will return it tomorrow.\" The UPI name is a stranger's. What do you do?",
+        "te": "మీ పాత స్నేహితుడు ఎప్పుడూ వాడే ఇన్‌స్టాగ్రామ్ ఖాతా నుంచే మెసేజ్ వచ్చింది: \"రేయ్, ఆస్పత్రిలో ఉన్నాను, నా UPI పనిచేయట్లేదు. ఈ నంబర్‌కు ₹6,000 పంపు, రేపు ఇచ్చేస్తాను.\" UPIలో వేరే ఎవరిదో పేరు చూపిస్తోంది. మీరేం చేస్తారు?"
+      },
+      "options": {
+        "A": { "en": "Send it, because the message is from his real account", "te": "అతని అసలు ఖాతా నుంచే వచ్చింది కాబట్టి పంపుతాను" },
+        "B": { "en": "Ask in the same chat if it is really him, then send", "te": "అదే చాట్‌లో నిజంగా నువ్వేనా అని అడిగి పంపుతాను" },
+        "C": { "en": "Phone him on his own number before I send anything", "te": "ఏదైనా పంపే ముందు అతని నంబర్‌కు ఫోన్ చేసి మాట్లాడతాను" },
+        "D": { "en": "Send half now, since it may be a real emergency", "te": "నిజంగా అవసరమేమో అని ప్రస్తుతానికి సగం పంపుతాను" }
+      },
+      "explanation": {
+        "en": "His account may be hacked, so the scammer will also answer 'yes, it's me' in the same chat. A stranger's name on the UPI ID is a strong warning. Use a different way to reach him, such as a phone call.",
+        "te": "అతని ఖాతా హ్యాక్ అయి ఉండొచ్చు. అదే చాట్‌లో అడిగితే మోసగాడే 'అవును, నేనే' అంటాడు. UPIలో వేరేవాళ్ల పేరు కనిపించడం పెద్ద హెచ్చరిక. ఫోన్ కాల్ లాంటి వేరే మార్గంలో నేరుగా మాట్లాడి తెలుసుకోండి."
+      },
+      "tip": {
+        "en": "Money request in a chat? Talk to the person on a call first.",
+        "te": "చాట్‌లో డబ్బు అడిగితే, ముందు ఫోన్ చేసి మాట్లాడండి."
+      }
+    },
+    {
+      "id": "social_deepfake_video",
+      "category": "social",
+      "priority": 4,
+      "correct": "A",
+      "scenario": {
+        "en": "A Facebook video shows a famous minister on a news channel saying: \"Invest ₹21,000 in this government platform and earn ₹5 lakh a month.\" His face and voice look real, and there is a link to register. What do you do?",
+        "te": "ఫేస్‌బుక్‌లో ఒక వీడియో కనిపించింది. ప్రముఖ మంత్రి ఒకరు న్యూస్ ఛానెల్‌లో \"ఈ ప్రభుత్వ వేదికలో ₹21,000 పెట్టుబడి పెడితే నెలకు ₹5 లక్షలు వస్తాయి\" అంటున్నారు. ముఖం, గొంతు నిజమైనవిలాగే ఉన్నాయి. రిజిస్టర్ చేసుకోవడానికి లింక్ ఉంది. మీరేం చేస్తారు?"
+      },
+      "options": {
+        "A": { "en": "Ignore the link and report the video as a scam", "te": "లింక్‌ను పట్టించుకోకుండా, వీడియోను మోసం అని రిపోర్ట్ చేస్తాను" },
+        "B": { "en": "Register, because the minister himself says it on video", "te": "మంత్రిగారే స్వయంగా చెబుతున్నారు కాబట్టి రిజిస్టర్ చేసుకుంటాను" },
+        "C": { "en": "Register with only my phone number and pay later", "te": "ఫోన్ నంబర్ మాత్రమే ఇచ్చి రిజిస్టర్ చేసుకుని, తర్వాత కడతాను" },
+        "D": { "en": "Share it with friends and see if they have earned from it", "te": "స్నేహితులకు పంపి, వాళ్లెవరైనా సంపాదించారేమో కనుక్కుంటాను" }
+      },
+      "explanation": {
+        "en": "This is a deepfake: AI puts false words in a real person's mouth. No honest investment can promise ₹5 lakh a month on ₹21,000. Even giving only your phone number brings pressure calls, and sharing the video spreads the scam.",
+        "te": "ఇది డీప్‌ఫేక్. AIతో ప్రముఖులు అనని మాటలను అన్నట్టుగా చూపిస్తారు. ₹21,000కు నెలకు ₹5 లక్షలు ఇచ్చే నిజమైన పెట్టుబడి ఏదీ ఉండదు. ఫోన్ నంబర్ ఇచ్చినా ఒత్తిడి చేస్తూ కాల్స్ వస్తాయి. వీడియో షేర్ చేస్తే మోసం ఇంకా వ్యాపిస్తుంది."
+      },
+      "tip": {
+        "en": "A video can lie. If the profit sounds impossible, it is.",
+        "te": "వీడియో కూడా అబద్ధం చెప్పగలదు. నమ్మలేనంత లాభం అంటే అది మోసమే."
+      }
+    }
+  ]
+}

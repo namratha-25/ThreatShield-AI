@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse, Response
 from backend.app.config import settings
 from backend.app.database import engine, Base, AsyncSessionLocal
 from backend.app.services.seeder import seed_database
-from backend.app.routers import auth, defense, forensics, safety, audit, complaints, cases, intelligence, notifications, internal_messaging, steganography
+from backend.app.routers import auth, defense, forensics, safety, audit, complaints, cases, intelligence, notifications, internal_messaging, steganography, quiz
 
 # Configure logging
 logging.basicConfig(
@@ -96,6 +96,7 @@ app.include_router(auth.router, prefix=settings.API_PREFIX)
 app.include_router(defense.router, prefix=settings.API_PREFIX)
 app.include_router(forensics.router, prefix=settings.API_PREFIX)
 app.include_router(safety.router, prefix=settings.API_PREFIX)
+app.include_router(quiz.router, prefix=settings.API_PREFIX)
 app.include_router(audit.router, prefix=settings.API_PREFIX)
 app.include_router(complaints.router, prefix=settings.API_PREFIX)
 app.include_router(cases.router, prefix=settings.API_PREFIX)

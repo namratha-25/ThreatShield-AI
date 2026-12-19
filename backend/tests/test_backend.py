@@ -235,7 +235,7 @@ async def test_digital_forensics_crime_simulator():
         assert meta_res.json()["redacted_metadata"]["geolocation_data"]["gps_present"] is False
 
 @pytest.mark.asyncio
-async def test_safety_url_checker_and_game():
+async def test_safety_url_checker():
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         # 1. Safe domain
@@ -248,19 +248,6 @@ async def test_safety_url_checker_and_game():
         assert res_phish.status_code == 200
         assert res_phish.json()["verdict"] == "DANGEROUS"
         assert res_phish.json()["risk_score"] >= 60
-
-        # 3. Game levels & evaluation
-        levels_res = await client.get("/api/safety/game/levels")
-        assert levels_res.status_code == 200
-        levels = levels_res.json()
-        assert len(levels) >= 4
-
-        eval_res = await client.post("/api/safety/game/evaluate", json={
-            "answers": {"1": "B", "2": "B", "3": "B", "4": "B"}
-        })
-        assert eval_res.status_code == 200
-        assert eval_res.json()["score_percentage"] == 100.0
-        assert "Master" in eval_res.json()["badge"]
 
 @pytest.mark.asyncio
 async def test_crypto_laboratory_dual_mode():

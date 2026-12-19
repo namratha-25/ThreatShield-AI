@@ -466,43 +466,6 @@ export interface URLCheckResult {
   }[];
 }
 
-export interface GameOption {
-  id: string;
-  text: string;
-  is_correct: boolean;
-  consequence: string;
-  points: number;
-}
-
-export interface GameLevel {
-  level: number;
-  title: string;
-  scenario: string;
-  psychological_trigger: string;
-  options: GameOption[];
-  hint: string;
-  learning_takeaway: string;
-}
-
-export interface GameEvaluationResult {
-  total_score: number;
-  max_score: number;
-  score_percentage: number;
-  badge: string;
-  badge_color: string;
-  verdict_summary: string;
-  level_results: {
-    level: number;
-    title: string;
-    chosen_option: string;
-    points_awarded: number;
-    is_correct: boolean;
-    consequence: string;
-    learning_takeaway: string;
-  }[];
-  core_rules_to_remember: string[];
-}
-
 export interface PersistentIncident {
   id: string;
   case_id?: string;

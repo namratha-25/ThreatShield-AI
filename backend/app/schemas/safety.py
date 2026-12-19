@@ -39,21 +39,8 @@ class UPIContextResponse(BaseModel):
     official_helplines: Dict[str, str]
     matched_terms: List[str] = []  # words in the input that triggered the verdict, for highlighting
 
-class QuizQuestion(BaseModel):
-    id: str
-    scenario: str
-    category: str
-    options: List[str]
-    correct_index: int
-    explanation: str
-    tips: str
-
 class URLCheckRequest(BaseModel):
     url: str
-
-class GameCompletionRequest(BaseModel):
-    answers: Dict[str, str] = {}
-
 
 # --- Live Scam Room ---
 
@@ -67,3 +54,19 @@ class ScamRoomAttemptRequest(BaseModel):
     actions: List[ScamRoomAction] = Field(..., min_length=1, max_length=2)
     flags_spotted: List[ScamRoomFlagId] = Field(default_factory=list, max_length=20)
 
+
+# --- Cyber Awareness Quiz ---
+
+class QuizStartRequest(BaseModel):
+    name: Optional[str] = Field(None, max_length=60, description="Name to print on the certificate")
+
+
+class QuizCheckRequest(BaseModel):
+    """Unknown sessions and questions get a 404 when checking."""
+    session_id: str = Field(..., min_length=1, max_length=64)
+    question_id: str = Field(..., min_length=1, max_length=64)
+    answer: Literal["A", "B", "C", "D"]
+
+
+class QuizFinishRequest(BaseModel):
+    session_id: str = Field(..., min_length=1, max_length=64)

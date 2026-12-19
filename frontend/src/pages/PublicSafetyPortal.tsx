@@ -14,7 +14,6 @@ import {
   EyeOff, 
   Award, 
   CheckCircle, 
-  RotateCcw, 
   AlertOctagon, 
   Check, 
   Zap, 
@@ -37,9 +36,10 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { CaseConversationThread } from '../components/cases/CaseConversationThread';
+import { AwarenessQuiz } from '../components/safety/AwarenessQuiz';
 import { LiveScamRoom } from '../components/safety/LiveScamRoom';
 import type { ComplaintPrefill } from '../components/safety/scamRoom';
-import { ScamResult, UPISafetyResult, Case, URLCheckResult, GameLevel, GameEvaluationResult } from '../types';
+import { ScamResult, UPISafetyResult, Case, URLCheckResult } from '../types';
 import { useAuth } from '../context/AuthContext';
 
 export const PublicSafetyPortal: React.FC = () => {
@@ -84,20 +84,10 @@ export const PublicSafetyPortal: React.FC = () => {
   const [upiResult, setUpiResult] = useState<UPISafetyResult | null>(null);
   const [isAnalyzingUPI, setIsAnalyzingUPI] = useState(false);
 
-  // Playable Cyber Awareness Game State
-  const [gameLevels, setGameLevels] = useState<GameLevel[]>([]);
-  const [currentGameIdx, setCurrentGameIdx] = useState(0);
-  const [userGameAnswers, setUserGameAnswers] = useState<Record<string, string>>({});
-  const [selectedGameChoice, setSelectedGameChoice] = useState<string | null>(null);
-  const [showHint, setShowHint] = useState(false);
-  const [gameFinished, setGameFinished] = useState(false);
-  const [gameEvaluation, setGameEvaluation] = useState<GameEvaluationResult | null>(null);
-
   // Citizen Saved Cases
   const [myCases, setMyCases] = useState<Case[]>([]);
 
   useEffect(() => {
-    fetchGameLevels();
     fetchMyCases();
     // Initialize default password evaluation
     evaluatePassword('');
@@ -131,15 +121,6 @@ export const PublicSafetyPortal: React.FC = () => {
       console.error('Failed to load citizen complaints:', err);
     } finally {
       setIsLoadingComplaints(false);
-    }
-  };
-
-  const fetchGameLevels = async () => {
-    try {
-      const data = await apiRequest<GameLevel[]>('/safety/game/levels');
-      setGameLevels(data);
-    } catch (err) {
-      console.error('Failed to load game levels:', err);
     }
   };
 
@@ -548,46 +529,6 @@ export const PublicSafetyPortal: React.FC = () => {
     setDiscoveryDate(today);
     setActiveTab('file_complaint');
     window.scrollTo({ top: 0 });
-  };
-
-  // ----------------------------------------------------
-  // Cyber Awareness Game Handlers
-  // ----------------------------------------------------
-  const handleSelectGameOption = (optionId: string) => {
-    if (selectedGameChoice) return;
-    setSelectedGameChoice(optionId);
-    const lvl = gameLevels[currentGameIdx];
-    const newAnswers = { ...userGameAnswers, [lvl.level.toString()]: optionId };
-    setUserGameAnswers(newAnswers);
-  };
-
-  const handleNextGameLevel = async () => {
-    if (currentGameIdx < gameLevels.length - 1) {
-      setCurrentGameIdx(prev => prev + 1);
-      setSelectedGameChoice(null);
-      setShowHint(false);
-    } else {
-      // Evaluate Game
-      try {
-        const res = await apiRequest<GameEvaluationResult>('/safety/game/evaluate', {
-          method: 'POST',
-          body: JSON.stringify({ answers: userGameAnswers })
-        });
-        setGameEvaluation(res);
-        setGameFinished(true);
-      } catch (err: any) {
-        alert(err.message || 'Evaluation failed');
-      }
-    }
-  };
-
-  const handleResetGame = () => {
-    setCurrentGameIdx(0);
-    setUserGameAnswers({});
-    setSelectedGameChoice(null);
-    setShowHint(false);
-    setGameFinished(false);
-    setGameEvaluation(null);
   };
 
   return (
@@ -2506,144 +2447,10 @@ export const PublicSafetyPortal: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 5: PLAYABLE CYBER AWARENESS GAME */}
-      {activeTab === 'game' && (
-        <div className="space-y-6">
-          {gameLevels.length > 0 && !gameFinished && (
-            <Card className="p-6 border-shieldBorder bg-cardBg shadow-card space-y-6">
-              <div className="flex items-center justify-between pb-3 border-b border-shieldBorder">
-                <div>
-                  <div className="text-xs font-mono text-emerald-400 uppercase tracking-wider">
-                    Level {gameLevels[currentGameIdx].level} of {gameLevels.length}
-                  </div>
-                  <h3 className="text-xl font-bold text-primaryText mt-1">
-                    {gameLevels[currentGameIdx].title}
-                  </h3>
-                </div>
-                <div className="text-right">
-                  <Badge variant="neutral">Level {currentGameIdx + 1}/{gameLevels.length}</Badge>
-                </div>
-              </div>
-
-              {/* Psychological Trigger Banner */}
-              <div className="p-3 rounded bg-purple-950/20 border border-purple-900/40 text-xs text-purple-200">
-                <strong>Psychological Hook Explored:</strong> {gameLevels[currentGameIdx].psychological_trigger}
-              </div>
-
-              {/* Scenario Narrative */}
-              <div className="p-4 rounded bg-cardBg border border-shieldBorder text-sm text-primaryText leading-relaxed font-sans">
-                {gameLevels[currentGameIdx].scenario}
-              </div>
-
-              {/* Options */}
-              <div className="space-y-2.5">
-                {gameLevels[currentGameIdx].options.map((opt) => {
-                  const isChosen = selectedGameChoice === opt.id;
-                  let style = 'border-shieldBorder bg-cardBg shadow-card hover:border-shieldBorder text-primaryText';
-                  if (selectedGameChoice) {
-                    if (opt.is_correct) {
-                      style = 'border-emerald-500 bg-emerald-950/30 text-emerald-200';
-                    } else if (isChosen) {
-                      style = 'border-red-500 bg-red-950/30 text-red-200';
-                    }
-                  }
-
-                  return (
-                    <button
-                      key={opt.id}
-                      disabled={!!selectedGameChoice}
-                      onClick={() => handleSelectGameOption(opt.id)}
-                      className={`w-full text-left p-3.5 rounded-lg border text-xs transition-all flex items-start gap-3 ${style}`}
-                    >
-                      <span className="font-bold text-secondaryText shrink-0 mt-0.5">{opt.id}.</span>
-                      <span className="flex-1">{opt.text}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Consequence Feedback */}
-              {selectedGameChoice && (
-                <div className="p-4 rounded-lg bg-[#DCE5D4]/60 border border-shieldBorder text-xs leading-relaxed space-y-2">
-                  <div className="font-bold text-primaryText">Consequence of Your Decision:</div>
-                  <p className="text-primaryText">
-                    {gameLevels[currentGameIdx].options.find(o => o.id === selectedGameChoice)?.consequence}
-                  </p>
-                  <div className="p-2 rounded bg-emerald-950/30 border border-emerald-800/40 text-emerald-300 text-[11px]">
-                    <strong>Key Defense Takeaway:</strong> {gameLevels[currentGameIdx].learning_takeaway}
-                  </div>
-                </div>
-              )}
-
-              {/* Hint Box */}
-              {showHint && (
-                <div className="p-3 rounded bg-blue-950/20 border border-blue-900/30 text-xs text-blue-300">
-                  <strong>Investigator Hint:</strong> {gameLevels[currentGameIdx].hint}
-                </div>
-              )}
-
-              {/* Controls */}
-              <div className="flex items-center justify-between pt-4 border-t border-shieldBorder">
-                <Button size="sm" variant="outline" onClick={() => setShowHint(!showHint)}>
-                  {showHint ? 'Hide Hint' : 'Show Defense Hint'}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="primary"
-                  disabled={!selectedGameChoice}
-                  onClick={handleNextGameLevel}
-                >
-                  {currentGameIdx === gameLevels.length - 1 ? 'Finish & Generate Report Card' : 'Next Level'} <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                </Button>
-              </div>
-            </Card>
-          )}
-
-          {/* Game Report Card */}
-          {gameFinished && gameEvaluation && (
-            <Card className="p-8 border-shieldBorder bg-cardBg shadow-card space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-shieldBorder">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Award className="w-6 h-6 text-yellow-400" />
-                    <h3 className="text-xl font-bold text-primaryText">Citizen Cyber Safety Report Card</h3>
-                  </div>
-                  <p className="text-xs text-secondaryText mt-0.5">Evaluation of your psychological defense instincts against real-world scams.</p>
-                </div>
-                <div className="text-2xl font-bold text-emerald-400 font-mono">
-                  {gameEvaluation.total_score} / {gameEvaluation.max_score} PTS ({gameEvaluation.score_percentage}%)
-                </div>
-              </div>
-
-              <div className="p-4 rounded-lg bg-[#DCE5D4]/50 border border-shieldBorder space-y-1">
-                <div className="text-xs text-secondaryText">Awarded Defense Badge:</div>
-                <div className="text-base font-bold text-primaryText" style={{ color: gameEvaluation.badge_color }}>
-                  {gameEvaluation.badge}
-                </div>
-                <p className="text-xs text-primaryText mt-1">{gameEvaluation.verdict_summary}</p>
-              </div>
-
-              <div>
-                <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">Essential Rules to Remember</h4>
-                <div className="space-y-1.5 text-xs text-primaryText">
-                  {gameEvaluation.core_rules_to_remember.map((r, i) => (
-                    <div key={i} className="p-2.5 rounded bg-cardBg border border-shieldBorder flex items-start gap-2">
-                      <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>{r}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-3 pt-4 border-t border-shieldBorder">
-                <Button variant="outline" onClick={handleResetGame}>
-                  <RotateCcw className="w-3.5 h-3.5 mr-1" /> Replay Game
-                </Button>
-              </div>
-            </Card>
-          )}
-        </div>
-      )}
+      {/* TAB 5: CYBER AWARENESS GAME. Only hidden, so switching tabs doesn't lose a quiz in progress. */}
+      <div hidden={activeTab !== 'game'}>
+        <AwarenessQuiz />
+      </div>
 
       {/* TAB 6: DEEPFAKE AWARENESS GUIDE */}
       {activeTab === 'deepfake_guide' && (

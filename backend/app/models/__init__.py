@@ -15,6 +15,7 @@ from backend.app.models.case_task import CaseTask
 from backend.app.models.steganography import SteganographyInvestigation
 from backend.app.models.otp import OTPChallenge
 from backend.app.models.scam_room import ScamRoomProgress
+from backend.app.models.quiz import QuizSession, QuizAttempt
 
 __all__ = [
     "User",
@@ -26,6 +27,8 @@ __all__ = [
     "SteganographyInvestigation",
     "OTPChallenge",
     "ScamRoomProgress",
+    "QuizSession",
+    "QuizAttempt",
     "CitizenComplaint",
     "CaseMessage",
     "Incident",

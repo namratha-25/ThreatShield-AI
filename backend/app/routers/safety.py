@@ -16,9 +16,7 @@ from backend.app.schemas.safety import (
     SuspectIndicator,
     UPIContextRequest,
     UPIContextResponse,
-    QuizQuestion,
     URLCheckRequest,
-    GameCompletionRequest,
     ScamRoomAttemptRequest
 )
 from backend.app.core.dependencies import get_optional_user, get_current_user, record_audit, require_role
@@ -184,54 +182,6 @@ async def get_safety_lessons():
         }
     ]
 
-@router.get("/quizzes", response_model=List[QuizQuestion])
-async def get_quiz_scenarios():
-    """Interactive scam identification quizzes."""
-    return [
-        QuizQuestion(
-            id="q1",
-            category="UPI Safety",
-            scenario="A buyer on OLX wants to purchase your old sofa for ₹8,000. He sends you a QR code screenshot on WhatsApp and says: 'Scan this QR code and enter your 4-digit UPI PIN to receive the ₹8,000 deposit into your Google Pay.' What should you do?",
-            options=[
-                "Scan the QR code and quickly enter your UPI PIN to accept the funds.",
-                "Ask him to send half the money first via QR code.",
-                "Refuse and disconnect immediately: Scanning a QR code and entering a UPI PIN DEBITS money from your account, never receives it.",
-                "Forward the QR code to your friend to see if it works for them."
-            ],
-            correct_index=2,
-            explanation="Scanning a QR code and entering your UPI PIN is strictly an outgoing payment transaction. Receiving money requires NO PIN and NO QR scanning whatsoever.",
-            tips="Remember: PIN is used only to subtract money, never to add money."
-        ),
-        QuizQuestion(
-            id="q2",
-            category="Employment Scams",
-            scenario="You receive a WhatsApp message from a recruiter offering a part-time job rating hotels online for ₹3,500/day. After rating 3 hotels, they send you ₹300 on UPI. Then they say: 'To unlock today's bonus task worth ₹15,000, you must first deposit ₹3,000 into our company merchant account.' What is happening?",
-            options=[
-                "It is a legitimate probationary trial to test your commitment.",
-                "This is a classic Task-Based Pig-Butchering Scam: they gave ₹300 as bait to lure you into depositing larger non-refundable sums.",
-                "You should deposit ₹3,000 since they already proved they pay by sending ₹300.",
-                "You should ask for an official company ID card before transferring the ₹3,000."
-            ],
-            correct_index=1,
-            explanation="Scammers routinely pay small initial rewards (₹100-₹500) to create trust before executing the financial trap. Never pay money to earn money.",
-            tips="Legitimate employers never demand upfront security deposits or task fees."
-        ),
-        QuizQuestion(
-            id="q3",
-            category="Urgent Phishing",
-            scenario="You get an SMS: 'Dear SBI user, your NetBanking access is blocked today due to pending KYC update. Click http://sbi-kyc-desk.xyz to submit Aadhaar and Pan within 2 hours to avoid penalty.' What is the safest course of action?",
-            options=[
-                "Click the link immediately because having your account blocked will cause payment delays.",
-                "Reply to the SMS with your PAN number to complete the verification.",
-                "Ignore and delete the link. Open your official SBI mobile banking app directly or visit your local branch to check your KYC status.",
-                "Call the phone number from which the SMS originated."
-            ],
-            correct_index=2,
-            explanation="Banks never use third-party domains like '.xyz' or send coercive 2-hour deadlines. Always access services through officially bookmarked apps or verified web portals.",
-            tips="Look at the domain name: official banks use registered '.bank', '.co.in', or '.com' verified domains, never random free TLDs."
-        )
-    ]
-
 @router.post("/url-check")
 async def check_url_safety(payload: URLCheckRequest):
     """
@@ -239,17 +189,6 @@ async def check_url_safety(payload: URLCheckRequest):
     100% safe server-side heuristic analysis (Zero SSRF risk).
     """
     return SafetyEngineService.analyze_url(payload.url)
-
-@router.get("/game/levels")
-async def get_cyber_game_levels():
-    """Returns interactive multi-level Cyber Awareness Game scenarios."""
-    return SafetyEngineService.get_game_levels()
-
-@router.post("/game/evaluate")
-async def evaluate_cyber_game(payload: GameCompletionRequest):
-    """Calculates final score, badge award, and personalized safety takeaways."""
-    return SafetyEngineService.evaluate_game_completion(payload.answers)
-
 
 @router.post("/deepfake-screen")
 async def screen_deepfake_image(
