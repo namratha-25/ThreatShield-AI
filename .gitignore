@@ -38,3 +38,7 @@ data/
 Thumbs.db
 .vscode/
 .idea/
+# Coverage
+.coverage
+htmlcov/
+coverage.xml
