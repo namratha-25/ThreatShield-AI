@@ -1,7 +1,11 @@
+import httpx
 import pytest
+from pydantic import SecretStr
+from backend.app.config import settings
 from backend.app.database import engine, Base, AsyncSessionLocal, run_safe_migrations
 from backend.app.services.seeder import seed_database
 from backend.app.core.rate_limit import auth_rate_limiter
+from backend.app.services import threat_intel
 
 
 @pytest.fixture(autouse=True)
@@ -10,6 +14,20 @@ def reset_auth_rate_limiter_per_test():
     auth_rate_limiter.clear()
     yield
     auth_rate_limiter.clear()
+
+
+@pytest.fixture(autouse=True)
+def no_real_virustotal(monkeypatch):
+    """No test may call VirusTotal, even on a machine with a key in .env."""
+    def refuse(request):
+        raise AssertionError("A test tried to call VirusTotal")
+
+    monkeypatch.setattr(settings, "VIRUSTOTAL_API_KEY", SecretStr(""))
+    monkeypatch.setattr(threat_intel, "transport", httpx.MockTransport(refuse))
+    threat_intel.reset()
+    yield
+    threat_intel.reset()
+
 
 @pytest.fixture(scope="session", autouse=True)
 async def initialize_test_database():

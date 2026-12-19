@@ -1,4 +1,5 @@
 import os
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Optional
 
@@ -48,6 +49,9 @@ class Settings(BaseSettings):
     # Optional LLM API integration
     GEMINI_API_KEY: Optional[str] = os.getenv("GEMINI_API_KEY", None)
     OPENAI_API_KEY: Optional[str] = os.getenv("OPENAI_API_KEY", None)
+
+    # Optional VirusTotal lookups for /api/scan. SecretStr, so printing the settings does not show it.
+    VIRUSTOTAL_API_KEY: SecretStr = SecretStr("")
 
     # Uploads directory
     UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", "./uploads")

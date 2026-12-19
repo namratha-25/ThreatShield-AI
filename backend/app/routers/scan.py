@@ -1,0 +1,88 @@
+import hashlib
+import time
+from typing import Optional
+
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi.routing import APIRoute
+
+from backend.app.core.rate_limit import auth_rate_limiter, extract_client_ip
+from backend.app.schemas.scan import ScanResponse
+from backend.app.services import scanner
+
+MAX_FILE = 10 * 1024 * 1024
+MAX_BODY = MAX_FILE + 64 * 1024    # room for the form around the file
+SCANS_PER_MINUTE = 30
+
+
+def _too_large() -> HTTPException:
+    return HTTPException(413, "The file is too large. The maximum is 10 MB.")
+
+
+class LimitedBodyRoute(APIRoute):
+    """Stops an oversized upload while it arrives, before the whole body has been received."""
+
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+
+        async def limited(request: Request):
+            length = request.headers.get("content-length", "")
+            if length.isdigit() and int(length) > MAX_BODY:
+                raise _too_large()
+            received = 0
+
+            async def receive():
+                nonlocal received
+                message = await request.receive()
+                received += len(message.get("body", b""))
+                if received > MAX_BODY:
+                    raise _too_large()
+                return message
+
+            return await handler(Request(request.scope, receive))
+
+        return limited
+
+
+router = APIRouter(tags=["Threat Scanner"], route_class=LimitedBodyRoute)
+
+
+@router.post("/scan", response_model=ScanResponse)
+async def scan(
+    request: Request,
+    message: Optional[str] = Form(None, description="Text of an SMS, WhatsApp message or email"),
+    url: Optional[str] = Form(None, description="A web link"),
+    file: Optional[UploadFile] = File(None, description="Any file up to 10 MB. Only its SHA-256 is checked; it is not kept"),
+):
+    """Scans one message, link or file. Send a form with exactly one of the three fields."""
+    started = time.perf_counter()
+    auth_rate_limiter.check_and_record(
+        f"scan:ip:{extract_client_ip(request)}", max_attempts=SCANS_PER_MINUTE, window_seconds=60,
+        detail="Too many scans. Please wait a minute and try again.")
+    if sum(value is not None for value in (message, url, file)) != 1:
+        raise HTTPException(422, "Send exactly one of: message, url or file.")
+
+    if message is not None:
+        if not message.strip():
+            raise HTTPException(422, "Please enter a message.")
+        if len(message) > scanner.MAX_MESSAGE:
+            raise HTTPException(422, f"The message is too long (maximum {scanner.MAX_MESSAGE} characters).")
+        result = await scanner.scan_message(message)
+    elif url is not None:
+        try:
+            address = scanner.clean_url(url)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc))
+        result = await scanner.scan_url(address)
+    else:
+        digest, size = hashlib.sha256(), 0
+        while chunk := await file.read(1024 * 1024):
+            size += len(chunk)
+            if size > MAX_FILE:
+                raise _too_large()
+            digest.update(chunk)
+        if not size:
+            raise HTTPException(422, "The file is empty.")
+        result = await scanner.scan_hash(digest.hexdigest())
+        result["file_name"] = (file.filename or "")[:255]
+
+    return {**result, "time_ms": round((time.perf_counter() - started) * 1000)}

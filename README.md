@@ -173,3 +173,8 @@ cd frontend && npm run build
 3. **Digital Forensics Lab**: Computes real MD5/SHA-1/SHA-256/SHA-512 hashes, decodes EXIF `Make`/`Model`/`DateTimeOriginal` and DMS GPS tags into decimal latitude/longitude, and carves appended bytes past PNG `IEND`. Hardware write-blockers and raw disk (`dd`/`E01`) imaging are explicitly labeled **Simulated**.
 4. **AI Investigation Assistant**: Queries live database cases, complaints, financial loss figures, evidence hashes, and DB-backed cross-case overlaps directly rather than calling an external generative model; fabricated confidence scores (`0.94`) and external LLM hallucination vectors have been removed.
 5. **Security Telemetry & Scam Scoring**: Log correlation flags repeated SSH/auth failures escalating into root/admin login (`T1110` + `T1078`) and `curl | bash` (`T1059` + `T1105`); bespoke application payloads outside configured rules are outside scope. Scam scoring checks text indicators and never captures UPI PINs.
+
+## Third-Party Data
+
+- **Phishing blocklist** (`backend/app/ml/threat_feeds/phishing_domains.txt.gz`): a snapshot of [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database), (c) 2018-2025 Mitchell Krog, Nissar Chababy and Phishing.Database Contributors, used under the [MIT licence](backend/app/ml/threat_feeds/phishing_domains.LICENSE.txt).
+- **Classifier training data:** sources and licences are listed in [backend/app/ml/README.md](backend/app/ml/README.md#data).

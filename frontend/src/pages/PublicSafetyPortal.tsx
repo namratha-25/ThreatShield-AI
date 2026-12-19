@@ -37,6 +37,7 @@ import { Button } from '../components/ui/Button';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { CaseConversationThread } from '../components/cases/CaseConversationThread';
 import { AwarenessQuiz } from '../components/safety/AwarenessQuiz';
+import { ThreatScanner } from '../components/safety/ThreatScanner';
 import { LiveScamRoom } from '../components/safety/LiveScamRoom';
 import type { ComplaintPrefill } from '../components/safety/scamRoom';
 import { ScamResult, UPISafetyResult, Case, URLCheckResult } from '../types';
@@ -44,7 +45,7 @@ import { useAuth } from '../context/AuthContext';
 
 export const PublicSafetyPortal: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
-  const [activeTab, setActiveTab] = useState<'scam_checker' | 'password_strength' | 'url_detector' | 'upi_shield' | 'deepfake_screen' | 'audio_screen' | 'game' | 'deepfake_guide' | 'my_cases' | 'file_complaint' | 'track_complaint'>('scam_checker');
+  const [activeTab, setActiveTab] = useState<'threat_scanner' | 'scam_checker' | 'password_strength' | 'url_detector' | 'upi_shield' | 'deepfake_screen' | 'audio_screen' | 'game' | 'deepfake_guide' | 'my_cases' | 'file_complaint' | 'track_complaint'>('scam_checker');
 
   // Citizen Authentication & Complaints State
   const [citizenComplaints, setCitizenComplaints] = useState<any[]>([]);
@@ -683,6 +684,18 @@ export const PublicSafetyPortal: React.FC = () => {
         >
           <Search className="w-3.5 h-3.5 text-forestGreen shrink-0" />
           <span>Track My Complaint</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('threat_scanner')}
+          className={`flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+            activeTab === 'threat_scanner'
+              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border border-forestGreen/50 font-bold shadow-xs'
+              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg border border-transparent'
+          }`}
+        >
+          <Shield className="w-3.5 h-3.5 shrink-0" />
+          <span>Threat Scanner</span>
         </button>
         <button
           type="button"
@@ -1454,6 +1467,9 @@ export const PublicSafetyPortal: React.FC = () => {
           </Card>
         </div>
       )}
+
+      {/* THREAT SCANNER */}
+      {activeTab === 'threat_scanner' && <ThreatScanner />}
 
       {/* TAB 1: AI SCAM CHECKER */}
       {activeTab === 'scam_checker' && (

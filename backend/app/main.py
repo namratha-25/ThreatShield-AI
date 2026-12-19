@@ -9,8 +9,9 @@ from fastapi.responses import JSONResponse, Response
 from backend.app.config import settings
 from backend.app.database import engine, Base, AsyncSessionLocal
 from backend.app.ml.classifier import load_models
+from backend.app.services import threat_intel
 from backend.app.services.seeder import seed_database
-from backend.app.routers import auth, defense, forensics, safety, audit, complaints, cases, intelligence, notifications, internal_messaging, steganography, quiz
+from backend.app.routers import auth, defense, forensics, safety, audit, complaints, cases, intelligence, notifications, internal_messaging, steganography, quiz, scan
 
 # Configure logging
 logging.basicConfig(
@@ -18,6 +19,8 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 )
 logger = logging.getLogger("threatshield.main")
+# httpx logs the address of every request, which contains the links that people scan.
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 @asynccontextmanager
@@ -37,6 +40,7 @@ async def lifespan(app: FastAPI):
             logger.error(f"Seeder warning: {e}", exc_info=True)
 
     load_models()
+    threat_intel.load_lists()
 
     logger.info("ThreatShield-AI core engine initialized and ready.")
     yield
@@ -100,6 +104,7 @@ app.include_router(defense.router, prefix=settings.API_PREFIX)
 app.include_router(forensics.router, prefix=settings.API_PREFIX)
 app.include_router(safety.router, prefix=settings.API_PREFIX)
 app.include_router(quiz.router, prefix=settings.API_PREFIX)
+app.include_router(scan.router, prefix=settings.API_PREFIX)
 app.include_router(audit.router, prefix=settings.API_PREFIX)
 app.include_router(complaints.router, prefix=settings.API_PREFIX)
 app.include_router(cases.router, prefix=settings.API_PREFIX)
