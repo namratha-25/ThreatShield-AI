@@ -1,20 +1,20 @@
 {
-  "about": "20 case texts written for this project by Claude, with invented people, numbers and sites. Labelled by hand before the extractor was written. Phones are 10 digits. UPI IDs are lower case. URLs have no scheme, no www., a lower-case host and no trailing slash. A phone number inside a UPI ID counts as the UPI ID only; one inside a wa.me link counts as both. Email addresses are not entities.",
+  "about": "20 case texts with invented people, numbers and sites. The 4 marked \"independent\" were written and labelled by someone else after the extractor was finished. The other 16 were written by Claude, who also wrote the extractor, and labelled before it existed. Phones are 10 digits. UPI IDs are lower case. URLs have no scheme, no www., a lower-case host and no trailing slash. A phone number inside a UPI ID counts as the UPI ID only; one inside a wa.me link counts as both. Email addresses are not entities.",
   "samples": [
     {
-      "id": 1, "kind": "complaint", "language": "en",
-      "text": "On 12-11-2026 at 10:45 I received a call from +91 98480 12345. The caller said he was from SBI and that my KYC had expired. He asked me to send Rs 4,999 to sbikyc.help@okaxis and I paid twice. Total loss is Rs 9,998. UTR 631245678901.",
-      "expected": {"phones": ["9848012345"], "upi_ids": ["sbikyc.help@okaxis"], "urls": []}
+      "id": 1, "kind": "complaint", "language": "te-en", "source": "independent",
+      "text": "Sir naaku 98480 12345 nunchi call vachindi, refund kosam rahul.k99@oksbi ki 2000 pampamannadu. Mail id rahulk99@gmail.com ani cheppadu.",
+      "expected": {"phones": ["9848012345"], "upi_ids": ["rahul.k99@oksbi"], "urls": []}
     },
     {
-      "id": 2, "kind": "scam_sms", "language": "en",
-      "text": "Dear customer, your electricity power will be disconnected tonight at 9.30 pm because your previous month bill was not updated. Please immediately contact our electricity officer 08798765432 or pay at http://tsspdcl-billpay.top/pay?id=8831. Thank you.",
-      "expected": {"phones": ["8798765432"], "upi_ids": [], "urls": ["tsspdcl-billpay.top/pay?id=8831"]}
+      "id": 2, "kind": "complaint", "language": "te-en", "source": "independent",
+      "text": "Link vachindi: hxxps://sbi-kyc[.]top/verify , OTP 482913 adigaru, Rs.4,999 cut ayyindi.",
+      "expected": {"phones": [], "upi_ids": [], "urls": ["sbi-kyc.top/verify"]}
     },
     {
-      "id": 3, "kind": "complaint", "language": "en",
-      "text": "My email is lakshmi.devi84@gmail.com. The fraudster's UPI ID is refund.desk@ybl and he also mailed me from support.refund@yahoo.com. Please block the UPI ID.",
-      "expected": {"phones": [], "upi_ids": ["refund.desk@ybl"], "urls": []}
+      "id": 3, "kind": "complaint", "language": "en", "source": "independent",
+      "text": "Payment of Rs 15000 to ravi.verma@ybl failed. For help write to support@paytm.com.",
+      "expected": {"phones": [], "upi_ids": ["ravi.verma@ybl"], "urls": []}
     },
     {
       "id": 4, "kind": "analyst_note", "language": "en",
@@ -32,9 +32,9 @@
       "expected": {"phones": ["9988776655"], "upi_ids": ["ravikumar9988@paytm"], "urls": []}
     },
     {
-      "id": 7, "kind": "complaint", "language": "te",
-      "text": "నాకు 9123456780 నుండి ఫోన్ వచ్చింది. బ్యాంకు అధికారి అని చెప్పి, www.sbi-kyc-update.in లింక్‌లో వివరాలు నింపమన్నారు. తర్వాత నా ఖాతా నుండి రూ. 48,500 పోయాయి. దయచేసి నా డబ్బు తిరిగి ఇప్పించండి.",
-      "expected": {"phones": ["9123456780"], "upi_ids": [], "urls": ["sbi-kyc-update.in"]}
+      "id": 7, "kind": "complaint", "language": "te", "source": "independent",
+      "text": "మా అమ్మకి +91-70326 55841 నుండి కాల్ వచ్చింది. bit.ly/3xKyc2 లింక్ ఓపెన్ చేయమన్నారు.",
+      "expected": {"phones": ["7032655841"], "upi_ids": [], "urls": ["bit.ly/3xKyc2"]}
     },
     {
       "id": 8, "kind": "complaint", "language": "te",
