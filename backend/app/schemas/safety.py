@@ -12,8 +12,16 @@ class SuspectIndicator(BaseModel):
     risk_weight: str  # 'low', 'medium', 'high', 'critical'
     description: str
 
+class ScamReason(BaseModel):
+    source: Literal["classifier", "rule"]
+    detail: str
+    terms: List[str]  # words of the message this reason is about
+
 class ScamCheckResponse(BaseModel):
     analysis_id: Optional[str] = None
+    verdict: Literal["scam", "suspicious", "safe"]
+    scam_probability: Optional[float]  # the classifier's own estimate, null if only the rules ran
+    reasons: List[ScamReason]
     risk_score: int  # 0 to 100
     risk_tier: str   # 'safe', 'low', 'medium', 'high', 'critical'
     confidence: str  # 'High confidence', 'Moderate confidence', etc.

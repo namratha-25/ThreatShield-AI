@@ -9,6 +9,9 @@ from typing import List, Dict, Any, Optional
 from PIL import Image, ImageChops
 from PIL.ExifTags import TAGS
 
+from backend.app.ml.brands import imitated_brand, is_official
+from backend.app.ml.classifier import classify_url, combine_url_risk
+
 class SafetyEngineService:
     """
     Public Cyber Safety Engine providing:
@@ -22,11 +25,6 @@ class SafetyEngineService:
         ".xyz", ".top", ".tk", ".work", ".click", ".buzz", ".fit", ".rest",
         ".live", ".info", ".online", ".icu", ".cam", ".monster", ".cfd", ".gq", ".ml"
     }
-
-    TARGETED_BRANDS = [
-        "sbi", "hdfc", "icici", "axis", "paytm", "phonepe", "gpay", "googlepay",
-        "paypal", "netflix", "amazon", "apple", "microsoft", "income-tax", "epfo", "aadhaar"
-    ]
 
     SENSITIVE_KEYWORDS = [
         "kyc", "verify", "update", "pan", "login", "secure", "banking", "refund",
@@ -151,38 +149,14 @@ class SafetyEngineService:
         parts = lowered_host.split(".")
         root_domain = ".".join(parts[-2:]) if len(parts) >= 2 else lowered_host
 
-        found_brand = None
-        for brand in cls.TARGETED_BRANDS:
-            if brand in lowered_host:
-                found_brand = brand
-                break
-
+        found_brand = imitated_brand(lowered_host)
         if found_brand:
-            # Check if brand is in the root domain or merely used as a deceptive subdomain / hyphenation
-            # E.g. "paypal.com" is genuine, "paypal.com.phish.org" or "paypal-update.xyz" is deceptive
-            genuine_domains = {
-                "sbi": ["onlinesbi.sbi", "sbi.co.in", "bank.sbi"],
-                "hdfc": ["hdfcbank.com", "hdfc.com"],
-                "icici": ["icicibank.com"],
-                "axis": ["axisbank.com"],
-                "paytm": ["paytm.com"],
-                "paypal": ["paypal.com"],
-                "amazon": ["amazon.in", "amazon.com"],
-                "googlepay": ["pay.google.com"],
-                "apple": ["apple.com"],
-                "microsoft": ["microsoft.com"]
-            }
-
-            legit_roots = genuine_domains.get(found_brand, [])
-            is_legit = any(lowered_host == g or lowered_host.endswith("." + g) for g in legit_roots)
-
-            if not is_legit:
-                risk_score += 40
-                detected_flags.append({
-                    "factor": f"Targeted Brand Mimicry ('{found_brand.upper()}')",
-                    "severity": "CRITICAL",
-                    "detail": f"Domain mimics the brand '{found_brand.upper()}' but does not belong to the official registered domain list. This is a classic typosquatting or phishing sign."
-                })
+            risk_score += 40
+            detected_flags.append({
+                "factor": f"Targeted Brand Mimicry ('{found_brand.upper()}')",
+                "severity": "CRITICAL",
+                "detail": f"Domain mimics the brand '{found_brand.upper()}' but does not belong to the official registered domain list. This is a classic typosquatting or phishing sign."
+            })
 
         # 5. Deceptive Subdomains
         if len(parts) > 3:
@@ -195,7 +169,7 @@ class SafetyEngineService:
 
         # 6. Sensitive Keywords in Path or Hostname
         found_keywords = [kw for kw in cls.SENSITIVE_KEYWORDS if kw in (lowered_host + path).lower()]
-        if found_keywords and (matched_tld or is_ip_host or (found_brand and not is_legit)):
+        if found_keywords and (matched_tld or is_ip_host or found_brand):
             risk_score += 15
             detected_flags.append({
                 "factor": "Sensitive Action Keywords in URL",
@@ -203,8 +177,16 @@ class SafetyEngineService:
                 "detail": f"Contains high-urgency keywords ({', '.join(found_keywords)}). Often combined with fake login or verification portals."
             })
 
-        # Cap score at 100
-        risk_score = min(risk_score, 100)
+        # 7. URL classifier, as a supporting signal. Not needed on the real site of a known brand.
+        prediction = None if is_official(lowered_host) else classify_url(trimmed)
+        risk_score = combine_url_risk(min(risk_score, 100), prediction)
+        if prediction and prediction.probability >= 0.5:
+            detail = "; ".join(prediction.evidence) or "The overall spelling of the address resembles known phishing sites"
+            detected_flags.append({
+                "factor": f"Phishing URL Classifier ({prediction.probability:.0%} likely phishing)",
+                "severity": "HIGH" if prediction.probability >= 0.8 else "MEDIUM",
+                "detail": f"{detail}. This is a statistical estimate and can be wrong about genuine small websites."
+            })
 
         if risk_score >= 60:
             verdict = "DANGEROUS"
@@ -230,6 +212,7 @@ class SafetyEngineService:
             },
             "risk_score": risk_score,
             "verdict": verdict,
+            "phishing_probability": round(prediction.probability, 3) if prediction else None,
             "status_color": status_color,
             "flags_detected": detected_flags,
             "recommendation": recommendation,

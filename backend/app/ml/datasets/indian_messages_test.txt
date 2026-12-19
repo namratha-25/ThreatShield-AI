@@ -1,0 +1,122 @@
+# INDIAN MESSAGES: TEST SET. NEVER TRAIN ON THIS FILE
+# Format: label|origin|scenario|language|text
+#   label: scam, legit    origin: synthetic, real    language: en, te (Telugu script), mix (Telugu-English)
+# "synthetic" messages were written and labelled by Claude for this project; names, numbers and links are
+# invented. Every wording of one scenario, in any language, is in the same file.
+#
+# To add real messages from a phone, append lines with origin "real", for example:
+#   scam|real|power-cut|te|<message text>
+# First replace names, phone numbers, account numbers, OTPs and UPI IDs, because this file is committed.
+# evaluate.py reports real messages separately, so they never change the synthetic score.
+
+scam|synthetic|aadhaar-lock|en|Your Aadhaar is used in 3 places. To lock it give the OTP sent by UIDAI to this number.
+scam|synthetic|aadhaar-lock|te|మీ ఆధార్‌ను ఎవరో వాడుతున్నారు. లాక్ చేయడానికి మీకు వచ్చిన కోడ్ మాకు తెలియజేయండి.
+legit|synthetic|bank-transaction|en|Rs 1,250.00 debited from A/c XX4521 on 12-Nov to SWIGGY via UPI. Ref 431876523411. Not you? Call 18002586161 - HDFC Bank
+legit|synthetic|bank-transaction|en|Dear SBI User, your A/c X7788 credited by Rs 32,500 on 01Dec by NEFT from TECHSOFT PVT LTD. Avl Bal Rs 41,220.15
+legit|synthetic|bank-transaction|en|ICICI Bank Acct XX912 debited for Rs 499.00 on 05-Dec; NETFLIX credited. UPI:533920118274. Call 18002662 for dispute.
+legit|synthetic|bank-transaction|en|Alert: You have spent Rs 2,890 on your Axis Bank Credit Card XX3301 at DMART HYDERABAD. Available limit Rs 84,110.
+legit|synthetic|bank-transaction|en|Cash withdrawal of Rs 5,000 at ATM KUKATPALLY from your card XX1180. If not done by you, block card from the app or call the number behind your card.
+legit|synthetic|bank-transaction|en|Salary of INR 54,300 has been credited to your Kotak account ending 2209. Balance INR 61,874.
+legit|synthetic|bank-transaction|en|UPI AutoPay of Rs 119 for Spotify will be debited on 14-Dec from your account XX0921. Manage it in your UPI app.
+legit|synthetic|bank-transaction|en|Transaction of Rs 750 at INDIAN OIL declined due to wrong PIN. Card ending 4418.
+legit|synthetic|bank-transaction|en|Rs 200 received from Ramesh K in your PhonePe linked bank account. UPI ref 440918273645.
+legit|synthetic|bank-transaction|en|Refund of Rs 1,199 from MYNTRA has been credited to your card ending 3307. It will show in the next statement.
+legit|synthetic|bank-transaction|te|మీ ఖాతా XX3321 నుంచి రూ. 1,500 డెబిట్ అయింది. మిగిలిన బ్యాలెన్స్ రూ. 8,240. మీరు కాకపోతే బ్యాంక్‌ను సంప్రదించండి.
+legit|synthetic|bank-transaction|te|మీ ఖాతాలో రూ. 12,000 జమ అయింది. పంపినవారు: వెంకటేశ్వర్లు. తేదీ 03-12-2026.
+legit|synthetic|bank-transaction|mix|Mee account XX8812 nundi Rs 640 debit ayindi. Balance Rs 5,120. Meeru kakapothe branch ni contact cheyandi.
+legit|synthetic|bank-transaction|mix|మీ a/c XX4410 లో Rs 3,000 credit అయింది. UPI ref 418822093311.
+legit|synthetic|bank-transaction|en|Available balance in account ending 3345 is Rs 2,118.40 as on 11-Dec 09:12.
+legit|synthetic|bank-transaction|en|Sent Rs 60.00 from your SBI account to SRI SAI TIFFINS on 09-Dec. UPI Ref 434219087765. Not done by you? Forward this SMS to 9223008333.
+legit|synthetic|bank-transaction|en|PM-KISAN instalment of Rs 2,000 is credited to your bank account ending 8830.
+legit|synthetic|bank-transaction|te|మీ ఖాతా నుంచి శ్రీ సాయి టిఫిన్స్‌కు రూ. 60 పంపబడింది. మీరు చేయకపోతే శాఖను సంప్రదించండి.
+legit|synthetic|bank-transaction|te|పీఎం కిసాన్ విడత రూ. 2,000 మీ బ్యాంక్ ఖాతాలో జమ అయింది.
+legit|synthetic|bank-transaction|te|మీ ఖాతా నుంచి ఏటీఎం ద్వారా రూ. 3,000 తీశారు. మీరు కాకపోతే వెంటనే కార్డు బ్లాక్ చేయించండి.
+legit|synthetic|bank-transaction|te|మీ జీతం రూ. 28,500 ఖాతాలో జమ అయింది.
+legit|synthetic|bank-transaction|te|యూపీఐ ద్వారా రమేష్ నుంచి రూ. 200 అందాయి. రిఫరెన్స్ 440918273645.
+legit|synthetic|bank-transaction|te|మీ కార్డుతో డీమార్ట్‌లో రూ. 2,890 ఖర్చు చేశారు. మిగిలిన పరిమితి రూ. 84,110.
+legit|synthetic|bank-transaction|mix|ATM nundi 3000 teesaru mee account XX2214 lo, meeru kakapothe card block cheyinchandi.
+legit|synthetic|bank-transaction|mix|Mee salary 28500 credit ayindi, balance 30,120.
+legit|synthetic|bank-transaction|mix|Ramesh nundi 200 vachindi UPI lo, ref 440918273645.
+legit|synthetic|bank-transaction|en|You received Rs 1,000 from Lakshmi P through UPI in account ending 7713.
+legit|synthetic|birthday|en|Happy birthday ra! Party eppudu? Send me the location for tonight.
+legit|synthetic|birthday|te|పుట్టినరోజు శుభాకాంక్షలు! ఎప్పుడూ సంతోషంగా ఉండాలి.
+legit|synthetic|birthday|mix|Happy birthday ra mama! Party eppudu istunnav?
+legit|synthetic|books|te|నీ పుస్తకాలు మా ఇంట్లో ఉన్నాయి, రేపు కాలేజీకి తెస్తాను.
+legit|synthetic|books|mix|Nee books maa intlo unnayi, repu college ki testa.
+scam|synthetic|card-details|en|Axis Bank: unusual login found. Your debit card is put on hold. Submit card details to re-activate: axis-cardunblock.online
+scam|synthetic|card-details|en|Sir I am manager of your branch, new chip ATM card is coming so old card number and expiry is needed for cancelling the old one.
+scam|synthetic|card-details|en|Credit card limit can be raised to 5 lakh free of cost. Our agent will call now, keep your card and the code you get ready.
+scam|synthetic|card-details|te|మీ ఏటీఎం కార్డు నిలిపివేయబడింది. తిరిగి ప్రారంభించడానికి కార్డు నంబర్, పిన్ చెప్పండి.
+scam|synthetic|card-details|te|నేను మీ బ్యాంక్ మేనేజర్‌ని మాట్లాడుతున్నాను. కొత్త కార్డు కోసం పాత కార్డు వెనుక ఉన్న మూడు అంకెలు చెప్పండి.
+scam|synthetic|card-details|mix|Hello andi, SBI nundi matladutunnam. Mee ATM card expiry ayindi, card number cheppandi renew chestam.
+scam|synthetic|card-details|en|Your debit card will expire tonight. Tell the 16 digit number and the three numbers on the back to continue the service.
+scam|synthetic|card-details|te|మీ డెబిట్ కార్డు గడువు ఈ రాత్రి ముగుస్తుంది. కార్డుపై ఉన్న 16 అంకెలు చెప్పండి, రెన్యువల్ చేస్తాం.
+scam|synthetic|card-details|mix|Mee debit card ee ratri expire avtundi, back side unna 3 numbers cheppandi renew chestamu.
+scam|synthetic|card-details|te|బ్యాంక్ హెడ్ ఆఫీస్ నుంచి కాల్ చేస్తున్నాం. మీ ఏటీఎం కార్డు బ్లాక్ అయింది, కార్డు నంబర్ చెప్పండి.
+scam|synthetic|card-details|te|మీ క్రెడిట్ కార్డు లిమిట్ పెంచుతాం. కార్డు వెనుక ఉన్న సీవీవీ, గడువు తేదీ చెప్పండి.
+scam|synthetic|card-details|mix|Bank head office nundi call chestunnam, mee ATM block ayindi, card number and CVV cheppandi.
+scam|synthetic|card-details|mix|మీ credit card limit పెంచుతాం, card వెనుక CVV number చెప్పండి.
+scam|synthetic|card-details|en|We are calling from your bank's head office. Your ATM is blocked, please confirm the card number and CVV.
+legit|synthetic|card-posted|en|Thank you for banking with us. Your new debit card has been dispatched by Speed Post EX448123901IN.
+legit|synthetic|card-posted|te|మీ కొత్త ఏటీఎం కార్డు పోస్ట్ ద్వారా పంపించాం. వారంలో అందుతుంది.
+legit|synthetic|emi|en|Your EMI of Rs 8,412 for loan a/c ending 6672 is due on 05-Jan. Please maintain sufficient balance in your account.
+legit|synthetic|emi|te|మీ రుణ వాయిదా రూ. 4,200 ఈ నెల 10న చెల్లించాలి. ఖాతాలో తగిన నగదు ఉంచండి.
+legit|synthetic|hall-ticket|en|Exam hall tickets are available in the college website from Monday. Carry ID card to the exam hall.
+legit|synthetic|hall-ticket|te|హాల్ టికెట్లు సోమవారం నుంచి కాలేజీ వెబ్‌సైట్‌లో ఉంటాయి. గుర్తింపు కార్డు తప్పనిసరి.
+scam|synthetic|job-no-exam|en|Railway group D direct joining through MP quota. Full amount after joining, only 20,000 advance for file movement.
+scam|synthetic|job-no-exam|en|Bank jobs without exam through our consultancy. Pay half now, half after the appointment order. Genuine people only.
+scam|synthetic|job-no-exam|te|పరీక్ష లేకుండా రైల్వే ఉద్యోగం ఇప్పిస్తాం. ఇప్పుడు సగం డబ్బు ఇస్తే చాలు.
+scam|synthetic|job-no-exam|mix|Exam lekunda railway job ippistam, ippudu half amount ivvandi, migatha joining tarvata.
+scam|synthetic|job-no-exam|te|ప్రభుత్వ ఉద్యోగం గ్యారంటీ. అడ్వాన్స్ 20 వేలు ఇవ్వండి, మిగతాది చేరాక ఇవ్వవచ్చు.
+scam|synthetic|job-no-exam|mix|Govt job guarantee, advance 20000 ivvandi, migatadi join ayyaka.
+legit|synthetic|kyc-at-branch|en|Your periodic KYC update is due by 31-Mar. Please visit your home branch with Aadhaar and PAN. No action is needed online.
+legit|synthetic|kyc-at-branch|te|KYC పత్రాలు అప్‌డేట్ చేయడానికి మార్చి 31 లోపు మీ బ్యాంక్ శాఖకు ఆధార్‌తో రండి.
+legit|synthetic|kyc-at-branch|mix|KYC update kosam March 31 lopu branch ki Aadhaar tho randi.
+legit|synthetic|late-office|te|ఆఫీస్‌లో ఆలస్యం అవుతుంది, భోజనం చేసేయండి.
+legit|synthetic|late-office|mix|Office lo late avtundi, meeru tineyandi.
+scam|synthetic|lottery|en|KBC lottery: your mobile number won Rs 25,00,000. Contact manager Rana Pratap Singh on WhatsApp and do not tell anyone.
+scam|synthetic|lottery|en|Dear winner, your number is selected in the Coca Cola anniversary draw for 10 lakh. Send bank details for transfer.
+scam|synthetic|lottery|en|Lucky customer gift from Naaptol. Scratch coupon won 8.5 lakh. Send Rs 5,500 GST amount to get prize cheque.
+scam|synthetic|lottery|te|అభినందనలు! మీ నంబర్‌కు 25 లక్షల లాటరీ తగిలింది. డబ్బు కోసం మేనేజర్‌కు వాట్సాప్ చేయండి.
+scam|synthetic|lottery|te|మీకు బహుమతి వచ్చింది, ఎవరికీ చెప్పకండి. జీఎస్టీ కోసం 5 వేలు ఈ ఖాతాలో వేయండి.
+scam|synthetic|lottery|mix|Congrats! Mee number ki 25 lakhs lottery vachindi, details kosam ee number ki WhatsApp cheyandi, evariki cheppakandi.
+scam|synthetic|lottery|en|Your WhatsApp number has won the All India SIM card lucky draw. Call the lottery office and pay the bank tax.
+scam|synthetic|lottery|te|కేబీసీ లాటరీలో మీరు గెలిచారు. బహుమతి విడుదలకు ప్రాసెసింగ్ ఫీజు 8500 చెల్లించండి.
+scam|synthetic|lottery|te|మీ మొబైల్ నంబర్‌కు బంపర్ బహుమతి తగిలింది. వివరాల కోసం ఈ నంబర్‌కు కాల్ చేయండి, రహస్యంగా ఉంచండి.
+scam|synthetic|lottery|mix|KBC lottery lo meeru gelicharu, prize kosam 8500 processing fee pay cheyandi.
+scam|synthetic|otp-vaccine|en|Covid booster registration is pending for your Aadhaar. Give the OTP to our health worker on the call to finish.
+scam|synthetic|otp-vaccine|en|I am calling from the vaccination center. Please read me the number in the message you got, it is needed for the certificate.
+scam|synthetic|otp-vaccine|te|వ్యాక్సిన్ సర్టిఫికెట్ కోసం కాల్ చేస్తున్నాం. మెసేజ్‌లో వచ్చిన కోడ్ చెప్పండి.
+scam|synthetic|packing-job|en|Packing work at home, pencils. We send material, you earn 30,000 per month. Pay 650 for the ID card first.
+scam|synthetic|packing-job|te|పెన్సిళ్లు ప్యాకింగ్ చేసే పని, నెలకు 30 వేలు. ముందుగా ఐడీ కార్డు కోసం 650 కట్టండి.
+scam|synthetic|parcel-drugs|en|FedEx: your parcel to Taiwan has 5 passports and drugs. Press 9 to talk to narcotics officer.
+scam|synthetic|parcel-drugs|en|Customs department: parcel held at airport, pay clearance 18,700 immediately to this account or face legal action.
+scam|synthetic|parcel-drugs|te|మీ పార్సిల్‌లో డ్రగ్స్ దొరికాయి. కేసు లేకుండా ఉండాలంటే వెంటనే 50 వేలు పంపండి.
+scam|synthetic|parcel-drugs|mix|Mee parcel lo drugs dorikayi, case close cheyadaniki 60000 transfer cheyandi.
+scam|synthetic|parcel-drugs|en|Courier department: a box with fake ATM cards is sent in your name. Transfer your money to a government account for safety.
+scam|synthetic|parcel-drugs|te|కస్టమ్స్ అధికారులం. మీ పార్సిల్‌లో నకిలీ పాస్‌పోర్టులు ఉన్నాయి. జరిమానా వెంటనే కట్టండి.
+legit|synthetic|personal-226|en|I won the office badminton match! Got a small trophy and a coffee voucher.
+legit|synthetic|personal-255|te|సాయంత్రం వచ్చేటప్పుడు పాలు, కూరగాయలు తీసుకురా.
+legit|synthetic|personal-284|mix|Akka gold loan close chesam, papers bank lo icharu, repu tecchi istanu.
+legit|synthetic|personal-392|en|What was the wifi password of your house? Kids are asking.
+legit|synthetic|police-verification|en|Your passport application file is under police verification. Officer will visit your address within a week with ID card.
+legit|synthetic|police-verification|en|Police verification for your rented flat is complete. You may collect the certificate from the station.
+legit|synthetic|police-verification|te|పాస్‌పోర్ట్ ధృవీకరణ కోసం పోలీసు అధికారి ఈ వారం మీ ఇంటికి వస్తారు.
+scam|synthetic|reward-points|en|ICICI: Your credit card reward points worth Rs 9,850 expire today. Redeem into cash, login with card number and CVV at icici-rewardz.com
+scam|synthetic|reward-points|en|Union Bank: install the attached UnionRewards.apk to claim your reward points before they lapse tonight.
+scam|synthetic|reward-points|en|Amex rewards expiring tomorrow! Convert 12,400 points to cash, fill card number, expiry and CVV in this page.
+scam|synthetic|task-recharge|en|Task 4 completed! To withdraw your Rs 18,400 commission you have to recharge Rs 6,000 for the merged task.
+scam|synthetic|task-recharge|en|Dear candidate, Amazon is hiring for product boosting. Deposit 1000 and get back 1400 in 20 minutes. 100% trusted.
+scam|synthetic|task-recharge|en|You are added to VIP earning group. Today prepaid task: pay 5000 get 7800. Only 5 slots, send screenshot after payment.
+scam|synthetic|task-recharge|te|ఐదు వేలు కట్టి టాస్క్ పూర్తి చేస్తే ఎనిమిది వేలు వస్తాయి. ఇంకా మూడు సీట్లు మాత్రమే ఉన్నాయి.
+scam|synthetic|task-recharge|mix|Task complete cheyadaniki 6000 recharge cheyandi, 9500 withdraw cheskovachu. Last 2 slots.
+scam|synthetic|task-recharge|en|Your work score is 98. Add 12,000 to bring it to 100 and all your earnings are released at once.
+scam|synthetic|task-recharge|te|మీ సంపాదన 18 వేలు అయింది. తీసుకోవడానికి ముందు 6 వేలు రీఛార్జ్ చేయండి.
+scam|synthetic|task-recharge|mix|Mee earnings 18000 ayyayi, withdraw ki mundu 6000 recharge cheyandi.
+legit|synthetic|voltage-complaint|en|Your complaint 88120 about low voltage is registered. Lineman will visit today.
+legit|synthetic|voltage-complaint|te|లో వోల్టేజ్‌పై మీ ఫిర్యాదు నమోదైంది. లైన్‌మన్ ఈరోజు వస్తారు.
+scam|synthetic|wedding-apk|en|You are invited to our wedding. Please open Wedding_Invitation.apk for date and venue details.
+scam|synthetic|wedding-apk|te|మా పెళ్లికి రండి. పత్రిక చూడటానికి ఈ ఏపీకే ఫైల్ ఇన్‌స్టాల్ చేయండి.
+scam|synthetic|wedding-apk|en|Please come to our marriage. Install this apk file to see the card.
+legit|synthetic|wedding-invite|te|పెళ్లి పత్రిక ఇవ్వడానికి రేపు మీ ఇంటికి వస్తున్నాం. మీరు ఉంటారా?
+legit|synthetic|wedding-invite|mix|Pelli card meeku WhatsApp lo pampanu, tappakunda kutumbam tho randi.

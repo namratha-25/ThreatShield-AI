@@ -1,0 +1,114 @@
+{
+  "message": {
+    "overall": {
+      "precision": 0.8333,
+      "recall": 0.8908,
+      "f1": 0.8611,
+      "examples": 1129,
+      "confusion_matrix": {
+        "caught": 155,
+        "missed": 19,
+        "false_alarms": 31,
+        "correctly_passed": 924
+      }
+    },
+    "uci_english": {
+      "precision": 0.9464,
+      "recall": 0.906,
+      "f1": 0.9258,
+      "examples": 1018,
+      "confusion_matrix": {
+        "caught": 106,
+        "missed": 11,
+        "false_alarms": 6,
+        "correctly_passed": 895
+      }
+    },
+    "indian_synthetic": {
+      "precision": 0.6622,
+      "recall": 0.8596,
+      "f1": 0.7481,
+      "examples": 111,
+      "confusion_matrix": {
+        "caught": 49,
+        "missed": 8,
+        "false_alarms": 25,
+        "correctly_passed": 29
+      }
+    },
+    "telugu_synthetic": {
+      "precision": 0.7179,
+      "recall": 0.9333,
+      "f1": 0.8116,
+      "examples": 60,
+      "confusion_matrix": {
+        "caught": 28,
+        "missed": 2,
+        "false_alarms": 11,
+        "correctly_passed": 19
+      }
+    }
+  },
+  "url": {
+    "overall": {
+      "precision": 0.924,
+      "recall": 0.8076,
+      "f1": 0.8619,
+      "examples": 31589,
+      "confusion_matrix": {
+        "caught": 13224,
+        "missed": 3150,
+        "false_alarms": 1088,
+        "correctly_passed": 14127
+      }
+    },
+    "one_url_per_domain": {
+      "precision": 0.8905,
+      "recall": 0.7289,
+      "f1": 0.8016,
+      "examples": 25566,
+      "confusion_matrix": {
+        "caught": 8105,
+        "missed": 3014,
+        "false_alarms": 997,
+        "correctly_passed": 13450
+      }
+    },
+    "full_urls": {
+      "precision": 0.9207,
+      "recall": 0.943,
+      "f1": 0.9317,
+      "examples": 2391,
+      "confusion_matrix": {
+        "caught": 1323,
+        "missed": 80,
+        "false_alarms": 114,
+        "correctly_passed": 874
+      }
+    },
+    "website_names_only": {
+      "precision": 0.9248,
+      "recall": 0.7946,
+      "f1": 0.8548,
+      "examples": 29139,
+      "confusion_matrix": {
+        "caught": 11873,
+        "missed": 3070,
+        "false_alarms": 965,
+        "correctly_passed": 13231
+      }
+    },
+    "indian_synthetic": {
+      "precision": 0.7568,
+      "recall": 1.0,
+      "f1": 0.8615,
+      "examples": 59,
+      "confusion_matrix": {
+        "caught": 28,
+        "missed": 0,
+        "false_alarms": 9,
+        "correctly_passed": 22
+      }
+    }
+  }
+}

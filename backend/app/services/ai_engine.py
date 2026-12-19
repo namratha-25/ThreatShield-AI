@@ -2,6 +2,26 @@ import re
 import datetime
 from typing import Dict, Any, List
 
+from backend.app.ml.classifier import classify_message, combine_message_risk
+
+_ALERT_PARTS = [re.compile(p, re.IGNORECASE) for p in (
+    r"(?:rs|inr|₹|రూ)\.?\s*\d",                                                        # an amount
+    r"debit|credited|credit అ|spent|withdrawn|withdrawal|డెబిట్|క్రెడిట్|జమ",           # what happened
+    r"(?<![a-z0-9])[x*]+\d{3,4}\b|\bending\s+(?:with\s+|in\s+)?\d{4}\b",              # a masked account number
+)]
+_ASKS_FOR_SOMETHING = re.compile(
+    r"://|www\.|[a-z0-9]\.[a-z]{2,}|(?<!\d)[6-9](?:[\s-]?\d){9}(?!\d)"                  # a link or a mobile number
+    r"|click|link|verify|kyc|install|download|\bpin\b|otp|password|cvv|refund|reward|block|suspend"
+    r"|లింక్|పిన్|ఓటీపీ|బ్లాక్|రీఫండ్",
+    re.IGNORECASE,
+)
+
+
+def is_plain_bank_alert(text: str) -> bool:
+    """A debit or credit alert that gives the reader nothing to click, call back or hand over."""
+    return all(p.search(text) for p in _ALERT_PARTS) and not _ASKS_FOR_SOMETHING.search(text)
+
+
 class ThreatShieldAIEngine:
     """
     Explainable AI Analysis Engine for ThreatShield-AI.
@@ -10,6 +30,7 @@ class ThreatShieldAIEngine:
     """
     
     ENGINE_NAME = "ThreatShield Behavioral Heuristic Engine v1.2"
+    SCAM_ENGINE_NAME = "ThreatShield Message Classifier (TF-IDF + logistic regression) with heuristic rules v2.0"
 
     @classmethod
     def analyze_logs(cls, raw_logs: str) -> Dict[str, Any]:
@@ -315,7 +336,7 @@ class ThreatShieldAIEngine:
                 "category": "urgency",
                 "text_snippet": matched_str,
                 "risk_weight": "high",
-                "description": "High-pressure urgency designed to trigger panic and bypass independent verification (+30 risk pts)."
+                "description": "High-pressure urgency designed to trigger panic and bypass independent verification (+30 rule pts)."
             })
             reasons.append(f"Coercive urgency phrases detected ({matched_str}).")
 
@@ -332,7 +353,7 @@ class ThreatShieldAIEngine:
                 "category": "monetary_lure",
                 "text_snippet": matched_str,
                 "risk_weight": "critical",
-                "description": "Unrealistic daily earnings or task-based job lure commonly used in prepaid job fraud (+35 risk pts)."
+                "description": "Unrealistic daily earnings or task-based job lure commonly used in prepaid job fraud (+35 rule pts)."
             })
             reasons.append(f"Unrealistic earnings / job task lure ({matched_str}).")
 
@@ -349,7 +370,7 @@ class ThreatShieldAIEngine:
                 "category": "advance_fee",
                 "text_snippet": matched_str,
                 "risk_weight": "critical",
-                "description": "Upfront registration/deposit fee demand. Legitimate employers never charge onboarding deposits (+30 risk pts)."
+                "description": "Upfront registration/deposit fee demand. Legitimate employers never charge onboarding deposits (+30 rule pts)."
             })
             reasons.append(f"Upfront fee / deposit demand ({matched_str}).")
 
@@ -366,7 +387,7 @@ class ThreatShieldAIEngine:
                 "category": "off_platform_recruitment",
                 "text_snippet": matched_str,
                 "risk_weight": "high",
-                "description": "Solicts off-platform encrypted Telegram recruiter contact to evade telecom traceability (+25 risk pts)."
+                "description": "Solicts off-platform encrypted Telegram recruiter contact to evade telecom traceability (+25 rule pts)."
             })
             reasons.append(f"Telegram recruitment redirection ({matched_str}).")
 
@@ -380,7 +401,7 @@ class ThreatShieldAIEngine:
                 "category": "sensitive_request",
                 "text_snippet": matched_str,
                 "risk_weight": "critical",
-                "description": "Solicits banking credentials, OTP, or UPI PIN (+40 risk pts)."
+                "description": "Solicits banking credentials, OTP, or UPI PIN (+40 rule pts)."
             })
             reasons.append(f"Sensitive credential/OTP request ({matched_str}).")
 
@@ -394,7 +415,7 @@ class ThreatShieldAIEngine:
                 "category": "impersonation",
                 "text_snippet": matched_str,
                 "risk_weight": "medium",
-                "description": "References bank, courier, utility, or government authority (+25 risk pts)."
+                "description": "References bank, courier, utility, or government authority (+25 rule pts)."
             })
             reasons.append(f"Institutional entity reference ({matched_str}).")
 
@@ -408,11 +429,19 @@ class ThreatShieldAIEngine:
                 "category": "suspicious_link",
                 "text_snippet": matched_str,
                 "risk_weight": "high",
-                "description": "Unsolicited external URL or APK package link (+25 risk pts)."
+                "description": "Unsolicited external URL or APK package link (+25 rule pts)."
             })
             reasons.append(f"External URL or APK indicator ({matched_str}).")
 
-        risk_score = min(100, risk_points)
+        rule_score = min(100, risk_points)
+        prediction = classify_message(text)
+        risk_score = combine_message_risk(rule_score, prediction)
+        if is_plain_bank_alert(text) and risk_score > 20:
+            risk_score = 20
+            reasons = ["It has the form of a bank transaction alert, with no link, mobile number or request. If you did not make this transaction, call the number printed on your card."]
+        verdict = "scam" if risk_score >= 50 else "suspicious" if risk_score >= 25 else "safe"
+        if prediction:
+            reasons.insert(0, f"The message classifier puts the chance of a scam at {prediction.probability:.0%}.")
         reason_summary = " ".join(reasons) if reasons else "No scam indicators matched."
 
         if risk_score >= 80:
@@ -433,16 +462,14 @@ class ThreatShieldAIEngine:
                 f"MEDIUM risk score ({risk_score}/100): One moderate indicator detected; this alone does not confirm a scam—verify sender out-of-band. {reason_summary}"
             )
             confidence = "Moderate heuristic signal (single indicator — verify independently)"
-        elif risk_score > 0:
+        elif risk_score >= 10:
             risk_tier = "low"
             explanation = f"LOW risk score ({risk_score}/100): Minimal suspicious markers observed. {reason_summary}"
             confidence = "Low signal density"
         else:
             risk_tier = "safe"
-            explanation = (
-                "SAFE (0/100): No scam keywords, advance fee demands, suspicious links, or credential harvesting patterns were detected."
-            )
-            confidence = "Baseline rule pass (no suspicious patterns found)"
+            explanation = f"SAFE ({risk_score}/100): This reads like an ordinary message. {reason_summary}"
+            confidence = "Baseline pass (no strong scam signs found)"
 
         recommended_actions = [
             "Do NOT pay upfront registration fees or security deposits to obtain any job or refund.",
@@ -455,18 +482,29 @@ class ThreatShieldAIEngine:
                 "If money was transferred or credentials compromised, immediately call National Cyber Helpline 1930 and file a report at https://cybercrime.gov.in."
             )
 
+        explained = [{"source": "rule", "detail": i["description"], "terms": i["text_snippet"].split(", ")} for i in indicators]
+        if prediction and prediction.evidence and verdict != "safe":
+            explained.insert(0, {
+                "source": "classifier",
+                "detail": "Words that most made this look like a scam to the message classifier.",
+                "terms": prediction.evidence,
+            })
+
         return {
+            "verdict": verdict,
+            "scam_probability": round(prediction.probability, 3) if prediction else None,
+            "reasons": explained,
             "risk_score": risk_score,
             "risk_tier": risk_tier,
             "confidence": confidence,
             "explanation": explanation,
             "suspect_indicators": indicators,
             "uncertainty_limitations": (
-                "Heuristic scoring evaluates linguistic and structural fraud markers. A low or medium score does not guarantee legitimacy, "
+                "A trained text classifier and fixed rules judge only the wording of the message. A low or medium score does not guarantee legitimacy, "
                 "and a single indicator should be verified independently before concluding a message is malicious."
             ),
             "recommended_actions": recommended_actions,
-            "model_engine": cls.ENGINE_NAME,
+            "model_engine": cls.SCAM_ENGINE_NAME if prediction else cls.ENGINE_NAME,
             "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat()
         }
 

@@ -91,6 +91,9 @@ async def scan_message(
 
     return ScamCheckResponse(
         analysis_id=analysis_id,
+        verdict=analysis["verdict"],
+        scam_probability=analysis["scam_probability"],
+        reasons=analysis["reasons"],
         risk_score=analysis["risk_score"],
         risk_tier=analysis["risk_tier"],
         confidence=analysis["confidence"],
@@ -186,7 +189,7 @@ async def get_safety_lessons():
 async def check_url_safety(payload: URLCheckRequest):
     """
     Safely inspects URLs for typosquatting, deceptive subdomains, risky TLDs, and bare IPs.
-    100% safe server-side heuristic analysis (Zero SSRF risk).
+    Rules plus a URL classifier trained on phishing addresses. Nothing is fetched (Zero SSRF risk).
     """
     return SafetyEngineService.analyze_url(payload.url)
 

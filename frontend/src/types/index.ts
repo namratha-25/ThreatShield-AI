@@ -118,6 +118,9 @@ export interface SuspectIndicator {
 
 export interface ScamResult {
   analysis_id?: string;
+  verdict: 'scam' | 'suspicious' | 'safe';
+  scam_probability: number | null;
+  reasons: { source: 'classifier' | 'rule'; detail: string; terms: string[] }[];
   risk_score: number;
   risk_tier: 'safe' | 'low' | 'medium' | 'high' | 'critical';
   confidence: string;
@@ -450,6 +453,7 @@ export interface URLCheckResult {
   };
   risk_score: number;
   verdict: 'SAFE' | 'SUSPICIOUS' | 'DANGEROUS';
+  phishing_probability: number | null;
   status_color: string;
   flags_detected: {
     factor: string;

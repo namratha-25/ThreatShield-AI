@@ -1533,8 +1533,8 @@ export const PublicSafetyPortal: React.FC = () => {
                     <ShieldCheck className="w-4 h-4 text-emerald-400" /> AI Threat Assessment
                   </h3>
                   {scanResult && (
-                    <Badge variant={scanResult.risk_tier === 'critical' || scanResult.risk_tier === 'high' ? 'danger' : 'success'}>
-                      {scanResult.risk_tier.toUpperCase()} RISK ({scanResult.risk_score} / 100)
+                    <Badge variant={scanResult.verdict === 'scam' ? 'danger' : scanResult.verdict === 'suspicious' ? 'warning' : 'success'}>
+                      {scanResult.verdict.toUpperCase()} ({scanResult.risk_score} / 100)
                     </Badge>
                   )}
                 </div>
@@ -1549,6 +1549,15 @@ export const PublicSafetyPortal: React.FC = () => {
                     <div className="p-3.5 rounded bg-cardBg border border-shieldBorder text-xs text-primaryText leading-relaxed">
                       <strong>AI Explanation:</strong> {scanResult.explanation}
                     </div>
+
+                    {scanResult.reasons.filter(r => r.source === 'classifier').map(r => (
+                      <div key={r.source} className="p-3 rounded border border-shieldBorder text-xs text-primaryText">
+                        <p>{r.detail}</p>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {r.terms.map(term => <Badge key={term} variant="neutral">{term}</Badge>)}
+                        </div>
+                      </div>
+                    ))}
 
                     <div>
                       <h4 className="text-xs font-bold uppercase tracking-wider text-secondaryText mb-2">
@@ -1867,7 +1876,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     {/* Flagged Anomaly Factors */}
                     <div>
                       <h4 className="text-xs font-bold uppercase tracking-wider text-secondaryText mb-2">
-                        Heuristic Flags ({urlResult.flags_detected.length})
+                        Warning Signs ({urlResult.flags_detected.length})
                       </h4>
                       {urlResult.flags_detected.length === 0 ? (
                         <div className="p-3 rounded bg-emerald-950/20 border border-emerald-800/40 text-xs text-emerald-300">

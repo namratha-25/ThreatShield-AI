@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse, Response
 
 from backend.app.config import settings
 from backend.app.database import engine, Base, AsyncSessionLocal
+from backend.app.ml.classifier import load_models
 from backend.app.services.seeder import seed_database
 from backend.app.routers import auth, defense, forensics, safety, audit, complaints, cases, intelligence, notifications, internal_messaging, steganography, quiz
 
@@ -34,6 +35,8 @@ async def lifespan(app: FastAPI):
             await seed_database(session)
         except Exception as e:
             logger.error(f"Seeder warning: {e}", exc_info=True)
+
+    load_models()
 
     logger.info("ThreatShield-AI core engine initialized and ready.")
     yield
