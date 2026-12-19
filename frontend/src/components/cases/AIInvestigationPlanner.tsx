@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { errorText } from '../../api/client';
 
 interface AIInvestigationPlannerProps {
   caseData: any;
@@ -56,7 +57,7 @@ export const AIInvestigationPlanner: React.FC<AIInvestigationPlannerProps> = ({
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({ detail: 'Failed to generate plan' }));
-        throw new Error(errData.detail || 'Failed to generate AI plan');
+        throw new Error(errorText(errData.detail, 'Failed to generate AI plan'));
       }
 
       // Re-fetch updated case
@@ -95,7 +96,7 @@ export const AIInvestigationPlanner: React.FC<AIInvestigationPlannerProps> = ({
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({ detail: 'Failed to record decision' }));
-        throw new Error(errData.detail || 'Failed to record decision');
+        throw new Error(errorText(errData.detail, 'Failed to record decision'));
       }
 
       const data = await res.json();

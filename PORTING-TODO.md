@@ -69,14 +69,13 @@ Compared with `origin/main` (`a8e5ba6`):
   `useNavigate`/`Navigate` calls. Vite 5 → 6 is usually painless. Run the
   frontend build and the backend tests after each upgrade.
 
-## 5. Production JWT secret check (from `df19fb7`)
+## 5. Production JWT secret check (from `df19fb7`): done
 
-In main's `backend/app/config.py`, `validate_production_security()` raises an
-error when `ENVIRONMENT` is `production`/`prod` and `JWT_SECRET` is still the
-built-in default or shorter than 32 characters. Theme 7 keeps the same default
-(`threatshield-ai-demo-secret-key-2026-secure-default`) but doesn't have this
-check, so a production deploy could run on the public default secret. Port it,
-since it supports R4 ("secrets only in .env").
+`validate_production_security()` is in `backend/app/config.py`. It also refuses
+the placeholder from `.env.example`.
+
+Note for Postgres: `record_audit` relies on SQLite's write lock to keep the hash
+chain in order. Postgres needs an advisory lock there instead.
 
 ## Not porting
 

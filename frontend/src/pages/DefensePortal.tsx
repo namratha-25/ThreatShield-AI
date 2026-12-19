@@ -46,6 +46,7 @@ import { InternalStaffMessenger } from '../components/defense/InternalStaffMesse
 import { PersonnelProfileCard } from '../components/layout/PersonnelProfileCard';
 import { InvestigationTimelineView } from '../components/defense/InvestigationTimelineView';
 import { CrossCaseIntelligenceView } from '../components/cases/CrossCaseIntelligenceView';
+import { errorText } from '../api/client';
 
 export const DefensePortal: React.FC = () => {
   const { user } = useAuth();
@@ -173,7 +174,7 @@ export const DefensePortal: React.FC = () => {
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: 'Failed to update status' }));
-        throw new Error(err.detail || 'Status update failed');
+        throw new Error(errorText(err.detail, 'Status update failed'));
       }
 
       const data = await res.json();
@@ -629,7 +630,7 @@ export const DefensePortal: React.FC = () => {
                       Formal Case Assignment Pending Acknowledgment
                     </span>
                     <span className="text-secondaryText">
-                      Assigned to {selectedCase.assigned_investigator_name || 'Chief Investigator Alex Mercer'} by Supervisor {selectedCase.assigned_by_name || 'Inspector Vikram Rathore'}. Acknowledge receipt to initiate operational triage.
+                      Assigned to {selectedCase.assigned_investigator_name || 'Chief Investigator Alex Mercer'} by {selectedCase.assigned_by_name || 'a supervisor'}. Acknowledge receipt to initiate operational triage.
                     </span>
                   </div>
                 </div>
@@ -705,7 +706,7 @@ export const DefensePortal: React.FC = () => {
                 <Card className="p-4 bg-cardBg border-shieldBorder">
                   <span className="text-[10px] text-secondaryText uppercase tracking-wider font-semibold">Supervisor Authority</span>
                   <div className="text-xs font-bold text-primaryText mt-1 truncate">
-                    {selectedCase.assigned_by_name || 'Lead Supervisor Inspector Vikram Rathore'}
+                    {selectedCase.assigned_by_name || 'Not recorded'}
                   </div>
                   <span className="text-[10px] text-statusYellowText font-mono">Supervisory Command</span>
                 </Card>
@@ -1009,7 +1010,6 @@ export const DefensePortal: React.FC = () => {
             setSelectedCase(newCase);
             setActiveTab('overview');
           }}
-          supervisorName={user?.full_name || 'Lead Supervisor Inspector Vikram Rathore'}
         />
       )}
 
@@ -1053,7 +1053,7 @@ export const DefensePortal: React.FC = () => {
                 <div className="mt-2 p-2.5 rounded-lg bg-[#E8EFE5] dark:bg-[#1E2B21] border border-[#CFD8CC] dark:border-[#2F4233] text-[11px] text-[#3D5A45] dark:text-[#8BB094] flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                   <span>
-                    Final case completion and statutory closure requires supervisory authorization by <strong>Lead Supervisor Inspector Vikram Rathore (SUP-001)</strong>. Investigators should select <em>Submitted for Supervisory Review</em>.
+                    Final case completion and statutory closure requires supervisory authorization by a <strong>supervisor</strong>. Investigators should select <em>Submitted for Supervisory Review</em>.
                   </span>
                 </div>
               )}

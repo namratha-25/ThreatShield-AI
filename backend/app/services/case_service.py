@@ -26,6 +26,24 @@ from backend.app.services.entity_service import store_file_entities
 from backend.app.services.link_analysis import find_linked_cases
 
 
+INVESTIGATION_STATUSES = (
+    "Newly Assigned",
+    "Acknowledged",
+    "Initial Assessment",
+    "Investigation in Progress",
+    "Awaiting External Information",
+    "Further Investigation Required",
+    "Submitted for Supervisory Review",
+    "Completed",
+    "Closed",
+    # Legacy compatibility
+    "New",
+    "Under Investigation",
+    "Pending Evidence",
+    "Investigation Completed",
+)
+
+
 class CaseService:
     """
     Comprehensive Cybercrime Case Management, Timeline Aggregation,
@@ -70,7 +88,7 @@ class CaseService:
         assigned_investigator_id: Optional[str] = None,
         assigned_investigator_name: Optional[str] = None,
         assigned_by_id: Optional[str] = None,
-        assigned_by_name: Optional[str] = "Lead Supervisor Inspector Vikram Rathore",
+        assigned_by_name: Optional[str] = None,
         due_date: Optional[str] = None,
         initial_status: Optional[str] = "New",
     ) -> Case:
@@ -94,7 +112,7 @@ class CaseService:
         }]
 
         inv_name = assigned_investigator_name or assigned_investigator
-        sup_name = assigned_by_name or "Lead Supervisor Inspector Vikram Rathore"
+        sup_name = assigned_by_name or "Not recorded"
 
         new_case = Case(
             case_number=case_num,
@@ -143,7 +161,7 @@ class CaseService:
             case_id=new_case.id,
             case_number=new_case.case_number,
             title=f"New Case Assigned: {new_case.case_number}",
-            message=f"Supervisor {sup_name} assigned you case '{title}' (Category: {category.replace('_', ' ').title()}, Priority: {severity.upper()}). Please acknowledge assignment.",
+            message=f"{sup_name} assigned you case '{title}' (Category: {category.replace('_', ' ').title()}, Priority: {severity.upper()}). Please acknowledge assignment.",
             notification_type="case_assignment",
             priority=severity,
             metadata_json=json.dumps({
@@ -1030,24 +1048,8 @@ class CaseService:
         Updates investigation status and records an audit entry with reason and investigator identity.
         Allowed statuses: 'New', 'Under Investigation', 'Pending Evidence', 'Investigation Completed', 'Closed'.
         """
-        valid_statuses = [
-            "Newly Assigned",
-            "Acknowledged",
-            "Initial Assessment",
-            "Investigation in Progress",
-            "Awaiting External Information",
-            "Further Investigation Required",
-            "Submitted for Supervisory Review",
-            "Completed",
-            "Closed",
-            # Legacy compatibility
-            "New",
-            "Under Investigation",
-            "Pending Evidence",
-            "Investigation Completed"
-        ]
-        if new_status not in valid_statuses:
-            raise ValueError(f"Invalid status '{new_status}'. Allowed: {valid_statuses}")
+        if new_status not in INVESTIGATION_STATUSES:
+            raise ValueError(f"Invalid status '{new_status}'. Allowed: {list(INVESTIGATION_STATUSES)}")
 
         case = await cls.get_case(db, case_id)
         if not case:

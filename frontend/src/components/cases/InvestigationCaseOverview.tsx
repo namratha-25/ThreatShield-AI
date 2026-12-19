@@ -12,6 +12,7 @@ import {
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
+import { errorText } from '../../api/client';
 
 interface InvestigationCaseOverviewProps {
   caseData: any;
@@ -68,7 +69,7 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: 'Failed to update status' }));
-        throw new Error(err.detail || 'Failed to update status');
+        throw new Error(errorText(err.detail, 'Failed to update status'));
       }
 
       const data = await res.json();

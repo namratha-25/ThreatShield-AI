@@ -20,8 +20,9 @@ from backend.app.schemas.safety import (
     URLCheckRequest,
     ScamRoomAttemptRequest
 )
-from backend.app.core.dependencies import get_optional_user, record_audit, require_role
+from backend.app.core.dependencies import get_optional_user, limit_public_uploads, record_audit, require_role
 from backend.app.core.rate_limit import extract_client_ip
+from backend.app.core.uploads import AUDIO, IMAGES, read_upload, safe_filename
 from backend.app.models.scam_room import ScamRoomProgress
 from backend.app.services import scam_room_service
 from backend.app.services.ai_engine import ThreatShieldAIEngine
@@ -194,7 +195,7 @@ async def check_url_safety(payload: URLCheckRequest):
     """
     return SafetyEngineService.analyze_url(payload.url)
 
-@router.post("/deepfake-screen")
+@router.post("/deepfake-screen", dependencies=[limit_public_uploads])
 async def screen_deepfake_image(
     file: UploadFile = File(...)
 ):
@@ -204,17 +205,12 @@ async def screen_deepfake_image(
     - Runs ELA compression variance and provenance heuristics.
     - Returns structured forensic verdict, confidence, and disclaimers.
     """
-    contents = await file.read()
-    if not contents:
-        raise HTTPException(status_code=400, detail="Cannot screen an empty file.")
-    if len(contents) > 20 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File size exceeds 20MB limit.")
-    
-    filename = file.filename or "media.jpg"
+    contents = await read_upload(file, IMAGES, max_mb=20)
+    filename = safe_filename(file.filename, "media.jpg")
     return SafetyEngineService.screen_deepfake_image(contents, filename)
 
 
-@router.post("/audio-screen")
+@router.post("/audio-screen", dependencies=[limit_public_uploads])
 async def screen_synthetic_audio(
     file: UploadFile = File(...)
 ):
@@ -224,13 +220,8 @@ async def screen_synthetic_audio(
     - Evaluates acoustic noise floor, silence ratio, and cadence.
     - Returns structured verdict, confidence, and forensic disclaimers.
     """
-    contents = await file.read()
-    if not contents:
-        raise HTTPException(status_code=400, detail="Cannot screen an empty file.")
-    if len(contents) > 30 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Audio file exceeds 30MB limit.")
-
-    filename = file.filename or "recording.wav"
+    contents = await read_upload(file, AUDIO, max_mb=30)
+    filename = safe_filename(file.filename, "recording.wav")
     return SafetyEngineService.screen_synthetic_audio(contents, filename)
 
 

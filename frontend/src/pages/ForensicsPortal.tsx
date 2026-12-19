@@ -22,7 +22,7 @@ import {
   FileCheck
 } from 'lucide-react';
 
-import { apiRequest } from '../api/client';
+import { apiRequest, errorText } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -536,7 +536,7 @@ export const ForensicsPortal: React.FC = () => {
           throw new Error('Access denied: You do not have permission to download this forensic report.');
         }
         const errJson = await res.json().catch(() => null);
-        throw new Error(errJson?.detail || `Failed to download PDF report (HTTP ${res.status}).`);
+        throw new Error(errorText(errJson?.detail, `Failed to download PDF report (HTTP ${res.status}).`));
       }
       const blob = await res.blob();
       let downloadFilename = `DF_Forensic_Report_${activeInvestigation.case_number || activeInvestigation.id.slice(0, 8)}.pdf`;

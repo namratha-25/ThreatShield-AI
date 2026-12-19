@@ -32,7 +32,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { PersonnelProfileCard } from '../components/layout/PersonnelProfileCard';
-import { apiRequest } from '../api/client';
+import { apiRequest, errorText } from '../api/client';
 
 export const SteganographyStudioPage: React.FC = () => {
   const { user } = useAuth();
@@ -135,7 +135,7 @@ export const SteganographyStudioPage: React.FC = () => {
 
       if (!response.ok) {
         const errData = await response.json();
-        throw new Error(errData.detail || 'Carrier ingestion failed');
+        throw new Error(errorText(errData.detail, 'Carrier ingestion failed'));
       }
 
       const data = await response.json();
@@ -263,7 +263,7 @@ export const SteganographyStudioPage: React.FC = () => {
           throw new Error('Access denied: You do not have permission to download this steganography dossier.');
         }
         const errJson = await res.json().catch(() => null);
-        throw new Error(errJson?.detail || `Failed to download PDF dossier (HTTP ${res.status}).`);
+        throw new Error(errorText(errJson?.detail, `Failed to download PDF dossier (HTTP ${res.status}).`));
       }
       const blob = await res.blob();
       let downloadFilename = `${activeInvestigation.investigation_id}_Forensic_Steganography_Dossier.pdf`;
@@ -308,7 +308,7 @@ export const SteganographyStudioPage: React.FC = () => {
           throw new Error('Access denied: You do not have permission to download this payload.');
         }
         const errJson = await res.json().catch(() => null);
-        throw new Error(errJson?.detail || `Failed to download recovered payload (HTTP ${res.status}).`);
+        throw new Error(errorText(errJson?.detail, `Failed to download recovered payload (HTTP ${res.status}).`));
       }
 
       let filename = `${activeInvestigation.investigation_id}_recovered_payload.bin`;

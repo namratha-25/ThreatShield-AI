@@ -6,6 +6,17 @@ export const BACKEND_URL = (import.meta.env.VITE_API_URL as string) || (
 
 export const API_BASE = `${BACKEND_URL}/api`;
 
+/** The message of an API error. Rejected input arrives as a list of fields, anything else as text. */
+export function errorText(detail: unknown, fallback: string): string {
+  if (typeof detail === 'string' && detail) return detail;
+  if (Array.isArray(detail) && detail.length > 0) {
+    return detail
+      .map(({ loc, msg }) => `${String(loc?.[loc.length - 1] ?? 'input').replace(/_/g, ' ')}: ${String(msg).startsWith('String should match pattern') ? 'is not in the expected format' : msg}`)
+      .join('. ');
+  }
+  return fallback;
+}
+
 export async function apiRequest<T>(
   endpoint: string,
   options: RequestInit = {}
@@ -41,7 +52,7 @@ export async function apiRequest<T>(
     let errorDetail = '';
     try {
       const data = await response.json();
-      errorDetail = data.detail || data.message || '';
+      errorDetail = errorText(data.detail, data.message || '');
     } catch {
       // Non-JSON response (e.g. proxy 500/502/504 when backend is unreachable)
     }

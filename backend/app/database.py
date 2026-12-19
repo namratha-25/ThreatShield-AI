@@ -19,6 +19,7 @@ elif db_url.startswith("postgresql://") and "+asyncpg" not in db_url:
 engine = create_async_engine(
     db_url,
     echo=False,
+    hide_parameters=True,  # a database error must not write password hashes or personal data to the log
     connect_args={"check_same_thread": False} if "sqlite" in db_url else {}
 )
 
@@ -141,7 +142,7 @@ def run_safe_migrations(sync_conn):
         ("assigned_investigator_id", "VARCHAR"),
         ("assigned_investigator_name", "VARCHAR"),
         ("assigned_by_id", "VARCHAR"),
-        ("assigned_by_name", "VARCHAR DEFAULT 'Lead Supervisor Inspector Vikram Rathore'"),
+        ("assigned_by_name", "VARCHAR"),
         ("assigned_at", "DATETIME"),
         ("acknowledgement_status", "VARCHAR DEFAULT 'pending'"),
         ("acknowledged_at", "DATETIME"),

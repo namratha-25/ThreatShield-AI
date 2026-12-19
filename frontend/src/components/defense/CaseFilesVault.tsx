@@ -19,6 +19,7 @@ import { CaseFile } from '../../types';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
+import { errorText } from '../../api/client';
 
 interface CaseFilesVaultProps {
   caseId: string;
@@ -97,7 +98,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: 'Failed to ingest USB forensic image' }));
-        throw new Error(err.detail || 'USB ingestion failed');
+        throw new Error(errorText(err.detail, 'USB ingestion failed'));
       }
 
       const data = await res.json();
@@ -159,7 +160,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({ detail: 'Failed to upload files' }));
-        throw new Error(errData.detail || 'Upload failed');
+        throw new Error(errorText(errData.detail, 'Upload failed'));
       }
 
       setUploadSuccess(`Successfully ingested and computed SHA-256 baseline for ${selectedUploadFiles.length} file(s).`);

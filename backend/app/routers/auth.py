@@ -7,34 +7,36 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import BaseModel
-from sqlalchemy import desc, or_, select, update
+from pydantic import BaseModel, Field
+from sqlalchemy import desc, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.config import settings
-from backend.app.core.dependencies import get_current_user, record_audit, require_role
+from backend.app.core.dependencies import AuditTrail, get_current_user, record_audit, require_role
 from backend.app.core.rate_limit import enforce_login_rate_limit
 from backend.app.core.security import create_access_token, get_password_hash, verify_password
 from backend.app.database import get_db
+from backend.app.models.case import Case
 from backend.app.models.complaint import CitizenComplaint
 from backend.app.models.otp import OTPChallenge
 from backend.app.models.user import STAFF_ROLES, User, UserRole
 from backend.app.schemas.auth import DemoAccountInfo, Token, UserLogin, UserResponse
+from backend.app.services.assignment import list_officers
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 class DemoLoginRequest(BaseModel):
-    role: str
+    role: str = Field(max_length=100)
 
 
 class CitizenSendOtpRequest(BaseModel):
-    mobile_number: str
+    mobile_number: str = Field(max_length=30)
 
 
 class CitizenVerifyOtpRequest(BaseModel):
-    mobile_number: str
-    otp: str
+    mobile_number: str = Field(max_length=30)
+    otp: str = Field(max_length=20)
 
 
 def _hash_otp(mobile_number: str, otp_code: str) -> str:
@@ -196,6 +198,7 @@ async def login(credentials: UserLogin, request: Request, db: AsyncSession = Dep
             details={"method": "password_credentials", "reason": "authentication_failed"},
             request=request
         )
+        await db.commit()  # the error below would roll this entry back
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password credentials."
@@ -284,7 +287,8 @@ async def send_citizen_otp(
 async def verify_citizen_otp(
     payload: CitizenVerifyOtpRequest,
     request: Request,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """
     Verifies a citizen's mobile OTP against the active server-side OTP challenge,
@@ -339,6 +343,7 @@ async def verify_citizen_otp(
         if remaining == 0:
             challenge.is_used = True
         await db.commit()
+        await audit.log("AUTH_LOGIN_FAILED", "auth", f"******{valid_mobile[-4:]}", method="otp_verification", reason="wrong_code")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Invalid OTP code. {remaining} attempt(s) remaining."
@@ -378,6 +383,8 @@ async def verify_citizen_otp(
         db.add(user)
         await db.commit()
         await db.refresh(user)
+        audit.user = user
+        await audit.log("USER_CREATED", "user", user.id, role=user.role, method="otp_verification")
 
     # Link existing unlinked complaints matching this mobile number
     link_stmt = select(CitizenComplaint).where(
@@ -420,7 +427,8 @@ async def verify_citizen_otp(
 
 
 @router.post("/demo-login", response_model=Token)
-async def demo_login(payload: DemoLoginRequest, request: Request, db: AsyncSession = Depends(get_db)):
+async def demo_login(payload: DemoLoginRequest, request: Request, db: AsyncSession = Depends(get_db),
+                     audit: AuditTrail = Depends()):
     """
     Controlled demonstration login for evaluators and automated test suites.
     Strictly disabled (HTTP 403) when DEMO_MODE is False.
@@ -500,6 +508,8 @@ async def demo_login(payload: DemoLoginRequest, request: Request, db: AsyncSessi
             db.add(user)
             await db.commit()
             await db.refresh(user)
+            audit.user = user
+            await audit.log("USER_CREATED", "user", user.id, role=user.role, method="demo_login")
 
     if not target_email:
         raise HTTPException(
@@ -547,9 +557,10 @@ async def demo_login(payload: DemoLoginRequest, request: Request, db: AsyncSessi
 
 
 @router.post("/demo-login/{role_name}", response_model=Token)
-async def demo_login_by_path(role_name: str, request: Request, db: AsyncSession = Depends(get_db)):
+async def demo_login_by_path(role_name: str, request: Request, db: AsyncSession = Depends(get_db),
+                             audit: AuditTrail = Depends()):
     """Convenience alias for demo login supporting path-based role routing."""
-    return await demo_login(DemoLoginRequest(role=role_name), request=request, db=db)
+    return await demo_login(DemoLoginRequest(role=role_name), request=request, db=db, audit=audit)
 
 
 @router.get("/investigators")
@@ -558,74 +569,23 @@ async def list_investigators(
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Lists active Cyber Defense investigators with their badge IDs and caseload for supervisor assignment.
+    Every active investigator a case can be assigned to, with the number of open cases. Read from the user accounts.
     Strictly authenticated: Never exposed to unauthenticated callers.
     """
-    from backend.app.models.case import Case
-    stmt = select(User).where(User.role.in_([UserRole.CYBER_DEFENSE.value, UserRole.INVESTIGATOR.value])).order_by(User.email)
-    res = await db.execute(stmt)
-    users = res.scalars().all()
-
-    official_investigators = [
-        {
-            "badge_number": "INV-001",
-            "full_name": "Chief Investigator Alex Mercer",
-            "email": "inv001@threatshield.demo",
-            "department": "Cybercrime Investigation Division",
-            "designation": "Chief Cybercrime Investigator & Incident Lead",
-            "specialization": "Financial Fraud, UPI Scams & Telegram Syndicates"
-        },
-        {
-            "badge_number": "INV-002",
-            "full_name": "Cyber Detective Priya Sharma",
-            "email": "inv002@threatshield.demo",
-            "department": "Cybercrime Investigation Division",
-            "designation": "Senior Cyber Detective",
-            "specialization": "Network Intrusion & Phishing Analysis"
-        },
-        {
-            "badge_number": "INV-003",
-            "full_name": "Digital Crime Investigator Marcus Vance",
-            "email": "inv003@threatshield.demo",
-            "department": "Cybercrime Investigation Division",
-            "designation": "Senior Cyber Intelligence Officer",
-            "specialization": "Threat Intelligence & Counter-Extortion"
-        },
-        {
-            "badge_number": "INV-004",
-            "full_name": "Investigator Meera Iyer",
-            "email": "investigator@threatshield.demo",
-            "department": "Cybercrime Investigation Division",
-            "designation": "General Investigator",
-            "specialization": "General Cybercrime Investigation"
-        }
-    ]
-
-    out = []
-    for inv in official_investigators:
-        case_stmt = select(Case).where(
-            Case.assigned_investigator_badge == inv["badge_number"],
-            Case.status != "closed"
-        )
-        case_res = await db.execute(case_stmt)
-        active_count = len(case_res.scalars().all())
-
-        matched_user = next(
-            (u for u in users if u.badge_number == inv["badge_number"] or u.email == inv["email"] or (inv["badge_number"] == "INV-001" and u.email == "defense@threatshield.demo")),
-            None
-        )
-        out.append({
-            "id": matched_user.id if matched_user else f"user-{inv['badge_number'].lower()}",
-            "badge_number": inv["badge_number"],
-            "full_name": inv["full_name"],
-            "email": inv["email"],
-            "department": inv["department"],
-            "designation": inv["designation"],
-            "specialization": inv["specialization"],
-            "active_cases": active_count
-        })
-
-    return {"investigators": out}
+    open_cases = dict((await db.execute(
+        select(Case.assigned_investigator_badge, func.count()).where(Case.status != "closed").group_by(Case.assigned_investigator_badge)
+    )).all())
+    return {"investigators": [{
+        "id": officer.id,
+        "badge_number": officer.badge_number,
+        "full_name": officer.full_name,
+        "email": officer.email,
+        "role": officer.role,
+        "department": officer.department,
+        "designation": officer.designation,
+        "specialization": officer.specialization,
+        "active_cases": open_cases.get(officer.badge_number, 0)
+    } for officer in await list_officers(db)]}
 
 
 @router.get("/me", response_model=UserResponse)

@@ -68,7 +68,8 @@ class AuditLog(Base):
             "resource_id": self.resource_id,
             "details": json.loads(self.details_json or "{}"),
             "ip_address": self.ip_address,
-            "timestamp": self.timestamp.isoformat() if self.timestamp else None,
+            # SQLite returns no time zone. Without it a browser would read the UTC time as local time.
+            "timestamp": self.timestamp.replace(tzinfo=self.timestamp.tzinfo or timezone.utc).isoformat() if self.timestamp else None,
             "sequence_num": self.sequence_num,
             "prev_hash": self.prev_hash,
             "entry_hash": self.entry_hash,

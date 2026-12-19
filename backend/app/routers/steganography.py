@@ -13,13 +13,16 @@ from typing import Dict, Any, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status, Response, Request
 from fastapi.responses import Response, StreamingResponse
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
 
 from backend.app.database import get_db
 from backend.app.models.user import User
 from backend.app.models.steganography import SteganographyInvestigation
-from backend.app.core.dependencies import require_role
+from backend.app.core.dependencies import AuditTrail, limit_uploads, require_role
+from backend.app.core.uploads import AUDIO, IMAGES, read_upload, safe_filename
+from backend.app.schemas.common import Id, RequiredText, Short, Text, Title
 from backend.app.services.steganography_studio_service import SteganographyStudioService
 from backend.app.services.steganography_pdf_service import SteganographyReportPDFGenerator
 from backend.app.services.steganography_service import SteganographyService
@@ -32,15 +35,29 @@ router = APIRouter(prefix="/steganography", tags=["Steganography Studio"])
 stego_investigator_guard = require_role(["steganography_analyst", "digital_forensics", "cyber_defense", "supervisor"])
 
 
+class AssistantQuery(BaseModel):
+    query: Text = ""  # without a question, the answer is a summary
+
+
+class CustodyEntry(BaseModel):
+    action: RequiredText = "Evidence reviewed and custody maintained."
+    integrity: Short = "CRYPTOGRAPHICALLY_VERIFIED"
+
+
+class ExtractionRequest(BaseModel):
+    passphrase: Optional[Short] = None
+    password: Optional[Short] = None
+
+
 # =========================================================================
 # 1. EVIDENCE UPLOAD & AUTOMATED STEGANOGRAPHY INVESTIGATION
 # =========================================================================
 
-@router.post("/investigations", status_code=status.HTTP_201_CREATED)
+@router.post("/investigations", status_code=status.HTTP_201_CREATED, dependencies=[limit_uploads])
 async def create_steganography_investigation(
     file: UploadFile = File(...),
-    title: Optional[str] = Form(None),
-    case_id: Optional[str] = Form(None),
+    title: Optional[Title] = Form(None),
+    case_id: Optional[Id] = Form(None),
     request: Request = None,
     current_user: User = Depends(stego_investigator_guard),
     db: AsyncSession = Depends(get_db)
@@ -50,13 +67,13 @@ async def create_steganography_investigation(
     runs Chi-Square PoV & ML StegoNet detection, extracts hidden payloads,
     and initializes an immutable investigation docket.
     """
-    filename = file.filename or "carrier_evidence.png"
-    contents = await file.read()
-    if not contents:
-        raise HTTPException(status_code=400, detail="Empty carrier file provided.")
+    filename = safe_filename(file.filename, "carrier_evidence.png")
+    contents = await read_upload(file, IMAGES | AUDIO)
 
     # 1. Validate File Signature & Extract Integrity Hashes
     sig_res = SteganographyStudioService.validate_file_signature(contents, filename)
+    if "error" in sig_res:
+        raise HTTPException(status_code=400, detail=f"{sig_res['error']}.")
     file_type = sig_res["detected_format"].lower()
     sha256_hash = sig_res["sha256"]
     md5_hash = sig_res["md5"]
@@ -232,14 +249,15 @@ async def get_steganography_investigation(
     investigation_id: str,
     request: Request = None,
     current_user: User = Depends(stego_investigator_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """Retrieves full investigation dossier by UUID or investigation_id (e.g. STEG-2026-XXXX)."""
     # If caller specifically requested a file download via query params, dispatch to file download
     if request and (request.query_params.get("download") in ("payload", "true", "1") or "payload" in request.query_params):
-        return await download_extracted_payload(investigation_id, request=request, current_user=current_user, db=db)
+        return await download_extracted_payload(investigation_id, request=request, current_user=current_user, db=db, audit=audit)
     if request and (request.query_params.get("format") == "pdf" or request.query_params.get("download") == "pdf"):
-        return await download_forensic_pdf_report(investigation_id, request=request, current_user=current_user, db=db)
+        return await download_forensic_pdf_report(investigation_id, request=request, current_user=current_user, db=db, audit=audit)
 
     stmt = select(SteganographyInvestigation).where(
         (SteganographyInvestigation.id == investigation_id) |
@@ -288,7 +306,8 @@ async def download_extracted_payload(
     investigation_id: str,
     request: Request = None,
     current_user: User = Depends(stego_investigator_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """Secures and downloads the recovered hidden payload bytes."""
     stmt = select(SteganographyInvestigation).where(
@@ -350,6 +369,7 @@ async def download_extracted_payload(
 
     download_name = f"{inv.investigation_id}_recovered_payload.{ext}"
 
+    await audit.log("EVIDENCE_DOWNLOADED", "steganography_investigation", inv.investigation_id, filename=download_name)
     return Response(
         content=content_bytes,
         media_type=media_type,
@@ -370,7 +390,8 @@ async def download_forensic_pdf_report(
     investigation_id: str,
     request: Request = None,
     current_user: User = Depends(stego_investigator_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """Generates a downloadable statutory digital steganography examination PDF dossier."""
     stmt = select(SteganographyInvestigation).where(
@@ -385,6 +406,7 @@ async def download_forensic_pdf_report(
     pdf_bytes = SteganographyReportPDFGenerator.generate_pdf(inv.to_dict())
 
     filename = f"{inv.investigation_id}_Forensic_Steganography_Dossier.pdf"
+    await audit.log("REPORT_EXPORTED", "steganography_investigation", inv.investigation_id, format="pdf")
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
@@ -402,7 +424,7 @@ async def download_forensic_pdf_report(
 @router.post("/investigations/{investigation_id}/assistant/query")
 async def query_ai_forensic_assistant(
     investigation_id: str,
-    payload: Dict[str, str],
+    payload: AssistantQuery,
     current_user: User = Depends(stego_investigator_guard),
     db: AsyncSession = Depends(get_db)
 ):
@@ -419,7 +441,7 @@ async def query_ai_forensic_assistant(
     if not inv:
         raise HTTPException(status_code=404, detail="Investigation not found.")
 
-    query = payload.get("query", "").strip()
+    query = payload.query.strip()
     inv_data = inv.to_dict()
     ai_data = inv_data.get("ai_analysis", {})
     ml_data = inv_data.get("ml_detection", {})
@@ -480,9 +502,10 @@ async def query_ai_forensic_assistant(
 @router.post("/investigations/{investigation_id}/custody")
 async def append_custody_log(
     investigation_id: str,
-    payload: Dict[str, str],
+    payload: CustodyEntry,
     current_user: User = Depends(stego_investigator_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """Appends an immutable certified chain-of-custody transfer entry."""
     stmt = select(SteganographyInvestigation).where(
@@ -498,14 +521,15 @@ async def append_custody_log(
     new_entry = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "officer": f"{current_user.full_name} ({current_user.badge_number or 'STEG-001'})",
-        "action": payload.get("action", "Evidence reviewed and custody maintained."),
-        "integrity": payload.get("integrity", "CRYPTOGRAPHICALLY_VERIFIED"),
+        "action": payload.action,
+        "integrity": payload.integrity,
         "hash_recorded": inv.sha256_hash
     }
     custody_list.append(new_entry)
     inv.chain_of_custody_json = json.dumps(custody_list)
     await db.flush()
 
+    await audit.log("CHAIN_OF_CUSTODY_UPDATE", "steganography_investigation", inv.investigation_id, entry=payload.action)
     return {
         "success": True,
         "message": "Chain of custody log entry recorded successfully.",
@@ -583,7 +607,8 @@ async def analyze_demo_fixture(
     fixture_id: str,
     request: Request,
     current_user: User = Depends(stego_investigator_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """Instantly executes the full Steganography Studio pipeline on a selected ground-truth demo fixture."""
     # Generate fixture bytes dynamically
@@ -752,6 +777,7 @@ async def analyze_demo_fixture(
     db.add(inv_record)
     await db.flush()
 
+    await audit.log("STEGO_INVESTIGATION_CREATED", "steganography_investigation", investigation_id, demo_fixture=fixture_id, sha256=sha256_hash)
     return {
         "success": True,
         "message": f"Fixture investigation {investigation_id} initialized and analyzed.",
@@ -766,9 +792,10 @@ async def analyze_demo_fixture(
 @router.post("/investigations/{investigation_id}/extract")
 async def reextract_investigation_payload(
     investigation_id: str,
-    payload: Optional[Dict[str, Any]] = None,
+    payload: Optional[ExtractionRequest] = None,
     current_user: User = Depends(stego_investigator_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """
     Executes deep forensic payload extraction on stored carrier evidence using the multi-strategy engine.
@@ -784,7 +811,7 @@ async def reextract_investigation_payload(
     if not inv:
         raise HTTPException(status_code=404, detail="Investigation not found.")
 
-    passphrase = (payload or {}).get("passphrase") or (payload or {}).get("password")
+    passphrase = (payload.passphrase or payload.password) if payload else None
 
     # Locate carrier file
     carrier_bytes = None
@@ -869,6 +896,7 @@ async def reextract_investigation_payload(
 
     await db.flush()
 
+    await audit.log("EVIDENCE_EXAMINED", "steganography_investigation", inv.investigation_id, extracted=bool(ext_res.get("extracted")))
     return {
         "success": True,
         "message": ext_res.get("message", "Extraction completed."),

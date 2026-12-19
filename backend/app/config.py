@@ -1,13 +1,12 @@
 import os
-from pydantic import SecretStr
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Optional
 
 
-def _parse_bool(val: Optional[str], default: bool) -> bool:
-    if val is None or val.strip() == "":
-        return default
-    return val.strip().lower() in ("1", "true", "yes", "on")
+DEFAULT_JWT_SECRET = "threatshield-ai-demo-secret-key-2026-secure-default"
+# Both are published in the repository, so anyone could sign a login token with them
+PUBLIC_JWT_SECRETS = (DEFAULT_JWT_SECRET, "replace_with_a_random_secret_at_least_32_characters")
 
 
 class Settings(BaseSettings):
@@ -18,17 +17,14 @@ class Settings(BaseSettings):
     # Controlled Demo Mode:
     # - In development/testing, defaults to True unless DEMO_MODE=false
     # - In production, defaults to False unless DEMO_MODE=true
-    DEMO_MODE: bool = _parse_bool(
-        os.getenv("DEMO_MODE"),
-        default=(os.getenv("ENVIRONMENT", "development").lower() != "production")
-    )
+    DEMO_MODE: Optional[bool] = None
 
     # Server & API
     PORT: int = int(os.getenv("PORT", "8000"))
     API_PREFIX: str = "/api"
 
     # JWT & Auth
-    JWT_SECRET: str = os.getenv("JWT_SECRET", "threatshield-ai-demo-secret-key-2026-secure-default")
+    JWT_SECRET: str = DEFAULT_JWT_SECRET
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
 
@@ -37,6 +33,9 @@ class Settings(BaseSettings):
     OTP_MAX_ATTEMPTS: int = 5
     LOGIN_RATE_LIMIT_ATTEMPTS: int = 5
     LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = 60
+    # Turn on only behind a reverse proxy that sets X-Forwarded-For. Otherwise a caller could
+    # send a new address with every request and never reach a limit.
+    TRUST_PROXY_HEADERS: bool = False
 
     # Database (Defaults to SQLite async engine for local dev; supports PostgreSQL / Supabase)
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./data/threatshield.db")
@@ -67,6 +66,22 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property
+    def is_production(self) -> bool:
+        return self.ENVIRONMENT.strip().lower() in ("production", "prod")
+
+    @model_validator(mode="after")
+    def _demo_mode_default(self):
+        # Here and not from os.getenv, so ENVIRONMENT=production in .env turns demo mode off too
+        if self.DEMO_MODE is None:
+            self.DEMO_MODE = not self.is_production
+        return self
+
+    def validate_production_security(self) -> None:
+        """Refuses to start in production with a JWT secret that is public or easy to guess."""
+        if self.is_production and (self.JWT_SECRET in PUBLIC_JWT_SECRETS or len(self.JWT_SECRET.strip()) < 32):
+            raise ValueError("Production requires a custom JWT_SECRET of at least 32 characters.")
+
+    @property
     def database_backend_label(self) -> str:
         url = (self.DATABASE_URL or "").lower()
         if "postgres" in url:
@@ -77,3 +92,4 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+settings.validate_production_security()

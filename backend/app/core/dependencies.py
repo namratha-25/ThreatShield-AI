@@ -1,7 +1,7 @@
 from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, desc
+from sqlalchemy import false, select, desc, update
 from typing import List, Optional, Union
 from datetime import datetime, timezone
 import json
@@ -10,7 +10,7 @@ from backend.app.database import get_db
 from backend.app.core.security import decode_access_token
 from backend.app.models.user import User, role_allowed
 from backend.app.models.audit import AuditLog, GENESIS_AUDIT_HASH
-from backend.app.core.rate_limit import extract_client_ip
+from backend.app.core.rate_limit import auth_rate_limiter, extract_client_ip
 
 security_scheme = HTTPBearer(auto_error=False)
 
@@ -106,6 +106,35 @@ def require_role(allowed_roles: Union[str, List[str]]):
         )
     return role_checker
 
+def rate_limit(scope: str, per_minute: int, what: str, public: bool = False):
+    """
+    429 after `per_minute` calls in a minute by one account, or by one address if nobody is logged in.
+    Use as dependencies=[rate_limit(...)]. Without `public`, a caller without a login gets 401 first.
+    """
+    async def check(request: Request, user: Optional[User] = Depends(get_optional_user if public else get_current_user)):
+        who = f"user:{user.id}" if user else f"ip:{extract_client_ip(request)}"
+        auth_rate_limiter.check_and_record(f"{scope}:{who}", max_attempts=per_minute, window_seconds=60,
+                                           detail=f"Too many {what}. Please wait a minute and try again.")
+    return Depends(check)
+
+
+class AuditTrail:
+    """Writes an action of the logged-in user to the audit log and commits it. Use as `audit: AuditTrail = Depends()`."""
+
+    def __init__(self, request: Request, user: Optional[User] = Depends(get_optional_user), db: AsyncSession = Depends(get_db)):
+        self.request, self.user, self.db = request, user, db
+
+    async def log(self, action: str, target_type: str, target: Optional[str], /, **details) -> None:
+        await record_audit(self.db, action, target_type, target, self.user, details, request=self.request)
+        await self.db.commit()
+
+
+# One limit for all uploads together, and one for all ways to open a case
+limit_uploads = rate_limit("upload", 20, "uploads")
+limit_public_uploads = rate_limit("upload", 20, "uploads", public=True)
+limit_new_cases = rate_limit("new_case", 10, "new cases")
+
+
 async def record_audit(
     db: AsyncSession,
     action: str,
@@ -119,6 +148,10 @@ async def record_audit(
     resolved_ip = ip_address or extract_client_ip(request)
     if resolved_ip == "unknown":
         resolved_ip = "127.0.0.1"
+
+    # Changes no row, but makes SQLite take its write lock now. Without it, two requests at the same
+    # moment could both read the same last entry and break the chain.
+    await db.execute(update(AuditLog).where(false()).values(sequence_num=0))
 
     # Fetch latest hash-chained entry for append-only integrity chain
     latest_stmt = (

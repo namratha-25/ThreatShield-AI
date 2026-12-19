@@ -16,6 +16,7 @@ import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { BrandLogo } from '../ui/BrandLogo';
+import { errorText } from '../../api/client';
 
 interface CaseReportManagerProps {
   caseId: string;
@@ -102,7 +103,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: 'Report synthesis failed' }));
-        throw new Error(err.detail || 'Failed to synthesize investigation report');
+        throw new Error(errorText(err.detail, 'Failed to synthesize investigation report'));
       }
 
       const generated = await res.json();
@@ -141,7 +142,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: 'Report synthesis failed' }));
-        throw new Error(err.detail || 'Failed to synthesize 15-section judicial report');
+        throw new Error(errorText(err.detail, 'Failed to synthesize 15-section judicial report'));
       }
 
       const generated = await res.json();
@@ -211,7 +212,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: 'Failed to submit report for review' }));
-        throw new Error(err.detail || 'Failed to submit report');
+        throw new Error(errorText(err.detail, 'Failed to submit report'));
       }
 
       setIsSubmitReviewOpen(false);
@@ -256,7 +257,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: 'Review decision failed' }));
-        throw new Error(err.detail || 'Review failed');
+        throw new Error(errorText(err.detail, 'Review failed'));
       }
 
       const result = await res.json();

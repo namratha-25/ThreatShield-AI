@@ -295,7 +295,7 @@ class InvestigationProcessService:
             # Raw image / non-zip: search raw strings safely
             raw_text = file_bytes.decode("utf-8", errors="ignore")
             ip_matches = re.findall(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", raw_text)
-            for ip in set(ip_matches)[:5]:
+            for ip in sorted(set(ip_matches))[:5]:
                 if not ip.startswith("127.") and not ip.startswith("0."):
                     extracted_indicators.append({
                         "indicator": ip,

@@ -1,11 +1,15 @@
-from pydantic import BaseModel, Field
-from typing import List, Optional, Dict, Any
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from typing import Annotated, List, Literal, Optional, Dict, Any
+
+from backend.app.schemas.common import Code, Id, JsonObject, JsonObjects, Lines, Logs, RequiredText, Severity, Short, Text, Title
+
+Address = Annotated[str, Field(min_length=1, max_length=255, pattern=r"^\S+$")]   # an IP, network, domain or link
 
 class LogAnalysisRequest(BaseModel):
-    raw_logs: str = Field(..., description="Raw security logs (Syslog, Auth.log, Web, Firewall, CloudTrail)")
-    log_source_type: Optional[str] = "generic_auth"
+    raw_logs: Logs = Field(..., description="Raw security logs (Syslog, Auth.log, Web, Firewall, CloudTrail)")
+    log_source_type: Optional[Short] = "generic_auth"
     save_as_incident: bool = False
-    title: Optional[str] = "Investigator Log Triage"
+    title: Optional[Short] = "Investigator Log Triage"
 
 class IOCItem(BaseModel):
     type: str  # 'ip', 'domain', 'hash', 'user_account', 'port'
@@ -28,39 +32,68 @@ class LogAnalysisResponse(BaseModel):
     timestamp: str
 
 class IncidentCreate(BaseModel):
-    title: str
-    description: Optional[str] = None
-    category: Optional[str] = "Penetration Testing & Security Assessment"
-    severity: str = "high"
-    detection_source: Optional[str] = "Authorized Lab Telemetry"
-    affected_asset: Optional[str] = "prod-k8s-cluster-04 / API Gateway"
-    target_host: Optional[str] = "10.0.40.15 (Apex Financial Internal Lab)"
-    scope_target: Optional[str] = "Authorized Penetration Testing Lab"
-    raw_logs: Optional[str] = None
+    title: Title
+    description: Optional[Text] = None
+    category: Optional[Short] = "Penetration Testing & Security Assessment"
+    severity: Severity = "high"
+    detection_source: Optional[Short] = "Authorized Lab Telemetry"
+    affected_asset: Optional[Short] = "prod-k8s-cluster-04 / API Gateway"
+    target_host: Optional[Short] = "10.0.40.15 (Apex Financial Internal Lab)"
+    scope_target: Optional[Short] = "Authorized Penetration Testing Lab"
+    raw_logs: Optional[Logs] = None
+
+class IncidentStageData(BaseModel):
+    """A stage holds any fields. These ones are also copied to columns of the incident, so their type matters."""
+    model_config = ConfigDict(extra="allow")
+
+    title: Title = ""
+    severity: Severity = "high"
+    category: Optional[Short] = None
+    detection_source: Optional[Short] = None
+    affected_asset: Optional[Short] = None
+    investigator_name: Optional[Short] = None
+    target_host: Optional[Short] = None
+    scope_target: Optional[Short] = None
+    attack_hypothesis: Optional[Text] = None
+    observed_facts: Optional[Text] = None
+    containment_status: Optional[Short] = None
+    evidence_links: Lines = []
+    mitre_techniques: Lines = []
+    parsed_iocs: JsonObjects = []
 
 class IncidentStageUpdate(BaseModel):
-    stage_num: Optional[int] = None
-    stage_data: Dict[str, Any]
-    notes: Optional[str] = None
+    stage_num: Optional[int] = Field(None, ge=1, le=9)
+    stage_data: JsonObject
+    notes: Optional[Text] = None
     advance_stage: bool = False
-    reason_if_skipped: Optional[str] = None
+    reason_if_skipped: Optional[Text] = None
+
+    @field_validator("stage_data")
+    @classmethod
+    def known_fields_have_the_right_type(cls, value: dict) -> dict:
+        return IncidentStageData(**value).model_dump(exclude_unset=True)
 
 class IncidentClosureRequest(BaseModel):
-    investigation_summary: str
-    findings: List[str] = []
-    root_cause: str
-    actions_taken: List[str] = []
-    verification_results: str
-    remaining_risks: str
-    prevention_measures: List[str] = []
+    investigation_summary: Text
+    findings: Lines = []
+    root_cause: Text
+    actions_taken: Lines = []
+    verification_results: Text
+    remaining_risks: Text
+    prevention_measures: Lines = []
 
 class IncidentReopenRequest(BaseModel):
-    reopen_reason: str
+    reopen_reason: RequiredText
+
+class AttachedAnalysis(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    iocs_detected: JsonObjects = []
 
 class AttachLogToIncidentRequest(BaseModel):
-    incident_id: str
-    raw_logs: str
-    parsed_analysis: Dict[str, Any]
+    incident_id: Id
+    raw_logs: Logs
+    parsed_analysis: AttachedAnalysis
 
 class IncidentResponse(BaseModel):
     id: str
@@ -125,12 +158,12 @@ class StegoScanResponse(BaseModel):
     methodology_disclosures: Optional[List[str]] = None
 
 class ContainmentActionRequest(BaseModel):
-    incident_id: str
-    target_type: str  # 'ip_block', 'firewall_rule', 'session_revoke', 'isolate_host'
-    target_value: str
+    incident_id: Id
+    target_type: Code  # 'ip_block', 'firewall_rule', 'session_revoke', 'isolate_host'
+    target_value: Title
     simulated: bool = True
     confirmed_by_investigator: bool = True
-    notes: Optional[str] = None
+    notes: Optional[Text] = None
 
 class ContainmentActionResponse(BaseModel):
     success: bool
@@ -143,20 +176,20 @@ class ContainmentActionResponse(BaseModel):
     message: str
 
 class TrafficSimulationRequest(BaseModel):
-    blocked_ips: List[str] = []
-    blocked_domains: List[str] = []
-    packet_count: int = 10
+    blocked_ips: List[Address] = Field([], max_length=200)
+    blocked_domains: List[Address] = Field([], max_length=200)
+    packet_count: int = Field(10, ge=1, le=1000)
 
 class CryptoDemoRequest(BaseModel):
-    operation: str  # 'sha256', 'hmac', 'aes_encrypt', 'aes_decrypt', 'rsa_demo'
-    data: str
-    key_or_param: Optional[str] = None
+    operation: Code  # 'sha256', 'hmac', 'aes_encrypt', 'aes_decrypt', 'rsa_demo'
+    data: Text
+    key_or_param: Optional[Short] = None
 
 # Dedicated Cryptography Laboratory Schemas
 class CryptoEncryptRequest(BaseModel):
-    algorithm: str  # 'caesar', 'vigenere', 'aes_gcm'
-    plaintext: str
-    key_or_param: Optional[str] = None
+    algorithm: Code  # 'caesar', 'vigenere', 'aes_gcm'
+    plaintext: Text
+    key_or_param: Optional[Short] = None
 
 class CryptoEncryptResponse(BaseModel):
     algorithm: str
@@ -167,10 +200,10 @@ class CryptoEncryptResponse(BaseModel):
     explanation: str
 
 class CryptoDecryptRequest(BaseModel):
-    algorithm: str  # 'caesar', 'vigenere', 'aes_gcm'
-    ciphertext: str
-    key_or_param: Optional[str] = None
-    nonce_hex: Optional[str] = None
+    algorithm: Code  # 'caesar', 'vigenere', 'aes_gcm'
+    ciphertext: str = Field(max_length=60_000)
+    key_or_param: Optional[Short] = None
+    nonce_hex: Optional[Short] = None
 
 class CryptoDecryptResponse(BaseModel):
     algorithm: str
@@ -183,26 +216,26 @@ class CryptoDecryptResponse(BaseModel):
 
 # Simulated Firewall Console Schemas
 class FirewallRuleCreate(BaseModel):
-    rule_name: str
-    target_type: str = "ip"  # 'ip', 'domain', 'cidr', 'url'
-    target_value: str
-    action: str = "deny"     # 'deny', 'allow'
-    priority: int = 100
-    match_reason: Optional[str] = None
-    incident_id: Optional[str] = None
+    rule_name: Title
+    target_type: Literal["ip", "domain", "cidr", "url"] = "ip"
+    target_value: Title
+    action: Literal["deny", "allow"] = "deny"
+    priority: int = Field(100, ge=1, le=100_000)
+    match_reason: Optional[Text] = None
+    incident_id: Optional[Id] = None
 
 class FirewallRuleUpdate(BaseModel):
-    rule_name: Optional[str] = None
-    action: Optional[str] = None
-    priority: Optional[int] = None
+    rule_name: Optional[Title] = None
+    action: Optional[Literal["deny", "allow"]] = None
+    priority: Optional[int] = Field(None, ge=1, le=100_000)
     is_active: Optional[bool] = None
-    match_reason: Optional[str] = None
+    match_reason: Optional[Text] = None
 
 class FirewallTestRequest(BaseModel):
-    src_ip: str
-    domain: Optional[str] = None
-    port: Optional[int] = 443
-    payload: Optional[str] = "GET / HTTP/1.1"
+    src_ip: Short
+    domain: Optional[Short] = None
+    port: Optional[int] = Field(443, ge=0, le=65535)
+    payload: Optional[Text] = "GET / HTTP/1.1"
 
 class FirewallTestResponse(BaseModel):
     action: str  # 'DROP' | 'FORWARD'

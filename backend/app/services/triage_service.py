@@ -169,7 +169,7 @@ class TriageService:
                 complaint_reference_id=complaint.reference_id,
                 assigned_investigator="Chief Investigator Alex Mercer",
                 assigned_investigator_name="Chief Investigator Alex Mercer",
-                assigned_by_name="Lead Supervisor Inspector Vikram Rathore",
+                assigned_by_name="Automatic triage",
                 initial_status="Newly Assigned"
             )
             created_case.assigned_investigator_badge = "INV-001"
@@ -223,7 +223,7 @@ class TriageService:
                 complaint_reference_id=complaint.reference_id,
                 assigned_investigator="Senior Forensic Analyst Dr. Elena Vance",
                 assigned_investigator_name="Senior Forensic Analyst Dr. Elena Vance",
-                assigned_by_name="Lead Supervisor Inspector Vikram Rathore",
+                assigned_by_name="Automatic triage",
                 initial_status="Newly Assigned"
             )
             created_case.assigned_investigator_badge = "FOR-001"

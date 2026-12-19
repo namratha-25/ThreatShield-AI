@@ -9,6 +9,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
+import { errorText } from '../../api/client';
 
 interface InvestigationChecklistProps {
   caseData: any;
@@ -52,7 +53,7 @@ export const InvestigationChecklist: React.FC<InvestigationChecklistProps> = ({
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({ detail: 'Failed to update task' }));
-        throw new Error(errData.detail || 'Failed to update task');
+        throw new Error(errorText(errData.detail, 'Failed to update task'));
       }
 
       const data = await res.json();

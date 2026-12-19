@@ -3,9 +3,9 @@ import re
 import secrets
 import uuid
 from datetime import datetime, timezone
-from typing import Dict, Any, List, Optional
+from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, or_
 
@@ -14,9 +14,14 @@ from backend.app.models.complaint import CitizenComplaint
 from backend.app.models.case import Case
 from backend.app.models.conversation import CaseMessage
 from backend.app.models.user import STAFF_ROLES, User
-from backend.app.core.dependencies import get_current_user_optional, require_role
+from backend.app.core.dependencies import AuditTrail, get_current_user_optional, limit_uploads, rate_limit, require_role
+from backend.app.core.uploads import CITIZEN_EVIDENCE, read_upload, safe_filename
+from backend.app.services.assignment import officer_by_badge, set_officer
 from backend.app.services.case_service import CaseService
 from backend.app.services.entity_service import store_file_entities
+from backend.app.schemas.common import (
+    Code, Id, JsonObject, OptionalDate, OptionalEmail, OptionalPhone, RequiredText, Severity, Short, Text, Title
+)
 
 
 router = APIRouter(prefix="/complaints", tags=["Citizen Complaints & Safety"])
@@ -98,45 +103,46 @@ CITIZEN_STATUS = {
 
 
 class ComplaintCreate(BaseModel):
-    incident_type: str = "UPI Payment Fraud"
-    victim_name: str
-    contact_email: Optional[str] = None
-    contact_phone: Optional[str] = None
-    suspect_phone: Optional[str] = None
-    suspect_vpa: Optional[str] = None
-    suspect_url: Optional[str] = None
-    financial_loss_amount: float = 0.0
-    incident_date: Optional[str] = None
-    discovery_date: Optional[str] = None
-    crime_category: Optional[str] = "upi_fraud"
-    payment_mode: Optional[str] = None
-    transaction_id: Optional[str] = None
-    bank_name: Optional[str] = None
+    incident_type: Title = "UPI Payment Fraud"
+    victim_name: Title
+    contact_email: OptionalEmail = None
+    contact_phone: OptionalPhone = None
+    suspect_phone: Optional[Short] = None      # as the citizen saw it: scammers also use short codes and names
+    suspect_vpa: Optional[Short] = None
+    suspect_url: Optional[str] = Field(None, max_length=2048)
+    financial_loss_amount: float = Field(0.0, ge=0, le=1e12, allow_inf_nan=False)
+    incident_date: OptionalDate = None
+    discovery_date: OptionalDate = None
+    crime_category: Optional[Code] = "upi_fraud"
+    payment_mode: Optional[Short] = None
+    transaction_id: Optional[Short] = None
+    bank_name: Optional[Short] = None
     consent_declaration: bool = True
-    description: str
-    evidence_metadata: Optional[Dict[str, Any]] = None
+    description: RequiredText
+    evidence_metadata: Optional[JsonObject] = None
 
 
 class PromoteComplaintRequest(BaseModel):
-    title: Optional[str] = None
-    portal_type: str = "cyber_defense"
-    severity: str = "high"
-    category: str = "financial_cybercrime"
-    assigned_investigator_badge: Optional[str] = "INV-001"
-    assigned_investigator_name: Optional[str] = "Chief Investigator Alex Mercer"
+    """The assigned investigator is a badge number. The name comes from that account."""
+    title: Optional[Title] = None
+    portal_type: Literal["cyber_defense", "digital_forensics"] = "cyber_defense"
+    severity: Severity = "high"
+    category: Code = "financial_cybercrime"
+    assigned_investigator_badge: Optional[Id] = "INV-001"
 
 
 class PostMessageRequest(BaseModel):
-    sender_name: Optional[str] = None
-    message: str
+    message: RequiredText
     is_internal: bool = False
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post("", status_code=status.HTTP_201_CREATED,
+             dependencies=[rate_limit("complaint", 5, "complaints", public=True)])
 async def submit_citizen_complaint(
     payload: ComplaintCreate,
     current_user: Optional[User] = Depends(get_current_user_optional),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """
     Submits a new citizen cybercrime complaint and generates an official reference ID (e.g. CMP-2026-XXXXX-XXXXX).
@@ -252,6 +258,10 @@ async def submit_citizen_complaint(
     db.add(initial_msg)
     await db.commit()
 
+    await audit.log("COMPLAINT_SUBMITTED", "complaint", ref_id, case=created_case.case_number if created_case else None)
+    if created_case:
+        await audit.log("CASE_CREATED", "case", created_case.case_number, complaint=ref_id, automatic=True,
+                        assigned_to=created_case.assigned_investigator_name)
     return {
         "success": True,
         "reference_id": ref_id,
@@ -309,13 +319,16 @@ async def promote_complaint_to_case(
     complaint_id: str,
     payload: PromoteComplaintRequest,
     current_user: User = Depends(staff_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """
     Promotes a citizen complaint into a formal investigated Case (CAS-2026-XXXX).
     Accessible to authorized SOC analysts. Links the case directly to the complainant.
     """
     complaint = await find_complaint(db, complaint_id)
+
+    officer = await officer_by_badge(db, payload.assigned_investigator_badge or "INV-001")
 
     title = payload.title or f"{complaint.incident_type}: {complaint.victim_name}"
     description = (
@@ -345,17 +358,19 @@ async def promote_complaint_to_case(
         suspect_identifiers=suspect_identifiers,
         complaint_reference_id=complaint.reference_id,
         citizen_user_id=complaint.citizen_user_id,
-        assigned_investigator=payload.assigned_investigator_name or current_user.full_name,
-        assigned_investigator_name=payload.assigned_investigator_name or current_user.full_name,
-        assigned_by_name="Lead Supervisor Inspector Vikram Rathore",
+        assigned_investigator=officer.full_name,
+        assigned_investigator_id=officer.id,
+        assigned_investigator_name=officer.full_name,
+        assigned_by_id=current_user.id,
+        assigned_by_name=current_user.full_name,
         initial_status="Newly Assigned"
     )
-    new_case.assigned_investigator_badge = payload.assigned_investigator_badge or "INV-001"
+    set_officer(new_case, officer, current_user)
     new_case.citizen_status = "Case Assigned"
     new_case.citizen_user_id = complaint.citizen_user_id
 
     complaint.assigned_case_id = new_case.id
-    complaint.assigned_investigator = payload.assigned_investigator_name or current_user.full_name
+    complaint.assigned_investigator = officer.full_name
     complaint.status = "PROMOTED_TO_CASE"
     complaint.citizen_status = "Case Assigned"
 
@@ -387,6 +402,9 @@ async def promote_complaint_to_case(
     db.add(audit_msg)
     await db.commit()
 
+    await audit.log("COMPLAINT_PROMOTED", "complaint", complaint.reference_id, case=new_case.case_number)
+    await audit.log("CASE_CREATED", "case", new_case.case_number, complaint=complaint.reference_id, title=new_case.title)
+    await audit.log("CASE_ASSIGNED", "case", new_case.case_number, assigned_to=officer.full_name, badge=officer.badge_number)
     return {
         "success": True,
         "message": f"Complaint {complaint.reference_id} promoted to Case {new_case.case_number}.",
@@ -498,13 +516,14 @@ async def get_citizen_tracking_dossier(
     }
 
 
-@router.post("/{identifier}/evidence")
+@router.post("/{identifier}/evidence", dependencies=[limit_uploads])
 async def upload_citizen_complaint_evidence(
     identifier: str,
     file: UploadFile = File(...),
-    description: str = Form("Additional evidentiary artifact submitted by complainant"),
+    description: Text = Form("Additional evidentiary artifact submitted by complainant"),
     current_user: User = Depends(citizen_or_staff),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """
     Allows citizens to upload additional transaction screenshots, bank statements, or EML files
@@ -522,15 +541,13 @@ async def upload_citizen_complaint_evidence(
     complaint = await open_complaint(db, identifier, current_user)
 
     by_staff = current_user.role in STAFF_ROLES
-    contents = await file.read()
+    contents = await read_upload(file, CITIZEN_EVIDENCE)
     file_hash = hashlib.sha256(contents).hexdigest()
     file_size = len(contents)
 
     save_dir = os.path.join(settings.UPLOAD_DIR, "complaints", str(complaint.reference_id))
     os.makedirs(save_dir, exist_ok=True)
-    # Without the folders: "../" in a name must not write outside save_dir
-    original_name = re.split(r"[\\/]", file.filename or "")[-1]
-    safe_name = "CITIZEN_" + (re.sub(r'[\x00-\x1f<>:"|?*]', "_", original_name)[-150:] or "evidence")
+    safe_name = "CITIZEN_" + safe_filename(file.filename, "evidence")
     disk_path = os.path.join(save_dir, safe_name)
     with open(disk_path, "wb") as f:
         f.write(contents)
@@ -541,7 +558,9 @@ async def upload_citizen_complaint_evidence(
         ev_meta = json.loads(complaint.evidence_metadata or "{}")
     except Exception:
         ev_meta = {}
-    uploaded_list = ev_meta.get("citizen_uploads", [])
+    uploaded_list = ev_meta.get("citizen_uploads")
+    if not isinstance(uploaded_list, list):  # the filer can send any metadata
+        uploaded_list = []
     uploaded_list.append({
         "filename": safe_name,
         "sha256": file_hash,
@@ -574,6 +593,7 @@ async def upload_citizen_complaint_evidence(
     await db.commit()
     await db.refresh(complaint)
 
+    await audit.log("EVIDENCE_UPLOADED", "complaint", complaint.reference_id, filename=safe_name, sha256=file_hash)
     return {
         "success": True,
         "message": f"File '{file.filename}' securely uploaded and registered with SHA-256 fingerprint: {file_hash[:16]}...",

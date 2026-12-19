@@ -1,9 +1,9 @@
 import json
 import uuid
-from fastapi import APIRouter, Depends, HTTPException, status, Request, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, Path, status, Request, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
-from typing import List, Optional, Dict, Any
+from typing import Annotated, List, Optional, Dict, Any
 import datetime
 
 from backend.app.database import get_db
@@ -35,7 +35,8 @@ from backend.app.schemas.defense import (
     FirewallTestRequest,
     FirewallTestResponse,
 )
-from backend.app.core.dependencies import require_role, record_audit
+from backend.app.core.dependencies import AuditTrail, limit_new_cases, limit_uploads, require_role, record_audit
+from backend.app.core.uploads import IMAGES, read_upload, safe_filename
 from backend.app.services.ai_engine import ThreatShieldAIEngine
 from backend.app.services.defense_simulator import DefenseSimulatorService
 from backend.app.services.forensics_engine import ForensicsEngine
@@ -422,11 +423,12 @@ async def get_active_investigation(
     return incident.to_dict()
 
 
-@router.post("/investigations/create")
+@router.post("/investigations/create", dependencies=[limit_new_cases])
 async def create_investigation(
     payload: Optional[IncidentCreate] = None,
     current_user: User = Depends(defense_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """
     Creates a new 8-stage incident investigation.
@@ -503,13 +505,14 @@ async def create_investigation(
     await db.commit()
     await db.refresh(incident)
 
+    await audit.log("CASE_CREATED", "case", case.case_number, title=title, severity=severity, incident=incident.id)
     return incident.to_dict()
 
 
 @router.post("/investigations/{incident_id}/stage/{stage_num}")
 async def update_investigation_stage(
     incident_id: str,
-    stage_num: int,
+    stage_num: Annotated[int, Path(ge=1, le=8)],
     payload: IncidentStageUpdate,
     request: Request = None,
     current_user: User = Depends(defense_guard),
@@ -717,7 +720,8 @@ async def create_firewall_rule(
     payload: FirewallRuleCreate,
     request: Request = None,
     current_user: User = Depends(defense_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     rule = FirewallRule(
         rule_name=payload.rule_name,
@@ -732,16 +736,17 @@ async def create_firewall_rule(
     db.add(rule)
     await db.flush()
 
-    audit = FirewallAuditLog(
+    entry = FirewallAuditLog(
         rule_id=rule.id,
         action="CREATED",
         performed_by_name=current_user.full_name,
         details_json=json.dumps({"target": rule.target_value, "action": rule.action, "priority": rule.priority})
     )
-    db.add(audit)
+    db.add(entry)
     await db.commit()
     await db.refresh(rule)
 
+    await audit.log("FIREWALL_RULE_CREATED", "firewall_rule", rule.id, target=rule.target_value, rule_action=rule.action, simulated=True)
     return rule.to_dict()
 
 
@@ -751,7 +756,8 @@ async def update_firewall_rule(
     payload: FirewallRuleUpdate,
     request: Request = None,
     current_user: User = Depends(defense_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     stmt = select(FirewallRule).where(FirewallRule.id == rule_id)
     res = await db.execute(stmt)
@@ -765,16 +771,17 @@ async def update_firewall_rule(
     if payload.is_active is not None: rule.is_active = payload.is_active
     if payload.match_reason is not None: rule.match_reason = payload.match_reason
 
-    audit = FirewallAuditLog(
+    entry = FirewallAuditLog(
         rule_id=rule.id,
         action="UPDATED",
         performed_by_name=current_user.full_name,
         details_json=json.dumps({"is_active": rule.is_active, "action": rule.action, "priority": rule.priority})
     )
-    db.add(audit)
+    db.add(entry)
     await db.commit()
     await db.refresh(rule)
 
+    await audit.log("FIREWALL_RULE_UPDATED", "firewall_rule", rule.id, target=rule.target_value, rule_action=rule.action, active=rule.is_active, simulated=True)
     return rule.to_dict()
 
 
@@ -783,7 +790,8 @@ async def delete_firewall_rule(
     rule_id: str,
     request: Request = None,
     current_user: User = Depends(defense_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     stmt = select(FirewallRule).where(FirewallRule.id == rule_id)
     res = await db.execute(stmt)
@@ -791,16 +799,17 @@ async def delete_firewall_rule(
     if not rule:
         raise HTTPException(status_code=404, detail="Firewall rule not found.")
 
-    audit = FirewallAuditLog(
+    entry = FirewallAuditLog(
         rule_id=rule.id,
         action="DELETED",
         performed_by_name=current_user.full_name,
         details_json=json.dumps({"target": rule.target_value, "rule_name": rule.rule_name})
     )
-    db.add(audit)
+    db.add(entry)
     await db.delete(rule)
     await db.commit()
 
+    await audit.log("FIREWALL_RULE_DELETED", "firewall_rule", rule_id, target=rule.target_value, simulated=True)
     return {"success": True, "deleted_rule_id": rule_id}
 
 
@@ -908,8 +917,6 @@ async def crypto_encrypt(
         return CryptoEncryptResponse(**res)
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Encryption error: {str(e)}")
 
 
 @router.post("/crypto/decrypt", response_model=CryptoDecryptResponse)
@@ -929,15 +936,13 @@ async def crypto_decrypt(
         return CryptoDecryptResponse(**res)
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Decryption error: {str(e)}")
 
 
 # ============================================================================
 # STEGANOGRAPHY INSPECTION LABORATORY (CYBER DEFENSE ONLY)
 # ============================================================================
 
-@router.post("/steganography/scan", response_model=StegoScanResponse)
+@router.post("/steganography/scan", response_model=StegoScanResponse, dependencies=[limit_uploads])
 async def scan_steganography_carrier(
     file: UploadFile = File(...),
     current_user: User = Depends(stego_tools_guard)
@@ -950,13 +955,8 @@ async def scan_steganography_carrier(
     - Deterministic classification: CLEAN, APPENDED_PAYLOAD, LSB_PAYLOAD, MODIFIED_IRRELEVANT_BYTES, MALFORMED_UNSUPPORTED
     - Honest forensic limitations disclosure
     """
-    contents = await file.read()
-    if not contents:
-        raise HTTPException(status_code=400, detail="Cannot analyze empty file.")
-    if len(contents) > 20 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File size exceeds 20MB limit.")
-
-    filename = file.filename or "carrier.png"
+    contents = await read_upload(file, IMAGES, max_mb=20)
+    filename = safe_filename(file.filename, "carrier.png")
     result = ForensicsEngine.screen_steganography(contents, filename)
     return StegoScanResponse(
         filename=filename,
@@ -1045,7 +1045,7 @@ async def attach_logs_to_incident(
         incident.raw_logs = payload.raw_logs
 
     existing_iocs = json.loads(incident.parsed_iocs_json or "[]")
-    new_iocs = payload.parsed_analysis.get("iocs_detected", [])
+    new_iocs = payload.parsed_analysis.iocs_detected
     seen = {f"{i.get('type')}:{i.get('value')}" for i in existing_iocs}
     for i in new_iocs:
         key = f"{i.get('type')}:{i.get('value')}"

@@ -2,7 +2,7 @@ import json
 from datetime import datetime, timezone
 from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, or_
 
@@ -11,6 +11,7 @@ from backend.app.models.user import User
 from backend.app.models.internal_message import InternalConversation, InternalMessage
 from backend.app.models.notification import Notification
 from backend.app.core.dependencies import require_role
+from backend.app.schemas.common import Id, JsonObject, RequiredText, Text, Title
 
 router = APIRouter(prefix="/internal/messages", tags=["Internal Staff Messaging"])
 
@@ -18,17 +19,17 @@ staff_guard = require_role("investigator")
 
 
 class CreateConversationPayload(BaseModel):
-    title: str
-    case_id: Optional[str] = None
-    case_number: Optional[str] = None
+    title: Title
+    case_id: Optional[Id] = None
+    case_number: Optional[Id] = None
     is_direct: bool = False
-    recipient_user_ids: List[str]
-    initial_message: Optional[str] = None
+    recipient_user_ids: List[Id] = Field(max_length=100)
+    initial_message: Optional[Text] = None
 
 
 class PostMessagePayload(BaseModel):
-    message: str
-    attachments: Optional[List[Dict[str, Any]]] = None
+    message: RequiredText
+    attachments: Optional[List[JsonObject]] = Field(None, max_length=20)
 
 
 @router.get("/conversations")

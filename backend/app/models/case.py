@@ -56,7 +56,7 @@ class Case(Base):
     assigned_investigator_name = Column(String, nullable=True)
     assigned_investigator_badge = Column(String, nullable=True)
     assigned_by_id = Column(String, nullable=True)
-    assigned_by_name = Column(String, default="Lead Supervisor Inspector Vikram Rathore")
+    assigned_by_name = Column(String, nullable=True)
     assigned_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     acknowledgement_status = Column(String, default="pending")  # 'pending', 'acknowledged'
     acknowledged_at = Column(DateTime, nullable=True)
@@ -114,7 +114,7 @@ class Case(Base):
             "assigned_investigator_name": self.assigned_investigator_name or self.assigned_investigator,
             "assigned_investigator_badge": self.assigned_investigator_badge,
             "assigned_by_id": self.assigned_by_id,
-            "assigned_by_name": self.assigned_by_name or "Lead Supervisor Inspector Vikram Rathore",
+            "assigned_by_name": self.assigned_by_name,
             "assigned_at": self.assigned_at.isoformat() if self.assigned_at else None,
             "acknowledgement_status": self.acknowledgement_status or "pending",
             "acknowledged_at": self.acknowledged_at.isoformat() if self.acknowledged_at else None,

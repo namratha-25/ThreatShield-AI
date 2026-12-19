@@ -1,9 +1,11 @@
 from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any, Literal, Annotated
 
+from backend.app.schemas.common import Code, RequiredText
+
 class ScamCheckRequest(BaseModel):
-    message_text: str = Field(..., min_length=5, description="Pasted SMS, WhatsApp message, email, or job offer")
-    source_channel: Optional[str] = "text"
+    message_text: str = Field(..., min_length=5, max_length=100_000, description="Pasted SMS, WhatsApp message, email, or job offer")
+    source_channel: Code = "text"
     save_to_cases: bool = False
 
 class SuspectIndicator(BaseModel):
@@ -33,11 +35,11 @@ class ScamCheckResponse(BaseModel):
     timestamp: str
 
 class UPIContextRequest(BaseModel):
-    message_or_vpa: str
-    transaction_direction: str = "receiving" # 'receiving' vs 'sending'
-    stated_amount: Optional[float] = None
+    message_or_vpa: RequiredText
+    transaction_direction: Code = "receiving" # 'receiving' vs 'sending'
+    stated_amount: Optional[float] = Field(None, ge=0, le=1e12, allow_inf_nan=False)
     is_known_contact: bool = False
-    context_type: str = "qr_or_collect"      # 'collect_request', 'qr_code', 'fake_support', 'refund'
+    context_type: Code = "qr_or_collect"      # 'collect_request', 'qr_code', 'fake_support', 'refund'
 
 class UPIContextResponse(BaseModel):
     risk_verdict: str  # 'HIGH_RISK_SCAM', 'CAUTION_VERIFY', 'LIKELY_LEGITIMATE'
@@ -48,7 +50,7 @@ class UPIContextResponse(BaseModel):
     matched_terms: List[str] = []  # words in the input that triggered the verdict, for highlighting
 
 class URLCheckRequest(BaseModel):
-    url: str
+    url: str = Field(max_length=20_000)
 
 # --- Live Scam Room ---
 

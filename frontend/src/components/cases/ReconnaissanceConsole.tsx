@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { errorText } from '../../api/client';
 
 interface ReconnaissanceConsoleProps {
   caseData: any;
@@ -64,7 +65,7 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({ detail: 'Failed to record reconnaissance' }));
-        throw new Error(errData.detail || 'Failed to record reconnaissance');
+        throw new Error(errorText(errData.detail, 'Failed to record reconnaissance'));
       }
 
       // Refresh case data

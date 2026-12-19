@@ -14,6 +14,7 @@ import { CaseTask } from '../../types';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
+import { errorText } from '../../api/client';
 
 interface CaseTasksManagerProps {
   caseId: string;
@@ -94,7 +95,7 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({ detail: 'Failed to create task' }));
-        throw new Error(errData.detail || 'Failed to create task');
+        throw new Error(errorText(errData.detail, 'Failed to create task'));
       }
 
       setTitle('');

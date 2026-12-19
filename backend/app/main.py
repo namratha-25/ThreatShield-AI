@@ -7,6 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
 from backend.app.config import settings
+from backend.app.core import log_redaction
+from backend.app.core.uploads import BodySizeLimit
 from backend.app.database import engine, Base, AsyncSessionLocal
 from backend.app.ml.classifier import load_models
 from backend.app.services import threat_intel
@@ -19,9 +21,12 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 )
+log_redaction.install()
 logger = logging.getLogger("threatshield.main")
 # httpx logs the address of every request, which contains the links that people scan.
 logging.getLogger("httpx").setLevel(logging.WARNING)
+# At debug level it logs every value written to the database.
+logging.getLogger("aiosqlite").setLevel(logging.INFO)
 
 
 @asynccontextmanager
@@ -62,10 +67,27 @@ app = FastAPI(
 )
 
 
+def server_error(request: Request, exc: Exception) -> JSONResponse:
+    """The details go to the log only. The query string is left out because a download link can hold a login token."""
+    logger.error("Unhandled exception on %s %s: %s", request.method, request.url.path, type(exc).__name__, exc_info=exc)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "An internal server error occurred while processing the security request."}
+    )
+
+
+app.add_middleware(BodySizeLimit)
+
+
 # Security Headers Middleware
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception as exc:
+        # Caught here and not only in the handler below, so the answer still gets the CORS headers
+        # and the web page can show the message
+        response = server_error(request, exc)
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -162,8 +184,4 @@ async def validation_exception_handler(request, exc):
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request, exc):
-    logger.error(f"Unhandled exception on {request.url}: {exc}", exc_info=True)
-    return JSONResponse(
-        status_code=500,
-        content={"detail": "An internal server error occurred while processing the security request."}
-    )
+    return server_error(request, exc)

@@ -12,6 +12,7 @@ import { SimulatedBadge } from '../ui/SimulatedBadge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { apiRequest } from '../../api/client';
+import { investigatorLabel, useInvestigators } from '../../api/investigators';
 
 // Alerts made from logs the user pasted in have ids that start with LOG-. All others are samples.
 const isSample = (alert: { id: string }) => !alert.id.startsWith('LOG-');
@@ -79,6 +80,7 @@ export const SOCAnalystWorkspace: React.FC = () => {
   const [alerts, setAlerts] = useState<SecurityAlert[]>(INITIAL_ALERTS);
   const [selectedAlert, setSelectedAlert] = useState<SecurityAlert | null>(INITIAL_ALERTS[1]);
   const [escalateModalOpen, setEscalateModalOpen] = useState(false);
+  const { investigators } = useInvestigators();
   const [targetInvestigator, setTargetInvestigator] = useState('Chief Investigator Alex Mercer (INV-001)');
   const [escalationPriority, setEscalationPriority] = useState('critical');
   const [escalationNotes, setEscalationNotes] = useState('');
@@ -541,9 +543,9 @@ export const SOCAnalystWorkspace: React.FC = () => {
                 onChange={(e) => setTargetInvestigator(e.target.value)}
                 className="w-full p-2.5 rounded-lg border border-[#CFD8CC] dark:border-[#2E3E30] bg-[#F7F9F5] dark:bg-[#152017] text-[#1B3322] dark:text-[#E2EDE3]"
               >
-                <option value="Chief Investigator Alex Mercer (INV-001)">Chief Investigator Alex Mercer (INV-001) - Financial Fraud & Phishing</option>
-                <option value="Cyber Detective Priya Sharma (INV-002)">Cyber Detective Priya Sharma (INV-002) - Network Intrusion</option>
-                <option value="Investigator Marcus Vance (INV-003)">Investigator Marcus Vance (INV-003) - Threat Intelligence</option>
+                {investigators.map((officer) => (
+                  <option key={officer.badge_number} value={`${officer.full_name} (${officer.badge_number})`}>{investigatorLabel(officer)}</option>
+                ))}
               </select>
             </div>
 

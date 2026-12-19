@@ -17,12 +17,21 @@ interface ChainVerificationResult {
   message: string;
 }
 
+/** "filename: a.pdf, case: CAS-1" */
+const detailsText = (details: Record<string, unknown> | null) =>
+  Object.entries(details || {})
+    .filter(([, value]) => value !== null && value !== '')
+    .map(([key, value]) => `${key.replace(/_/g, ' ')}: ${typeof value === 'object' ? JSON.stringify(value) : value}`)
+    .join(', ');
+
 export const AuditPortal: React.FC = () => {
   const [logs, setLogs] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [chainStatus, setChainStatus] = useState<ChainVerificationResult | null>(null);
   const [isVerifyingChain, setIsVerifyingChain] = useState(false);
+  const [logsError, setLogsError] = useState('');
+  const [chainError, setChainError] = useState('');
 
   useEffect(() => {
     fetchAuditLogs();
@@ -32,10 +41,11 @@ export const AuditPortal: React.FC = () => {
   const fetchAuditLogs = async () => {
     setIsLoading(true);
     try {
-      const data = await apiRequest<any[]>('/audit/logs');
+      const data = await apiRequest<any[]>('/audit/logs?limit=500');
       setLogs(data);
-    } catch (err) {
-      console.error('Failed to load audit trail:', err);
+      setLogsError('');
+    } catch (err: any) {
+      setLogsError(`The audit log could not be loaded: ${err.message}`);
     } finally {
       setIsLoading(false);
     }
@@ -46,8 +56,11 @@ export const AuditPortal: React.FC = () => {
     try {
       const data = await apiRequest<ChainVerificationResult>('/audit/verify-chain');
       setChainStatus(data);
-    } catch (err) {
-      console.error('Failed to verify audit hash chain:', err);
+      setChainError('');
+    } catch (err: any) {
+      // An old "verified" banner must not stay on screen when the check itself failed
+      setChainStatus(null);
+      setChainError(`The hash chain could not be checked: ${err.message}`);
     } finally {
       setIsVerifyingChain(false);
     }
@@ -58,7 +71,10 @@ export const AuditPortal: React.FC = () => {
     return (
       log.action.toLowerCase().includes(term) ||
       (log.user_email && log.user_email.toLowerCase().includes(term)) ||
-      log.resource_type.toLowerCase().includes(term)
+      log.resource_type.toLowerCase().includes(term) ||
+      (log.resource_id || '').toLowerCase().includes(term) ||
+      (log.user_role || '').toLowerCase().includes(term) ||
+      detailsText(log.details).toLowerCase().includes(term)
     );
   });
 
@@ -92,6 +108,10 @@ export const AuditPortal: React.FC = () => {
         </div>
       </div>
 
+      {[chainError, logsError].filter(Boolean).map((message) => (
+        <div key={message} role="alert" className="p-4 rounded-xl border text-xs bg-statusRedBg border-statusRedBorder text-statusRedText">{message}</div>
+      ))}
+
       {/* Hash-Chain Verification Status Banner */}
       {chainStatus && (
         <div
@@ -109,7 +129,7 @@ export const AuditPortal: React.FC = () => {
             )}
             <div>
               <div className="font-bold uppercase tracking-wider">
-                Chain Verification Status: {chainStatus.status}
+                {chainStatus.chain_valid ? 'Hash chain intact' : 'Hash chain broken'}: {chainStatus.status}
               </div>
               <p className="text-[11px] opacity-90 mt-0.5">{chainStatus.message}</p>
             </div>
@@ -130,7 +150,7 @@ export const AuditPortal: React.FC = () => {
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Filter audit records by action, investigator email, resource type..."
+              placeholder="Filter by action, user, role, target or details..."
               className="w-full bg-inputBg border border-shieldBorder rounded-lg pl-9 pr-4 py-2 text-xs text-primaryText font-mono placeholder-secondaryText focus:outline-none focus:border-electricCyan"
             />
           </div>
@@ -141,11 +161,12 @@ export const AuditPortal: React.FC = () => {
             <thead>
               <tr className="border-b border-shieldBorder bg-secondaryBg text-secondaryText uppercase tracking-wider text-[10px]">
                 <th className="py-2.5 px-3">Seq</th>
-                <th className="py-2.5 px-3">Timestamp (UTC)</th>
-                <th className="py-2.5 px-3">Investigator</th>
+                <th className="py-2.5 px-3">Time</th>
+                <th className="py-2.5 px-3">User</th>
                 <th className="py-2.5 px-3">Role</th>
                 <th className="py-2.5 px-3">Action</th>
-                <th className="py-2.5 px-3">Resource</th>
+                <th className="py-2.5 px-3">Target</th>
+                <th className="py-2.5 px-3">Details</th>
                 <th className="py-2.5 px-3">IP Origin</th>
                 <th className="py-2.5 px-3">Entry Hash (SHA-256)</th>
               </tr>
@@ -170,8 +191,12 @@ export const AuditPortal: React.FC = () => {
                   <td className="py-2.5 px-3 text-electricCyan font-bold whitespace-nowrap">
                     {log.action}
                   </td>
-                  <td className="py-2.5 px-3 text-secondaryText whitespace-nowrap">
-                    {log.resource_type}
+                  <td className="py-2.5 px-3 text-secondaryText whitespace-nowrap" title={log.resource_id || ''}>
+                    <span className="block text-[10px]">{log.resource_type.replace(/_/g, ' ')}</span>
+                    <span className="block max-w-[15rem] truncate text-primaryText">{log.resource_id || '—'}</span>
+                  </td>
+                  <td className="py-2.5 px-3 text-secondaryText" title={detailsText(log.details)}>
+                    <span className="block max-w-[18rem] truncate">{detailsText(log.details) || '—'}</span>
                   </td>
                   <td className="py-2.5 px-3 text-secondaryText">
                     {log.ip_address || '127.0.0.1'}

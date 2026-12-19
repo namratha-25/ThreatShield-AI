@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from datetime import timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, asc
@@ -40,7 +40,7 @@ async def record_audit(
 
 @router.get("/logs")
 async def list_audit_logs(
-    limit: int = 50,
+    limit: int = Query(200, ge=1, le=500),
     current_user: User = Depends(audit_guard),
     db: AsyncSession = Depends(get_db)
 ):

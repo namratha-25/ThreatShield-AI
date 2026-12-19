@@ -1,17 +1,22 @@
-from pydantic import BaseModel, Field
-from typing import List, Optional, Dict, Any
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from typing import Annotated, List, Optional, Dict, Any
+
+from backend.app.schemas.common import Id, JsonObject, JsonObjects, Short, Text, Title
+
+# An MD5, SHA-1, SHA-256 or SHA-512 digest. A wrong length is reported as a mismatch, not as an error.
+Digest = Annotated[str, Field(max_length=200)]
 
 class ChainOfCustodyEntry(BaseModel):
     """A manual custody record. Hash results are not accepted here: only a check of the stored file sets them."""
-    action: str
-    transferor_name: Optional[str] = None
-    transferee_name: Optional[str] = None
-    source_location: Optional[str] = None
-    dest_location: Optional[str] = None
-    reason: Optional[str] = None
-    previous_status: Optional[str] = None
-    resulting_status: Optional[str] = None
-    notes: Optional[str] = None
+    action: Title
+    transferor_name: Optional[Short] = None
+    transferee_name: Optional[Short] = None
+    source_location: Optional[Short] = None
+    dest_location: Optional[Short] = None
+    reason: Optional[Text] = None
+    previous_status: Optional[Short] = None
+    resulting_status: Optional[Short] = None
+    notes: Optional[Text] = None
 
 class EvidenceResponse(BaseModel):
     id: str
@@ -56,7 +61,7 @@ class ChainOfCustodyResponse(BaseModel):
     timestamp: str
 
 class IntegrityVerificationRequest(BaseModel):
-    evidence_id: str
+    evidence_id: Id
 
 class IntegrityVerificationResponse(BaseModel):
     evidence_id: str
@@ -70,18 +75,36 @@ class IntegrityVerificationResponse(BaseModel):
     explanation: str
 
 class ForensicInvestigationCreate(BaseModel):
-    title: str
-    case_type: Optional[str] = None
-    allegation: Optional[str] = None
-    priority: Optional[str] = "high"
-    assigned_team: Optional[str] = None
+    title: Title
+    case_type: Optional[Short] = None
+    allegation: Optional[Text] = None
+    priority: Optional[Short] = "high"
+    assigned_team: Optional[Short] = None
+
+class ForensicStageData(BaseModel):
+    """A stage holds any fields. These ones are also copied to columns or read by the report, so their type matters."""
+    model_config = ConfigDict(extra="allow")
+
+    title: Title = ""
+    allegation: Optional[Text] = None
+    priority: Optional[Short] = None
+    case_type: Optional[Short] = None
+    evidence_ids: List[Id] = Field([], max_length=500)
+    examinations: JsonObjects = []
+    timeline: JsonObjects = []
+    hypotheses: JsonObjects = []
 
 class ForensicInvestigationStageUpdate(BaseModel):
-    stage_num: int
-    stage_data: Dict[str, Any]
-    notes: Optional[str] = None
+    stage_num: int = Field(ge=1, le=9)
+    stage_data: JsonObject
+    notes: Optional[Text] = None
     advance_stage: bool = False
-    reason_if_skipped: Optional[str] = None
+    reason_if_skipped: Optional[Text] = None
+
+    @field_validator("stage_data")
+    @classmethod
+    def known_fields_have_the_right_type(cls, value: dict) -> dict:
+        return ForensicStageData(**value).model_dump(exclude_unset=True)
 
 class ForensicInvestigationResponse(BaseModel):
     id: str
@@ -123,28 +146,28 @@ class ForensicReportResponse(BaseModel):
     disclaimers: List[str]
 
 class CrimeSimulatorSubmitRequest(BaseModel):
-    scenario_id: str
-    ordered_timeline: List[str] = []
-    primary_suspect_id: str
-    identified_root_cause: str
+    scenario_id: Id
+    ordered_timeline: List[Id] = Field([], max_length=100)
+    primary_suspect_id: Id
+    identified_root_cause: Text
 
 class StegoDemoRequest(BaseModel):
-    secret_message: str = "CONFIDENTIAL_EVIDENCE_KEY_2026"
+    secret_message: Title = "CONFIDENTIAL_EVIDENCE_KEY_2026"
 
 class CipherToolRequest(BaseModel):
-    cipher_type: str  # 'base64', 'hex', 'caesar', 'sha_compare'
-    action: str  # 'encode', 'decode'
-    text: str
-    shift: Optional[int] = 3
+    cipher_type: Short  # 'base64', 'hex', 'caesar', 'sha_compare'
+    action: Short  # 'encode', 'decode'
+    text: Text
+    shift: Optional[int] = Field(3, ge=-1000, le=1000)
 
 class EvidenceSearchRequest(BaseModel):
-    query: str
-    case_id: Optional[str] = None
-    media_category: Optional[str] = None
+    query: Short
+    case_id: Optional[Id] = None
+    media_category: Optional[Short] = None
 
 class HashTextRequest(BaseModel):
-    text: str
-    expected_hash: Optional[str] = None
+    text: str = Field(max_length=1_000_000)
+    expected_hash: Optional[Digest] = None
 
 class HashResultResponse(BaseModel):
     input_type: str  # 'text' or 'file'
@@ -162,7 +185,6 @@ class HashResultResponse(BaseModel):
     verification_message: Optional[str] = None
 
 class HashVerifyRequest(BaseModel):
-    calculated_hash: str
-    expected_hash: str
-    algorithm: Optional[str] = "sha256"
-
+    calculated_hash: Digest
+    expected_hash: Digest
+    algorithm: Optional[Short] = "sha256"

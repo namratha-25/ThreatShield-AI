@@ -160,7 +160,8 @@ npm run dev
 - **Required Production Environment Variables**:
   - `ENVIRONMENT=production`
   - `DEMO_MODE=false` (set `true` only for controlled demonstration deployments)
-  - `JWT_SECRET=<strong-random-secret>`
+  - `JWT_SECRET=<strong-random-secret>` (the server refuses to start in production with the default or fewer than 32 characters; create one with `python -c "import secrets; print(secrets.token_urlsafe(48))"`)
+  - `TRUST_PROXY_HEADERS=true` only behind a reverse proxy that sets `X-Forwarded-For`, so rate limits and the audit log see the caller's address instead of the proxy's
   - `DATABASE_URL=postgresql+asyncpg://...` (supports Supabase/Neon PostgreSQL or local SQLite fallback)
   - `VITE_API_URL=https://<backend-host>/api`
 

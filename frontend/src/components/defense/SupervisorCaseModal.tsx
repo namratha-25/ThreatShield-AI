@@ -1,19 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { ShieldAlert, X, AlertCircle } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { investigatorLabel, useInvestigators } from '../../api/investigators';
+import { errorText } from '../../api/client';
 
 interface SupervisorCaseModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCaseCreated: (newCase: any) => void;
-  supervisorName?: string;
 }
 
 export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
   isOpen,
   onClose,
-  onCaseCreated,
-  supervisorName = 'Lead Supervisor Inspector Vikram Rathore'
+  onCaseCreated
 }) => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -25,25 +25,10 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
   const [suspectDomains, setSuspectDomains] = useState('');
   const [suspectHashes, setSuspectHashes] = useState('');
   const [selectedBadge, setSelectedBadge] = useState('INV-001');
-  const [investigators, setInvestigators] = useState<any[]>([
-    { badge_number: 'INV-001', full_name: 'Chief Investigator Alex Mercer', role: 'cyber_defense', email: 'inv001@threatshield.demo' },
-    { badge_number: 'INV-002', full_name: 'Cyber Detective Priya Sharma', role: 'cyber_defense', email: 'inv002@threatshield.demo' },
-    { badge_number: 'INV-003', full_name: 'Digital Crime Investigator Marcus Vance', role: 'digital_forensics', email: 'inv003@threatshield.demo' },
-  ]);
+  const { investigators, error: investigatorsError } = useInvestigators();
   const [dueDate, setDueDate] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch('/api/auth/investigators')
-      .then(res => res.ok ? res.json() : null)
-      .then(data => {
-        if (data && data.investigators && data.investigators.length > 0) {
-          setInvestigators(data.investigators);
-        }
-      })
-      .catch(() => {});
-  }, []);
 
   if (!isOpen) return null;
 
@@ -62,7 +47,6 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
       const ips = suspectIps.split(',').map(s => s.trim()).filter(Boolean);
       const domains = suspectDomains.split(',').map(s => s.trim()).filter(Boolean);
       const hashes = suspectHashes.split(',').map(s => s.trim()).filter(Boolean);
-      const inv = investigators.find(i => i.badge_number === selectedBadge) || investigators[0];
 
       const res = await fetch('/api/cases', {
         method: 'POST',
@@ -83,10 +67,7 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
             malicious_domains: domains,
             hashes: hashes
           },
-          assigned_investigator: inv.full_name,
-          assigned_investigator_name: inv.full_name,
-          assigned_investigator_badge: inv.badge_number,
-          assigned_by_name: supervisorName,
+          assigned_investigator_badge: selectedBadge,
           due_date: dueDate || undefined,
           initial_status: 'Newly Assigned'
         })
@@ -94,7 +75,7 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: 'Failed to create case' }));
-        throw new Error(err.detail || 'Failed to create case');
+        throw new Error(errorText(err.detail, 'Failed to create case'));
       }
 
       const data = await res.json();
@@ -131,10 +112,10 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 max-h-[80vh] overflow-y-auto space-y-4">
-          {error && (
+          {(error || investigatorsError) && (
             <div className="p-3 rounded-lg bg-statusRedBg border border-statusRedBorder text-xs text-statusRedText flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
+              <span>{error || investigatorsError}</span>
             </div>
           )}
 
@@ -270,9 +251,7 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
                 className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan"
               >
                 {investigators.map((i) => (
-                  <option key={i.badge_number} value={i.badge_number}>
-                    {i.badge_number}: {i.full_name} ({i.role?.replace('_', ' ')})
-                  </option>
+                  <option key={i.badge_number} value={i.badge_number}>{investigatorLabel(i)}</option>
                 ))}
               </select>
             </div>

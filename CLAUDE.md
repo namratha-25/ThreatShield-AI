@@ -24,8 +24,8 @@ detection, investigation assistance and awareness. Total: 42 points.
 `PORTING-TODO.md` lists work that is only on GitHub `main` and is not in this
 branch yet: Supabase Storage (`388580c`), the `database_types` UTC fix
 (`4c3d54a`), Postgres support (the `asyncpg` driver and Postgres-safe
-migrations), dependency upgrades (react-router-dom 7, vite 6) and the
-production JWT secret check. Check it before touching the same files.
+migrations) and dependency upgrades (react-router-dom 7, vite 6). Check it
+before touching the same files.
 
 ## Project structure
 
@@ -76,6 +76,11 @@ Roles → portals (`PORTAL_ROLES` in `frontend/src/types/index.ts`): `investigat
 
 Every new API route needs an entry in `ACCESS` in `backend/tests/test_role_matrix.py`,
 otherwise that test fails.
+
+Other rules for new routes (R4), each checked by a test in `backend/tests/test_r4_*.py`:
+- Give every request field a limit with the types in `schemas/common.py`.
+- Read uploads with `read_upload()` (`core/uploads.py`) and add `dependencies=[limit_uploads]`.
+- Log critical actions with `audit: AuditTrail = Depends()` and `await audit.log(ACTION, type, target, ...)`.
 
 ## Running on Windows
 
@@ -148,5 +153,6 @@ not the case on Windows, so use the commands above.
 - Demo account emails printed by `run_dev.sh` (`defense@threatshield.demo` …) do not
   match what `/api/auth/demo-accounts` returns (`inv001@`, `soc001@`,
   `supervisor@threatshield.demo` …). Trust the API.
-- Login and OTP are rate-limited to 5 attempts per 60 s (HTTP 429). Tests clear the limiter.
+- Rate limits per minute (HTTP 429): login, OTP and complaints 5, new cases 10, uploads and alert changes 20, scans 30.
+  Tests clear the limiter.
 - pytest-asyncio warns that `asyncio_default_fixture_loop_scope` is unset. The warning is harmless.

@@ -69,9 +69,9 @@ auth_rate_limiter = SlidingWindowRateLimiter(
 def extract_client_ip(request: Optional[Request]) -> str:
     if not request:
         return "unknown"
-    forwarded = request.headers.get("x-forwarded-for")
+    forwarded = request.headers.get("x-forwarded-for") if settings.TRUST_PROXY_HEADERS else None
     if forwarded:
-        return forwarded.split(",")[0].strip()
+        return forwarded.split(",")[-1].strip()  # the last one is added by the proxy, the others by the caller
     if request.client and request.client.host:
         return request.client.host
     return "unknown"

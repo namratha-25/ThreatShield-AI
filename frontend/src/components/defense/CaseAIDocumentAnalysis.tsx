@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { errorText } from '../../api/client';
 
 interface CaseAIDocumentAnalysisProps {
   caseId: string;
@@ -40,7 +41,7 @@ export const CaseAIDocumentAnalysis: React.FC<CaseAIDocumentAnalysisProps> = ({ 
       });
       if (!res.ok) {
         const errData = await res.json().catch(() => ({ detail: 'Failed to analyze documents' }));
-        throw new Error(errData.detail || 'Analysis failed');
+        throw new Error(errorText(errData.detail, 'Analysis failed'));
       }
       const data = await res.json();
       setAnalysis(data);
@@ -73,7 +74,7 @@ export const CaseAIDocumentAnalysis: React.FC<CaseAIDocumentAnalysisProps> = ({ 
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({ detail: 'AI Assistant query failed' }));
-        throw new Error(errData.detail || 'Query failed');
+        throw new Error(errorText(errData.detail, 'Query failed'));
       }
 
       const data = await res.json();

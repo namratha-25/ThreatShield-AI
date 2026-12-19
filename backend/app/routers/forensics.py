@@ -2,10 +2,10 @@ import os
 import uuid
 import json
 import datetime
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Request, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Path, Request, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, func, or_
-from typing import List, Optional, Dict, Any
+from typing import Annotated, List, Optional, Dict, Any
 
 from backend.app.database import get_db
 from backend.app.config import settings
@@ -30,9 +30,12 @@ from backend.app.schemas.forensics import (
     EvidenceSearchRequest,
     HashTextRequest,
     HashResultResponse,
-    HashVerifyRequest
+    HashVerifyRequest,
+    Digest
 )
-from backend.app.core.dependencies import require_role, record_audit
+from backend.app.core.dependencies import AuditTrail, limit_new_cases, limit_uploads, require_role, record_audit
+from backend.app.core.uploads import read_upload, safe_filename
+from backend.app.schemas.common import Id, Severity, Text, Title
 from backend.app.services.entity_service import store_file_entities
 from backend.app.services.evidence_integrity import check_stored_file
 from backend.app.services.forensic_report import build_forensic_report
@@ -96,11 +99,11 @@ async def list_forensic_cases(
     cases = result.scalars().all()
     return [c.to_dict() for c in cases]
 
-@router.post("/cases")
+@router.post("/cases", dependencies=[limit_new_cases])
 async def create_forensic_case(
-    title: str = Form(...),
-    description: Optional[str] = Form(None),
-    severity: str = Form("medium"),
+    title: Title = Form(...),
+    description: Optional[Text] = Form(None),
+    severity: Severity = Form("medium"),
     request: Request = None,
     current_user: User = Depends(forensics_guard),
     db: AsyncSession = Depends(get_db)
@@ -143,10 +146,10 @@ async def list_evidence(
     items = result.scalars().all()
     return [item.to_dict() for item in items]
 
-@router.post("/evidence/upload")
+@router.post("/evidence/upload", dependencies=[limit_uploads])
 async def upload_evidence(
-    case_id: Optional[str] = Form(None),
-    notes: Optional[str] = Form(None),
+    case_id: Optional[Id] = Form(None),
+    notes: Optional[Text] = Form(None),
     file: UploadFile = File(...),
     request: Request = None,
     current_user: User = Depends(forensics_guard),
@@ -190,14 +193,12 @@ async def upload_evidence(
     target_case_id = case.id
 
     # Read bytes securely
-    contents = await file.read()
-    if len(contents) == 0:
-        raise HTTPException(status_code=400, detail="Cannot ingest empty file.")
+    contents = await read_upload(file)  # any type: everything can be evidence
 
     # Generate unique evidence ID (format: EV-FOR-YYYY-XXXX)
-    safe_filename = file.filename or "evidence.bin"
+    original_name = safe_filename(file.filename, "evidence.bin")
     file_id = f"EV-FOR-{datetime.datetime.now().year}-{uuid.uuid4().hex[:6].upper()}"
-    stored_filename = f"{file_id}_{os.path.basename(safe_filename)}"
+    stored_filename = f"{file_id}_{original_name}"
     destination_path = os.path.join(settings.UPLOAD_DIR, stored_filename)
 
     with open(destination_path, "wb") as f:
@@ -206,16 +207,16 @@ async def upload_evidence(
     # Cryptographic Hashing
     hashes = ForensicsEngine.compute_hashes(contents)
     entropy = ForensicsEngine.calculate_shannon_entropy(contents)
-    metadata, mime_type = ForensicsEngine.extract_metadata(destination_path, safe_filename)
+    metadata, mime_type = ForensicsEngine.extract_metadata(destination_path, original_name)
     metadata["hashes"] = hashes
-    stego_res = ForensicsEngine.screen_steganography(contents, safe_filename)
-    deepfake_res = ForensicsEngine.screen_deepfake(destination_path, safe_filename)
+    stego_res = ForensicsEngine.screen_steganography(contents, original_name)
+    deepfake_res = ForensicsEngine.screen_deepfake(destination_path, original_name)
 
     # Create Evidence Item
     evidence = EvidenceItem(
         id=file_id,
         case_id=target_case_id,
-        filename=safe_filename,
+        filename=original_name,
         file_path=destination_path,
         file_size_bytes=len(contents),
         file_hash_sha256=hashes["sha256"],
@@ -228,7 +229,7 @@ async def upload_evidence(
         is_demo=False
     )
     db.add(evidence)
-    await store_file_entities(db, target_case_id, safe_filename, contents, "evidence", file_id)
+    await store_file_entities(db, target_case_id, original_name, contents, "evidence", file_id)
     await db.flush()
 
     # Link into active ForensicInvestigation if present
@@ -265,7 +266,7 @@ async def upload_evidence(
         user=current_user,
         details={
             "evidence_id": file_id,
-            "filename": safe_filename,
+            "filename": original_name,
             "sha256": hashes["sha256"],
             "sha512": hashes.get("sha512", ""),
             "size_bytes": len(contents),
@@ -283,10 +284,11 @@ async def get_evidence_item(
     case_id: Optional[str] = None,
     media_category: Optional[str] = None,
     current_user: User = Depends(forensics_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     if evidence_id == "export":
-        return await export_evidence_inventory(current_user=current_user, db=db)
+        return await export_evidence_inventory(current_user=current_user, db=db, audit=audit)
     if evidence_id == "search":
         return await search_evidence(q=q, case_id=case_id, media_category=media_category, current_user=current_user, db=db)
 
@@ -453,17 +455,21 @@ async def get_investigation_report_data(
 async def download_investigation_report_pdf(
     investigation_id: str,
     current_user: User = Depends(forensics_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     inv, case = await _investigation_and_case(db, investigation_id)
-    return _pdf_response(await build_forensic_report(db, case, inv, current_user.full_name))
+    response = _pdf_response(await build_forensic_report(db, case, inv, current_user.full_name))
+    await audit.log("REPORT_EXPORTED", "case", case.case_number, format="pdf")
+    return response
 
 @router.get("/reports/{case_id}/pdf")
 @router.get("/reports/{case_id}/download")
 async def download_case_forensic_report_pdf(
     case_id: str,
     current_user: User = Depends(forensics_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     case = (await db.execute(select(Case).where(or_(Case.id == case_id, Case.case_number == case_id)))).scalar_one_or_none()
     if not case:
@@ -472,14 +478,16 @@ async def download_case_forensic_report_pdf(
         inv = (await db.execute(select(ForensicInvestigation).where(
             ForensicInvestigation.case_id == case.id
         ).order_by(desc(ForensicInvestigation.created_at)))).scalars().first()
-    return _pdf_response(await build_forensic_report(db, case, inv, current_user.full_name))
+    response = _pdf_response(await build_forensic_report(db, case, inv, current_user.full_name))
+    await audit.log("REPORT_EXPORTED", "case", case.case_number, format="pdf")
+    return response
 
 @router.get("/evidence/{evidence_id}/download")
 async def download_evidence_file(
     evidence_id: str,
-    request: Request = None,
     current_user: User = Depends(forensics_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     stmt = select(EvidenceItem).where(EvidenceItem.id == evidence_id)
     res = await db.execute(stmt)
@@ -489,6 +497,7 @@ async def download_evidence_file(
 
     media_type = ev.mime_type or "application/octet-stream"
     from fastapi.responses import FileResponse
+    await audit.log("EVIDENCE_DOWNLOADED", "evidence", ev.id, filename=ev.filename, sha256=ev.file_hash_sha256)
     return FileResponse(
         path=ev.file_path,
         media_type=media_type,
@@ -529,7 +538,7 @@ async def submit_crime_investigation(
         identified_root_cause=payload.identified_root_cause
     )
 
-@router.post("/metadata/extract")
+@router.post("/metadata/extract", dependencies=[limit_uploads])
 async def extract_file_metadata(
     file: UploadFile = File(...),
     current_user: User = Depends(forensics_guard)
@@ -538,13 +547,8 @@ async def extract_file_metadata(
     Real file metadata and EXIF extraction.
     Honest reporting of missing/stripped EXIF and media characteristics.
     """
-    contents = await file.read()
-    if not contents:
-        raise HTTPException(status_code=400, detail="Cannot inspect empty file.")
-    if len(contents) > 25 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File exceeds 25MB limit.")
-
-    filename = file.filename or "evidence.bin"
+    contents = await read_upload(file)
+    filename = safe_filename(file.filename, "evidence.bin")
     file_id = str(uuid.uuid4())
     temp_path = os.path.join(settings.UPLOAD_DIR, f"temp_{file_id}_{os.path.basename(filename)}")
 
@@ -695,26 +699,24 @@ async def hash_text(
     )
 
 
-@router.post("/hash/file", response_model=HashResultResponse)
+@router.post("/hash/file", response_model=HashResultResponse, dependencies=[limit_uploads])
 async def hash_file(
     file: UploadFile = File(...),
-    expected_hash: Optional[str] = Form(None),
+    expected_hash: Optional[Digest] = Form(None),
     current_user: User = Depends(forensics_guard)
 ):
     """
     Computes authentic cryptographic digests (MD5, SHA-1, SHA-256, SHA-512) for an uploaded file.
     Optionally compares against an expected digest to verify integrity.
     """
-    contents = await file.read()
-    if len(contents) == 0:
-        raise HTTPException(status_code=400, detail="Cannot compute hash of empty file.")
+    contents = await read_upload(file)
     hashes = ForensicsEngine.compute_hashes(contents)
     match_info = _evaluate_hash_match(hashes, expected_hash)
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
 
     return HashResultResponse(
         input_type="file",
-        source_identifier=file.filename or "uploaded.bin",
+        source_identifier=safe_filename(file.filename, "uploaded.bin"),
         length_bytes=len(contents),
         char_count=None,
         md5=hashes["md5"],
@@ -835,11 +837,12 @@ async def get_active_forensic_investigation(
     return await _with_case_number(db, inv)
 
 
-@router.post("/investigations/create")
+@router.post("/investigations/create", dependencies=[limit_new_cases])
 async def create_forensic_investigation(
     payload: Optional[ForensicInvestigationCreate] = None,
     current_user: User = Depends(forensics_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     case_num = f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}"
     title = payload.title if payload else "Untitled forensic investigation"
@@ -865,13 +868,14 @@ async def create_forensic_investigation(
     await db.commit()
     await db.refresh(inv)
 
+    await audit.log("CASE_CREATED", "case", case.case_number, title=title, severity=priority)
     return await _with_case_number(db, inv)
 
 
 @router.post("/investigations/{investigation_id}/stage/{stage_num}")
 async def update_forensic_investigation_stage(
     investigation_id: str,
-    stage_num: int,
+    stage_num: Annotated[int, Path(ge=1, le=9)],
     payload: ForensicInvestigationStageUpdate,
     request: Request = None,
     current_user: User = Depends(forensics_guard),
@@ -951,7 +955,7 @@ async def update_forensic_investigation_stage(
 @router.post("/investigations/{investigation_id}/close")
 async def close_forensic_investigation(
     investigation_id: str,
-    closure_reason: Optional[str] = Form(None),
+    closure_reason: Optional[Text] = Form(None),
     request: Request = None,
     current_user: User = Depends(forensics_guard),
     db: AsyncSession = Depends(get_db)
@@ -1038,11 +1042,13 @@ async def search_evidence(
 @router.get("/evidence/export")
 async def export_evidence_inventory(
     current_user: User = Depends(forensics_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     stmt = select(EvidenceItem).order_by(desc(EvidenceItem.uploaded_at))
     res = await db.execute(stmt)
     items = res.scalars().all()
+    await audit.log("EVIDENCE_EXPORTED", "evidence", "inventory", items=len(items))
     return {
         "exported_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "exported_by": current_user.full_name,
@@ -1086,23 +1092,21 @@ async def verify_evidence_integrity(
 # FILE SIGNATURE (MAGIC BYTES) INSPECTION
 # ============================================================================
 
-@router.post("/tools/file-signature")
+@router.post("/tools/file-signature", dependencies=[limit_uploads])
 async def inspect_file_signature(
     file: UploadFile = File(...),
     current_user: User = Depends(forensics_guard)
 ):
-    contents = await file.read()
-    if len(contents) == 0:
-        raise HTTPException(status_code=400, detail="Cannot inspect empty file.")
-    diag = ForensicsEngine.identify_file_signature(contents, file.filename or "file.bin")
+    contents = await read_upload(file)
+    diag = ForensicsEngine.identify_file_signature(contents, safe_filename(file.filename, "file.bin"))
     diag["file_size_bytes"] = len(contents)
     import hashlib
     diag["sha256"] = hashlib.sha256(contents).hexdigest()
     return diag
 
 
-@router.post("/steganography/screen")
-@router.post("/tools/stego-scan")
+@router.post("/steganography/screen", dependencies=[limit_uploads])
+@router.post("/tools/stego-scan", dependencies=[limit_uploads])
 async def screen_file_steganography(
     file: UploadFile = File(...),
     current_user: User = Depends(require_role(["digital_forensics", "cyber_defense"]))
@@ -1111,10 +1115,8 @@ async def screen_file_steganography(
     Screens an uploaded image carrier for structural EOF anomalies, lossless LSB payloads, and Shannon entropy.
     Clearly disclaims limitations: discloses forensic boundaries for transform-domain steganography.
     """
-    contents = await file.read()
-    if len(contents) == 0:
-        raise HTTPException(status_code=400, detail="Cannot screen empty file.")
-    res = ForensicsEngine.screen_steganography(contents, file.filename or "image.jpg")
+    contents = await read_upload(file)
+    res = ForensicsEngine.screen_steganography(contents, safe_filename(file.filename, "image.jpg"))
     res["file_size_bytes"] = len(contents)
     return res
 

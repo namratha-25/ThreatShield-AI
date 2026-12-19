@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, ShieldAlert } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { errorText } from '../../api/client';
 
 interface CreateCaseModalProps {
   isOpen: boolean;
@@ -58,7 +59,7 @@ export const CreateCaseModal: React.FC<CreateCaseModalProps> = ({
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({ detail: 'Failed to create case' }));
-        throw new Error(errData.detail || 'Failed to create case');
+        throw new Error(errorText(errData.detail, 'Failed to create case'));
       }
 
       const data = await res.json();

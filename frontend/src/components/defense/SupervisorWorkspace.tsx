@@ -10,11 +10,12 @@ import {
 } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
-import { SimulatedBadge } from '../ui/SimulatedBadge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { Case } from '../../types';
 import { apiRequest } from '../../api/client';
+import { investigatorLabel, useInvestigators } from '../../api/investigators';
+import { useAuth } from '../../context/AuthContext';
 import { CrossCaseIntelligenceView } from '../cases/CrossCaseIntelligenceView';
 
 interface SupervisorWorkspaceProps {
@@ -23,10 +24,12 @@ interface SupervisorWorkspaceProps {
 }
 
 export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSelectCase, onRefreshCases }) => {
+  const { user } = useAuth();
   const [metrics, setMetrics] = useState<any>(null);
   const [cases, setCases] = useState<Case[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCaseToAssign, setSelectedCaseToAssign] = useState<Case | null>(null);
+  const { investigators, error: investigatorsError } = useInvestigators(cases); // again after each change
   const [assignedBadge, setAssignedBadge] = useState('INV-001');
   const [isAssigning, setIsAssigning] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
@@ -66,25 +69,17 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
     setIsAssigning(true);
     setFeedbackMsg(null);
 
-    const officers: Record<string, { name: string; badge: string }> = {
-      'INV-001': { name: 'Chief Investigator Alex Mercer', badge: 'INV-001' },
-      'INV-002': { name: 'Cyber Detective Priya Sharma', badge: 'INV-002' },
-      'INV-003': { name: 'Digital Crime Investigator Marcus Vance', badge: 'INV-003' }
-    };
-    const chosen = officers[assignedBadge] || officers['INV-001'];
-
     try {
       const res = await apiRequest<any>(`/cases/${selectedCaseToAssign.id}/assign`, {
         method: 'PATCH',
         body: JSON.stringify({
-          investigator_badge: chosen.badge,
-          investigator_name: chosen.name,
-          reason: `Supervisory assignment to ${chosen.name} (${chosen.badge}) by Lead Supervisor Inspector Vikram Rathore based on specialization.`
+          investigator_badge: assignedBadge,
+          reason: 'Assigned by the supervisor from the Supervisor workspace.'
         })
       });
 
       if (res.success || res.case) {
-        setFeedbackMsg(`Case ${selectedCaseToAssign.case_number} assigned to ${chosen.name}.`);
+        setFeedbackMsg(`Case ${selectedCaseToAssign.case_number} assigned to ${res.case.assigned_investigator_name}.`);
         setSelectedCaseToAssign(null);
         await fetchSupervisorData();
         if (onRefreshCases) onRefreshCases();
@@ -212,7 +207,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
             </span>
           </div>
           <p className="text-xs text-[#92400E] dark:text-[#D97706]">
-            Inspector General Vikram Rathore: Departmental oversight, specialization-based officer assignment, directive enforcement, and formal dossier closure approval.
+            {user?.full_name}: Departmental oversight, specialization-based officer assignment, directive enforcement, and formal dossier closure approval.
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -287,70 +282,30 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
               <span className="text-xs font-bold text-[#1B3322] dark:text-[#E2EDE3] uppercase tracking-wider flex items-center gap-1.5">
                 <Users className="w-4 h-4 text-[#3D5A45]" /> Departmental Caseload & Allocation
               </span>
-              <SimulatedBadge />
             </div>
 
-            <p className="text-xs text-[#5E7262] dark:text-[#8FA192]">
-              Sample workloads. They are not counted from the case database.
-            </p>
+            <p className="text-xs text-[#5E7262] dark:text-[#8FA192]">Open cases of every active investigator, counted now.</p>
+            {investigatorsError && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{investigatorsError}</p>}
 
             <div className="space-y-3">
-              {/* Officer 1 */}
-              <div className="p-3.5 rounded-xl bg-[#F7F9F5] dark:bg-[#152017] border border-[#CFD8CC] dark:border-[#2E3E30] flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] font-bold text-[#3D5A45] bg-[#E8EFE5] dark:bg-[#253728] px-1.5 py-0.5 rounded">
-                      INV-001
+              {investigators.map((officer) => (
+                <div key={officer.badge_number} className="p-3.5 rounded-xl bg-[#F7F9F5] dark:bg-[#152017] border border-[#CFD8CC] dark:border-[#2E3E30] flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[10px] font-bold text-[#3D5A45] dark:text-[#8BB094] bg-[#E8EFE5] dark:bg-[#253728] px-1.5 py-0.5 rounded whitespace-nowrap">
+                        {officer.badge_number}
+                      </span>
+                      <span className="font-bold text-xs text-[#1B3322] dark:text-[#E2EDE3]">{officer.full_name}</span>
+                    </div>
+                    <span className="text-[11px] text-[#5E7262] dark:text-[#8FA192] block mt-0.5">
+                      {officer.specialization || officer.designation}
                     </span>
-                    <span className="font-bold text-xs text-[#1B3322] dark:text-[#E2EDE3]">Chief Investigator Alex Mercer</span>
                   </div>
-                  <span className="text-[11px] text-[#5E7262] dark:text-[#8FA192] block mt-0.5">
-                    Financial Fraud & UPI Syndicates • Assigned Case: <strong>CAS-2026-7820</strong>
+                  <span className="font-mono text-xs font-extrabold text-[#3D5A45] dark:text-[#8BB094] whitespace-nowrap">
+                    {officer.active_cases} Active
                   </span>
                 </div>
-                <div className="text-right">
-                  <span className="font-mono text-xs font-extrabold text-[#3D5A45] dark:text-[#8BB094] block">1 Active</span>
-                  <span className="text-[10px] text-[#166534] font-semibold">Sample</span>
-                </div>
-              </div>
-
-              {/* Officer 2 */}
-              <div className="p-3.5 rounded-xl bg-[#F7F9F5] dark:bg-[#152017] border border-[#CFD8CC] dark:border-[#2E3E30] flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] font-bold text-[#2563EB] bg-[#EBF3FC] dark:bg-[#1B2B38] px-1.5 py-0.5 rounded">
-                      INV-002
-                    </span>
-                    <span className="font-bold text-xs text-[#1B3322] dark:text-[#E2EDE3]">Cyber Detective Priya Sharma</span>
-                  </div>
-                  <span className="text-[11px] text-[#5E7262] dark:text-[#8FA192] block mt-0.5">
-                    Network Intrusion & Phishing Gateways • Assigned Case: <strong>CAS-2026-0814</strong>
-                  </span>
-                </div>
-                <div className="text-right">
-                  <span className="font-mono text-xs font-extrabold text-[#2563EB] block">1 Active</span>
-                  <span className="text-[10px] text-[#166534] font-semibold">Sample</span>
-                </div>
-              </div>
-
-              {/* Officer 3 */}
-              <div className="p-3.5 rounded-xl bg-[#F7F9F5] dark:bg-[#152017] border border-[#CFD8CC] dark:border-[#2E3E30] flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] font-bold text-[#D97706] bg-[#FEF3C7] dark:bg-[#382F1B] px-1.5 py-0.5 rounded">
-                      INV-003
-                    </span>
-                    <span className="font-bold text-xs text-[#1B3322] dark:text-[#E2EDE3]">Investigator Marcus Vance</span>
-                  </div>
-                  <span className="text-[11px] text-[#5E7262] dark:text-[#8FA192] block mt-0.5">
-                    Threat Intelligence & Extortion Syndicates • Capacity Available
-                  </span>
-                </div>
-                <div className="text-right">
-                  <span className="font-mono text-xs font-extrabold text-[#5E7262] block">0 Active</span>
-                  <span className="text-[10px] text-[#2563EB] font-semibold">Sample</span>
-                </div>
-              </div>
+              ))}
             </div>
           </Card>
 
@@ -560,9 +515,9 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                 onChange={(e) => setAssignedBadge(e.target.value)}
                 className="w-full p-2.5 rounded-lg border border-[#CFD8CC] dark:border-[#2E3E30] bg-[#F7F9F5] dark:bg-[#152017] text-[#1B3322] dark:text-[#E2EDE3]"
               >
-                <option value="INV-001">Chief Investigator Alex Mercer (INV-001) — Financial Fraud, UPI Scams & Telegram Syndicates</option>
-                <option value="INV-002">Cyber Detective Priya Sharma (INV-002) — Network Intrusion & Phishing Analysis</option>
-                <option value="INV-003">Investigator Marcus Vance (INV-003) — Threat Intelligence & Counter-Extortion</option>
+                {investigators.map((officer) => (
+                  <option key={officer.badge_number} value={officer.badge_number}>{investigatorLabel(officer)}</option>
+                ))}
               </select>
             </div>
 

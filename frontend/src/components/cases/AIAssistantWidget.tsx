@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Bot, Send, Sparkles, ShieldCheck, Link2, ArrowRight, AlertCircle } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { errorText } from '../../api/client';
 
 interface AIAssistantWidgetProps {
   caseId: string;
@@ -52,7 +53,7 @@ export const AIAssistantWidget: React.FC<AIAssistantWidgetProps> = ({
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({ detail: 'Failed to query assistant' }));
-        throw new Error(err.detail || 'Assistant request failed');
+        throw new Error(errorText(err.detail, 'Assistant request failed'));
       }
 
       const data = await res.json();
