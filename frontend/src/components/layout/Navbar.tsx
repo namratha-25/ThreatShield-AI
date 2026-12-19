@@ -7,6 +7,7 @@ import { Modal } from '../ui/Modal';
 import { BrandLogo } from '../ui/BrandLogo';
 import { ThemeToggle } from './ThemeToggle';
 import { PersonnelProfileCard } from './PersonnelProfileCard';
+import { NotificationDropdown } from '../defense/NotificationDropdown';
 
 export const Navbar: React.FC = () => {
   const { user, logout, isAuthenticated } = useAuth();
@@ -79,6 +80,9 @@ export const Navbar: React.FC = () => {
 
           {isAuthenticated && user ? (
             <div className="flex items-center gap-1.5 sm:gap-3">
+              {(user.role === 'citizen' || user.role === 'public_safety') && (
+                <NotificationDropdown key={user.id} onSelectAlert={() => navigate('/safety?tab=alerts')} />
+              )}
               <button
                 type="button"
                 onClick={() => setIsProfileModalOpen(true)}

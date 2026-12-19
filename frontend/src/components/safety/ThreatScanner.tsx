@@ -174,7 +174,7 @@ export const ThreatScanner: React.FC = () => {
     document.getElementById(`scan-tab-${next}`)?.focus();
   };
 
-  const scan = async (value: string | File | null) => {
+  const scan = async (value: string | File | null, isSample = false) => {
     clear();
     const form = new FormData();
     if (tab === 'message') {
@@ -189,6 +189,7 @@ export const ThreatScanner: React.FC = () => {
       if (!value.size) return setError('The file is empty.');
       form.append('file', value);
     }
+    if (isSample) form.append('sample', 'true'); // demo data is not counted in the weekly digest
     const id = latest.current;
     setBusy(true);
     try {
@@ -211,7 +212,7 @@ export const ThreatScanner: React.FC = () => {
     if (tab !== 'file') {
       const text = sample.text ?? '';
       (tab === 'message' ? setMessage : setUrl)(text);
-      return scan(text);
+      return scan(text, true);
     }
     clear();
     const id = latest.current;
@@ -229,7 +230,7 @@ export const ThreatScanner: React.FC = () => {
       transfer.items.add(picked);
       if (fileInput.current) fileInput.current.files = transfer.files;
       setFile(picked);
-      await scan(picked);
+      await scan(picked, true);
     } catch (err) {
       if (id === latest.current) { setBusy(false); setError(err instanceof Error ? err.message : 'The demo file could not be loaded.'); }
     }

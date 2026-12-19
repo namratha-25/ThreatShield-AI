@@ -5,7 +5,7 @@ from backend.app.config import settings
 from backend.app.database import engine, Base, AsyncSessionLocal, run_safe_migrations
 from backend.app.services.seeder import seed_database
 from backend.app.core.rate_limit import auth_rate_limiter
-from backend.app.services import threat_intel
+from backend.app.services import scam_digest, threat_intel
 
 
 @pytest.fixture(autouse=True)
@@ -27,6 +27,16 @@ def no_real_virustotal(monkeypatch):
     threat_intel.reset()
     yield
     threat_intel.reset()
+
+
+@pytest.fixture(autouse=True)
+def no_real_alerts(monkeypatch):
+    """No test may send email, or add its scans to the weekly digest of the database in use."""
+    async def ignore(*args):
+        pass
+
+    monkeypatch.setattr(scam_digest, "record_scan", ignore)
+    monkeypatch.setattr(settings, "SMTP_HOST", "")
 
 
 @pytest.fixture(scope="session", autouse=True)

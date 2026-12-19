@@ -53,6 +53,13 @@ class Settings(BaseSettings):
     # Optional VirusTotal lookups for /api/scan. SecretStr, so printing the settings does not show it.
     VIRUSTOTAL_API_KEY: SecretStr = SecretStr("")
 
+    # Optional email for the weekly scam alerts. Emails are skipped while any of these is empty.
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587  # 587 uses STARTTLS, 465 uses SSL
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: SecretStr = SecretStr("")
+    SMTP_FROM: str = ""
+
     # Uploads directory
     UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", "./uploads")
     DATA_DIR: str = os.getenv("DATA_DIR", "./data")

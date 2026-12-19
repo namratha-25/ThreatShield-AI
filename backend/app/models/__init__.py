@@ -17,6 +17,7 @@ from backend.app.models.steganography import SteganographyInvestigation
 from backend.app.models.otp import OTPChallenge
 from backend.app.models.scam_room import ScamRoomProgress
 from backend.app.models.quiz import QuizSession, QuizAttempt
+from backend.app.models.scam_alert import AlertDelivery, AlertSubscription, ScamAlert, ScamScanStat
 
 __all__ = [
     "User",
@@ -31,6 +32,10 @@ __all__ = [
     "ScamRoomProgress",
     "QuizSession",
     "QuizAttempt",
+    "AlertDelivery",
+    "AlertSubscription",
+    "ScamAlert",
+    "ScamScanStat",
     "CitizenComplaint",
     "CaseMessage",
     "Incident",

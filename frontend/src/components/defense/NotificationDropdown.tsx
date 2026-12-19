@@ -2,12 +2,18 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Bell, Check, CheckCheck, Clock, ShieldAlert, FileText, AlertTriangle } from 'lucide-react';
 import { Notification } from '../../types';
 import { Badge } from '../ui/Badge';
+import { NOTIFICATIONS_CHANGED } from '../safety/alertText';
+
+/** The API sends UTC times without a zone. */
+const utcDate = (iso: string) => new Date(/Z$|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`);
 
 interface NotificationDropdownProps {
   onSelectCase?: (caseId: string) => void;
+  /** Set for citizens: opens the weekly scam alerts. */
+  onSelectAlert?: () => void;
 }
 
-export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSelectCase }) => {
+export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSelectCase, onSelectAlert }) => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [isOpen, setIsOpen] = useState<boolean>(false);
@@ -18,7 +24,11 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
   useEffect(() => {
     fetchNotifications();
     const interval = setInterval(fetchNotifications, 10000);
-    return () => clearInterval(interval);
+    window.addEventListener(NOTIFICATIONS_CHANGED, fetchNotifications);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener(NOTIFICATIONS_CHANGED, fetchNotifications);
+    };
   }, [filterUnreadOnly]);
 
   useEffect(() => {
@@ -61,6 +71,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
           prev.map(n => (n.id === id ? { ...n, is_read: true, read_at: new Date().toISOString() } : n))
         );
         setUnreadCount(prev => Math.max(0, prev - 1));
+        window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
       }
     } catch (err) {
       console.error('Failed to mark notification read:', err);
@@ -78,6 +89,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
       if (res.ok) {
         setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
         setUnreadCount(0);
+        window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
       }
     } catch (err) {
       console.error('Failed to mark all notifications read:', err);
@@ -93,6 +105,9 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
     if (notif.case_id && onSelectCase) {
       onSelectCase(notif.case_id);
       setIsOpen(false);
+    } else if (notif.notification_type === 'scam_alert' && onSelectAlert) {
+      onSelectAlert();
+      setIsOpen(false);
     }
   };
 
@@ -100,6 +115,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
     switch (type) {
       case 'case_assignment':
         return <ShieldAlert className="w-4 h-4 text-electricCyan" />;
+      case 'scam_alert':
       case 'supervisor_instruction':
         return <AlertTriangle className="w-4 h-4 text-amber-400" />;
       case 'file_upload':
@@ -115,7 +131,9 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="relative p-2 rounded-xl bg-secondaryBg hover:bg-cardBg border border-shieldBorder text-secondaryText hover:text-primaryText transition flex items-center justify-center focus:outline-none focus:ring-1 focus:ring-electricCyan"
-        title="Case Notifications & Supervisor Directives"
+        title={onSelectAlert ? 'Notifications' : 'Case Notifications & Supervisor Directives'}
+        aria-label={`Notifications, ${unreadCount} unread`}
+        aria-expanded={isOpen}
       >
         <Bell className="w-5 h-5" />
         {unreadCount > 0 && (
@@ -126,7 +144,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-cardBg border border-shieldBorder shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 mt-2 sm:w-96 rounded-2xl bg-cardBg border border-shieldBorder shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-shieldBorder bg-secondaryBg/80">
             <div className="flex items-center gap-2">
@@ -184,7 +202,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
                     <div className="flex items-center justify-between gap-1 mb-1">
                       <h4 className="text-xs font-semibold text-primaryText truncate">{notif.title}</h4>
                       <span className="text-[10px] text-secondaryText shrink-0 font-mono">
-                        {new Date(notif.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {utcDate(notif.created_at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
                     <p className="text-[11px] text-secondaryText line-clamp-2 leading-relaxed mb-1.5">
@@ -223,7 +241,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
 
           {/* Footer */}
           <div className="p-2 border-t border-shieldBorder bg-secondaryBg/40 text-center text-[10px] text-secondaryText font-mono">
-            Directives & Assignment Updates Sync Live
+            {onSelectAlert ? 'Select a scam alert to read it in full' : 'Directives & Assignment Updates Sync Live'}
           </div>
         </div>
       )}

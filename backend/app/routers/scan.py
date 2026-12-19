@@ -2,13 +2,13 @@ import hashlib
 import time
 from typing import Optional
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.routing import APIRoute
 
 from backend.app.core.rate_limit import auth_rate_limiter, extract_client_ip
 from backend.app.schemas.scan import ScanResponse
-from backend.app.services import scanner, threat_intel
+from backend.app.services import scam_digest, scanner, threat_intel
 
 MAX_FILE = 10 * 1024 * 1024
 MAX_BODY = MAX_FILE + 64 * 1024    # room for the form around the file
@@ -56,11 +56,16 @@ async def demo_malware_sample():
 @router.post("/scan", response_model=ScanResponse)
 async def scan(
     request: Request,
+    background: BackgroundTasks,
     message: Optional[str] = Form(None, description="Text of an SMS, WhatsApp message or email"),
     url: Optional[str] = Form(None, description="A web link"),
     file: Optional[UploadFile] = File(None, description="Any file up to 10 MB. Only its SHA-256 is checked; it is not kept"),
+    sample: bool = Form(False, description="True for the built-in demo samples, which are not counted in the weekly digest"),
 ):
-    """Scans one message, link or file. Send a form with exactly one of the three fields."""
+    """
+    Scans one message, link or file. Send a form with exactly one of the three fields.
+    For the weekly scam digest, a risky result is counted by scam type only. The content is not stored.
+    """
     started = time.perf_counter()
     auth_rate_limiter.check_and_record(
         f"scan:ip:{extract_client_ip(request)}", max_attempts=SCANS_PER_MINUTE, window_seconds=60,
@@ -92,4 +97,6 @@ async def scan(
         result = await scanner.scan_hash(digest.hexdigest())
         result["file_name"] = (file.filename or "")[:255]
 
+    if not sample:
+        background.add_task(scam_digest.record_scan, result["type"], message or url or "", result["verdict"])
     return {**result, "time_ms": round((time.perf_counter() - started) * 1000)}

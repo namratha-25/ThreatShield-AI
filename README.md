@@ -109,6 +109,12 @@ ThreatShield-AI enforces backend Role-Based Access Control (RBAC) across dedicat
   - **Stage 3 (After Payment)**: Immediate containment playbook featuring the National Cybercrime Helpline **1930** and direct guidance for **https://cybercrime.gov.in**.
 - **Playable Cyber Awareness Game**:
   - Interactive scenario-based roleplaying game across 4 levels (delivery phish, Telegram job scam, voice clone scam, power bill cutoff) with personalized report card.
+- **Weekly Scam Alerts**:
+  - Citizens subscribe in the **Scam Alerts** tab and choose English or Telugu. Alerts arrive as in-app notifications (bell with an unread badge) and, if SMTP is configured, by email to subscribers who give an address.
+  - Every Monday at 9:00 AM IST a scheduled job sends a digest of the last 7 days plus all published alerts. An admin writes and publishes alerts in the same tab, and can send at once with **Send this week's alerts now**.
+  - The digest counts scam types and red-flag words from fixed lists, based on risky Threat Scanner results and citizen complaints. Scanned text and links are never stored. Built-in samples and `[DEMO DATA]` complaints are not counted.
+  - The job runs inside the backend. If the backend is down for more than an hour after Monday 9:00, that week is not sent automatically; use the button.
+  - Email settings (`.env`): `SMTP_HOST`, `SMTP_PORT` (587 for STARTTLS, 465 for SSL), `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`. If any is empty, email is skipped and the skip is logged.
 
 ---
 

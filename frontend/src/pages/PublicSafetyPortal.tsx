@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { 
   ShieldCheck, 
   AlertTriangle, 
   PhoneCall, 
   CreditCard, 
   ArrowRight, 
+  Bell,
   Sparkles, 
   FolderHeart, 
   Lock, 
@@ -37,6 +39,7 @@ import { Button } from '../components/ui/Button';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { CaseConversationThread } from '../components/cases/CaseConversationThread';
 import { AwarenessQuiz } from '../components/safety/AwarenessQuiz';
+import { ScamAlerts } from '../components/safety/ScamAlerts';
 import { ThreatScanner } from '../components/safety/ThreatScanner';
 import { LiveScamRoom } from '../components/safety/LiveScamRoom';
 import type { ComplaintPrefill } from '../components/safety/scamRoom';
@@ -45,7 +48,16 @@ import { useAuth } from '../context/AuthContext';
 
 export const PublicSafetyPortal: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
-  const [activeTab, setActiveTab] = useState<'threat_scanner' | 'scam_checker' | 'password_strength' | 'url_detector' | 'upi_shield' | 'deepfake_screen' | 'audio_screen' | 'game' | 'deepfake_guide' | 'my_cases' | 'file_complaint' | 'track_complaint'>('scam_checker');
+  const [activeTab, setActiveTab] = useState<'threat_scanner' | 'scam_alerts' | 'scam_checker' | 'password_strength' | 'url_detector' | 'upi_shield' | 'deepfake_screen' | 'audio_screen' | 'game' | 'deepfake_guide' | 'my_cases' | 'file_complaint' | 'track_complaint'>('scam_checker');
+
+  // The notification bell links to /safety?tab=alerts
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get('tab') === 'alerts') {
+      setActiveTab('scam_alerts');
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   // Citizen Authentication & Complaints State
   const [citizenComplaints, setCitizenComplaints] = useState<any[]>([]);
@@ -696,6 +708,18 @@ export const PublicSafetyPortal: React.FC = () => {
         >
           <Shield className="w-3.5 h-3.5 shrink-0" />
           <span>Threat Scanner</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('scam_alerts')}
+          className={`flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+            activeTab === 'scam_alerts'
+              ? 'bg-[#DCE5D4] dark:bg-[#27372C] text-forestGreen border border-forestGreen/50 font-bold shadow-xs'
+              : 'text-secondaryText hover:text-primaryText hover:bg-secondaryBg border border-transparent'
+          }`}
+        >
+          <Bell className="w-3.5 h-3.5 shrink-0" />
+          <span>Scam Alerts</span>
         </button>
         <button
           type="button"
@@ -1467,6 +1491,9 @@ export const PublicSafetyPortal: React.FC = () => {
 
       {/* THREAT SCANNER */}
       {activeTab === 'threat_scanner' && <ThreatScanner />}
+
+      {/* WEEKLY SCAM ALERTS */}
+      {activeTab === 'scam_alerts' && <ScamAlerts />}
 
       {/* TAB 1: AI SCAM CHECKER */}
       {activeTab === 'scam_checker' && (

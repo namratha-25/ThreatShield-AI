@@ -10,8 +10,9 @@ from backend.app.config import settings
 from backend.app.database import engine, Base, AsyncSessionLocal
 from backend.app.ml.classifier import load_models
 from backend.app.services import threat_intel
+from backend.app.services.scam_alert_service import create_scheduler
 from backend.app.services.seeder import seed_database
-from backend.app.routers import auth, defense, forensics, safety, audit, complaints, cases, intelligence, notifications, internal_messaging, steganography, quiz, scan
+from backend.app.routers import auth, defense, forensics, safety, audit, complaints, cases, intelligence, notifications, internal_messaging, steganography, quiz, scan, scam_alerts
 
 # Configure logging
 logging.basicConfig(
@@ -42,10 +43,14 @@ async def lifespan(app: FastAPI):
     load_models()
     threat_intel.load_lists()
 
+    app.state.scheduler = create_scheduler()
+    app.state.scheduler.start()
+
     logger.info("ThreatShield-AI core engine initialized and ready.")
     yield
     # Shutdown
     logger.info("Shutting down ThreatShield-AI backend...")
+    app.state.scheduler.shutdown(wait=False)
     await engine.dispose()
 
 
@@ -105,6 +110,7 @@ app.include_router(forensics.router, prefix=settings.API_PREFIX)
 app.include_router(safety.router, prefix=settings.API_PREFIX)
 app.include_router(quiz.router, prefix=settings.API_PREFIX)
 app.include_router(scan.router, prefix=settings.API_PREFIX)
+app.include_router(scam_alerts.router, prefix=settings.API_PREFIX)
 app.include_router(audit.router, prefix=settings.API_PREFIX)
 app.include_router(complaints.router, prefix=settings.API_PREFIX)
 app.include_router(cases.router, prefix=settings.API_PREFIX)
