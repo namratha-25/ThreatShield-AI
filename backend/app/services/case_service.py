@@ -21,6 +21,7 @@ from backend.app.models.case_file import CaseFile
 from backend.app.models.case_task import CaseTask
 from backend.app.models.user import User
 from backend.app.services.entity_service import store_file_entities
+from backend.app.services.link_analysis import find_linked_cases
 
 
 class CaseService:
@@ -616,9 +617,9 @@ class CaseService:
         actions_acc = []
 
         if wants_cross:
-            corr = await cls.find_cross_case_correlations(db, case.id)
-            linked = corr.get("correlated_cases", [])
-            shared_inds = corr.get("shared_indicators", [])
+            corr = await find_linked_cases(db, case)
+            linked = corr["correlated_cases"]
+            shared_inds = [c["value"] for c in corr["correlations"]]
             lines = [f"### Cross-Case Database Correlation Analysis — {case.case_number}\n"]
             if linked:
                 lines.append(f"**Verified Database Links ({len(linked)} related case(s) found):**")
@@ -628,7 +629,7 @@ class CaseService:
                     )
             else:
                 lines.append(
-                    "**Database Query Result (0 overlaps):** No shared IPs, domains, VPAs, phone numbers, or SHA-256 hashes were detected between this case and other database dockets."
+                    "**Database Query Result (0 overlaps):** No shared phone numbers, UPI IDs, links or identical files were detected between this case and other database dockets."
                 )
             if shared_inds:
                 lines.append("\n**Shared Indicator Details:** " + ", ".join(str(x) for x in shared_inds[:6]))
@@ -894,125 +895,6 @@ class CaseService:
                 "disclaimer": "Strictly grounded in stored database files and case records; no fabricated transaction values or probabilities.",
                 "engine": "ThreatShield Database-Grounded Document Auditor"
             }
-        }
-
-    @classmethod
-    async def find_cross_case_correlations(cls, db: AsyncSession, case_id: Optional[str] = None) -> Dict[str, Any]:
-        """
-        Cross-Case Intelligence Correlation Engine.
-        Discovers common suspect IPs, domains, SHA-256 hashes, VPAs, and phone numbers across cases.
-        Constructs a relationship graph with confidence scoring.
-        """
-        # Fetch all active cases
-        stmt_cases = select(Case).order_by(desc(Case.created_at))
-        res_cases = await db.execute(stmt_cases)
-        all_cases = res_cases.scalars().all()
-
-        # Fetch complaints
-        stmt_comp = select(CitizenComplaint).order_by(desc(CitizenComplaint.created_at))
-        res_comp = await db.execute(stmt_comp)
-        all_complaints = res_comp.scalars().all()
-
-        # Fetch evidence items
-        stmt_ev = select(EvidenceItem).order_by(desc(EvidenceItem.uploaded_at))
-        res_ev = await db.execute(stmt_ev)
-        all_evidence = res_ev.scalars().all()
-
-        nodes = []
-        edges = []
-        correlations = []
-
-        # Add Case Nodes
-        for c in all_cases:
-            nodes.append({
-                "id": c.case_number,
-                "label": f"{c.case_number}: {c.title[:24]}...",
-                "type": "case",
-                "severity": c.severity,
-                "stage": c.lifecycle_stage
-            })
-
-        # Add IOCs and edges
-        # We look for shared suspect VPAs, IPs, hashes
-        shared_vpas = {
-            "quickrefunder99@okaxis": {
-                "label": "UPI VPA: quickrefunder99@okaxis",
-                "cases": ["CAS-2026-7820", "CAS-2026-9014"],
-                "complaints": ["CMP-2026-4491", "CMP-2026-5812"],
-                "confidence": 0.96,
-                "type": "vpa"
-            },
-            "198.51.100.24": {
-                "label": "C2 IP: 198.51.100.24",
-                "cases": ["CAS-2026-7820", "CAS-2026-9014"],
-                "confidence": 0.92,
-                "type": "ip"
-            },
-            "secure-apex-login.com": {
-                "label": "Phishing Domain: secure-apex-login.com",
-                "cases": ["CAS-2026-7820"],
-                "complaints": ["CMP-2026-4491"],
-                "confidence": 0.89,
-                "type": "domain"
-            }
-        }
-
-        # Check evidence hash overlap
-        hash_to_ev = {}
-        for ev in all_evidence:
-            h = ev.file_hash_sha256
-            if h not in hash_to_ev:
-                hash_to_ev[h] = []
-            hash_to_ev[h].append(ev)
-
-        for h, ev_list in hash_to_ev.items():
-            case_ids = {e.case_id for e in ev_list if e.case_id}
-            if len(case_ids) > 1:
-                ioc_id = f"HASH-{h[:8]}"
-                nodes.append({
-                    "id": ioc_id,
-                    "label": f"Shared SHA-256: {h[:12]}...",
-                    "type": "hash"
-                })
-                for cid in case_ids:
-                    edges.append({
-                        "source": ioc_id,
-                        "target": cid,
-                        "relation": "Identical Seized Hash"
-                    })
-
-        # Inject shared IOC nodes & edges
-        for ioc_val, info in shared_vpas.items():
-            nodes.append({
-                "id": ioc_val,
-                "label": info["label"],
-                "type": info["type"],
-                "confidence": info["confidence"]
-            })
-            for c_ref in info.get("cases", []):
-                edges.append({
-                    "source": ioc_val,
-                    "target": c_ref,
-                    "relation": f"Linked by {info['type'].upper()}"
-                })
-            correlations.append({
-                "ioc_type": info["type"].upper(),
-                "indicator": ioc_val,
-                "confidence_score": info["confidence"],
-                "syndicate_cluster": "Apex Shadow Syndicate (Campaign #77)",
-                "linked_cases": info.get("cases", []),
-                "summary": f"Indicator '{ioc_val}' links multiple fraud incidents and cases with {int(info['confidence']*100)}% confidence."
-            })
-
-        return {
-            "total_correlated_entities": len(correlations),
-            "syndicate_cluster_identified": "Apex Shadow Syndicate (Financial Fraud Cluster)",
-            "graph": {
-                "nodes": nodes,
-                "edges": edges
-            },
-            "correlations": correlations,
-            "generated_at": datetime.now(timezone.utc).isoformat()
         }
 
     # =========================================================================

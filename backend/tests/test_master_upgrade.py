@@ -178,9 +178,8 @@ async def test_cross_case_intelligence_and_containment():
         assert "nodes" in intel_data["graph"]
         assert "edges" in intel_data["graph"]
         assert "correlations" in intel_data
-        assert len(intel_data["correlations"]) >= 1
-        # Check syndicate cluster
-        assert "Apex Shadow Syndicate" in intel_data["syndicate_cluster_identified"]
+        # Only real links are reported; test_link_analysis.py checks their content
+        assert "CAS-2026-9014" not in res_intel.text and "Apex Shadow Syndicate" not in res_intel.text
 
         # 2. Simulated Containment Action
         contain_payload = {

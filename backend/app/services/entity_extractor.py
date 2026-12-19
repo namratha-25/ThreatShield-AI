@@ -61,15 +61,16 @@ _UPI = re.compile(r"(?<![A-Za-z0-9._@*+-])([A-Za-z0-9][A-Za-z0-9._-]*)(@| @ )([A
 _UPI_CUE = re.compile(r"upi|vpa|bhim|g\s?pay|google pay|phone\s?pe|paytm|యూపీఐ|యుపిఐ", re.IGNORECASE)
 _EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
 
+# (\Z and not $ in the patterns for the text before a number: $ also matches before a line break.)
 # Ten digits, in one block or in groups split by one kind of separator. _is_phone checks the group sizes.
 _PHONE = re.compile(
     r"(?P<prefix>\(?\+[ ]?91\)?|\(91\)|0091|91|0)?(?P<gap>[ ]?[-.][ ]?|[ ])?"
     r"(?=[6-9]\d{0,9}(?P<sep>[ ]?[-.][ ]?|[ ])?)(?P<body>[6-9](?:(?P=sep)?\d){9})(?!\d)")
-_PHONE_CUE = re.compile(r"(?:ph|phone|mob|mobile|cell|call|no|num|number|tel|contact|whatsapp|wa|to|from)$", re.IGNORECASE)
+_PHONE_CUE = re.compile(r"(?:ph|phone|mob|mobile|cell|call|no|num|number|tel|contact|whatsapp|wa|to|from)\Z", re.IGNORECASE)
 _NOT_A_PHONE = re.compile(
     r"(?:(?:\brs\.?|\binr|₹|రూ\.?)|\ba/?cc?t?\.?(?: ?(?:no|num|number)\b)?"
     r"|\b(?:account|order|ref|reference|txn|transaction|utr|rrn|awb|consignment|invoice|bill|customer|consumer) ?(?:no|num|number|id)\b"
-    r"|\b(?:utr|rrn|awb|aadhaar|aadhar))[ .:#=-]*(?:is )?$", re.IGNORECASE)
+    r"|\b(?:utr|rrn|awb|aadhaar|aadhar))[ .:#=-]*(?:is )?\Z", re.IGNORECASE)
 _WHATSAPP = re.compile(r"(?:wa\.me/|api\.whatsapp\.com/send/?\?(?:[^#\s]*&)?phone=)(?:\+|%2B)?91([6-9]\d{9})(?!\d)", re.IGNORECASE)
 
 
@@ -149,13 +150,13 @@ def _is_phone(match: re.Match, text: str) -> bool:
     if grouped:
         if "." in match["body"] and len(sizes) == 2 and sizes != [5, 5]:
             return False                            # 78.48670000
-        if sizes != [5, 5] and (re.match(r"[ .-]\d", after) or (not prefix and re.search(r"\d[ .-]$", before))):
+        if sizes != [5, 5] and (re.match(r"[ .-]\d", after) or (not prefix and re.search(r"\d[ .-]\Z", before))):
             return False                            # a group from a longer number
-    if re.match(r"[.-]\d|[*@_]|%40|[A-Za-z]*\d|[Xx]{2}", after) or re.search(r"[\d*@_+]$|\d[.-]$|(?<!\d)\d{1,3}(?:,\d{2,3})*,$", before):
+    if re.match(r"[.-]\d|[*@_]|%40|[A-Za-z]*\d|[Xx]{2}", after) or re.search(r"(?:[\d*@_+]|\d[.-]|(?<!\d)\d{1,3}(?:,\d{2,3})*,)\Z", before):
         return False
-    if re.search(r"[A-Za-z]$", before) and not _PHONE_CUE.search(re.split(r"[^A-Za-z0-9]", before)[-1]):
+    if re.search(r"[A-Za-z]\Z", before) and not _PHONE_CUE.search(re.split(r"[^A-Za-z0-9]", before)[-1]):
         return False                                # OD9876543210
-    if not prefix.strip("(").startswith("+") and re.search(r"\+\d{1,3}[ -]?$", before):
+    if not prefix.strip("(").startswith("+") and re.search(r"\+\d{1,3}[ -]?\Z", before):
         return False                                # another country
     return not _NOT_A_PHONE.search(before)
 

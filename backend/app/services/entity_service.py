@@ -78,15 +78,23 @@ def _store_on_insert(connection, case_id: str, text: str, source_type: str, sour
         connection.execute(insert(CaseEntity), rows)
 
 
+def store_case_entities(connection, case: Case) -> None:
+    _store_on_insert(connection, case.id, _case_text(case), "case", case.id, "Case details")
+
+
+def store_message_entities(connection, analysis: ScamAnalysis) -> None:
+    if analysis.case_id:
+        _store_on_insert(connection, analysis.case_id, analysis.message_text or "", "message", analysis.id, "Reported message")
+
+
 @event.listens_for(Case, "after_insert")
 def _case_created(mapper, connection, case: Case) -> None:
-    _store_on_insert(connection, case.id, _case_text(case), "case", case.id, "Case details")
+    store_case_entities(connection, case)
 
 
 @event.listens_for(ScamAnalysis, "after_insert")
 def _message_saved(mapper, connection, analysis: ScamAnalysis) -> None:
-    if analysis.case_id:
-        _store_on_insert(connection, analysis.case_id, analysis.message_text or "", "message", analysis.id, "Reported message")
+    store_message_entities(connection, analysis)
 
 
 # --- Evidence files ---

@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, func
 
@@ -10,6 +10,7 @@ from backend.app.models.incident import Incident
 from backend.app.models.firewall import FirewallRule
 from backend.app.core.dependencies import require_role
 from backend.app.services.case_service import CaseService
+from backend.app.services.link_analysis import find_linked_cases
 from backend.app.services.forensics_simulator import ForensicsSimulatorService
 from backend.app.services.defense_simulator import DefenseSimulatorService
 
@@ -26,10 +27,15 @@ async def get_cross_case_correlations(
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Computes cross-case correlations linking shared IPs, domains, SHA-256 hashes,
-    VPAs, and phone numbers across cases with a visual relationship graph.
+    Link-analysis graph of the phone numbers, UPI IDs, links and identical files that
+    appear in more than one case. With case_id: only what that case shares with others.
     """
-    return await CaseService.find_cross_case_correlations(db, case_id)
+    case = None
+    if case_id:
+        case = await CaseService.get_case(db, case_id)
+        if not case:
+            raise HTTPException(status_code=404, detail="Case not found")
+    return await find_linked_cases(db, case)
 
 
 @router.get("/public-metrics")
