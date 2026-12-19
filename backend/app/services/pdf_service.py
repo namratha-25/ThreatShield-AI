@@ -7,6 +7,8 @@ from typing import Dict, Any, List
 from fpdf import FPDF
 from fpdf.enums import MethodReturnValue, XPos, YPos
 
+from backend.app.services.case_report import NO_DATA
+
 FONT_DIR = Path(__file__).resolve().parent.parent / "content" / "fonts"
 
 
@@ -90,23 +92,23 @@ class PDFReportGenerator(FPDF):
     def _details(self, details: Dict[str, Any]) -> None:
         self._heading("A. Case details")
         for name, value in details.items():
-            self._line(f"{name}: {value or 'Not recorded'}")
+            self._line(f"{name}: {value or NO_DATA}")
 
     def _evidence(self, evidence: List[dict]) -> None:
         self._heading("B. Evidence and SHA-256 hashes")
         if not evidence:
-            self._line("No evidence has been added to this case.")
+            self._line(f"{NO_DATA}. No evidence has been added to this case.")
         for number, item in enumerate(evidence, 1):
             self._line(f"{number}. {item['name']}", 10, True)
             self._line(f"SHA-256: {item['sha256']}", 9, indent=5)
-            self._line(f"{item['kind'] or 'Other'}, {item['size'] or 0} bytes, added {item['added']} by {item['added_by'] or 'unknown'}", 9, indent=5, color=self.SOFT)
+            self._line(f"{item['kind'] or 'Other'}, {item['size'] or 0} bytes, added {item['added']} by {item['added_by'] or 'unknown'}{' (demo data)' if item.get('demo') else ''}", 9, indent=5, color=self.SOFT)
         if evidence:
-            self._line("The hashes were calculated when each file was added.", 9, color=self.SOFT)
+            self._line("The hashes were calculated when each file was added, except for demo data.", 9, color=self.SOFT)
 
     def _entities(self, entities: List[dict]) -> None:
         self._heading("C. Extracted entities")
         if not entities:
-            self._line("No phone numbers, UPI IDs or links were found in the case text or its readable files.")
+            self._line(f"{NO_DATA}. No phone numbers, UPI IDs or links were found in the case text or its readable files.")
             return
         for kind in ("phone", "upi_id", "url"):
             found = [e for e in entities if e["type"] == kind]
@@ -122,7 +124,7 @@ class PDFReportGenerator(FPDF):
     def _links(self, links: Dict[str, Any]) -> None:
         self._heading("D. Cross-case links")
         if not links["correlations"]:
-            self._line("Nothing in this case appears in another case.")
+            self._line(f"{NO_DATA}. Nothing in this case appears in another case.")
             return
         titles = {c["case_number"]: c["title"] for c in links["correlated_cases"]}
         for kind, name in self.ENTITY_NAMES.items():
@@ -144,7 +146,8 @@ class PDFReportGenerator(FPDF):
     def _narrative(self, report: Dict[str, Any]) -> None:
         self.add_page()
         self._line("Report sections", 16, True)
-        self._line("These sections come from a standard template. Check every statement against the case records above before using it.", 9, color=self.SOFT)
+        if report.get("notice"):
+            self._line(report["notice"])
         if report.get("custom_notes"):
             self._line(f"Investigator's notes: {report['custom_notes']}")
         for section in report.get("sections", []):
@@ -152,6 +155,8 @@ class PDFReportGenerator(FPDF):
             content = section.get("content", {})
             for key, value in content.items() if isinstance(content, dict) else [("", content)]:
                 label = key.replace("_", " ").capitalize()
+                if value in (None, "", [], {}):
+                    value = NO_DATA
                 if not isinstance(value, (dict, list)):
                     self._line(f"{label}: {value}" if label else value, 9.5)
                     continue
@@ -163,8 +168,6 @@ class PDFReportGenerator(FPDF):
                     self._line(f"- {entry}", 9, indent=5)
                 if len(entries) > self.MAX_ITEMS:
                     self._line(f"... and {len(entries) - self.MAX_ITEMS} more", 9, indent=5)
-                if not entries:
-                    self._line("None", 9, indent=5)
 
 
 class QuizCertificatePDF:

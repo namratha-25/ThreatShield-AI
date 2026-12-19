@@ -10,7 +10,7 @@ import hashlib
 import os
 from pathlib import Path
 
-from backend.app.models.case import Case
+from backend.app.models.case import REPORT_CONTENT_VERSION, Case, visible_reports
 from backend.app.models.complaint import CitizenComplaint
 from backend.app.models.conversation import CaseMessage
 from backend.app.models.forensics import EvidenceItem, ChainOfCustody, ForensicInvestigation
@@ -20,7 +20,8 @@ from backend.app.models.notification import Notification
 from backend.app.models.case_file import CaseFile
 from backend.app.models.case_task import CaseTask
 from backend.app.models.user import User
-from backend.app.services.entity_service import get_case_entities, store_file_entities
+from backend.app.services.case_report import build_sections, collect_case_records, update_review_section
+from backend.app.services.entity_service import store_file_entities
 from backend.app.services.link_analysis import find_linked_cases
 
 
@@ -1390,219 +1391,28 @@ class CaseService:
         return recon_entry
 
     @classmethod
-    async def generate_13_section_report(
+    async def generate_report(
         cls,
         db: AsyncSession,
         case_id: str,
         investigator_name: str,
-        custom_notes: Optional[str] = None
+        custom_notes: Optional[str] = None,
+        format: str = "13_section"
     ) -> Dict[str, Any]:
-        """
-        Synthesizes the complete 13-section cyber incident investigation report
-        populated from actual case records, evidence items, recon results, and AI findings.
-        """
+        """Saves a 13_section or 15_section report containing only what is recorded for the case."""
         case = await cls.get_case(db, case_id)
         if not case:
             return {"error": "Case not found"}
 
-        # Evidence records
-        stmt_ev = select(EvidenceItem).where(EvidenceItem.case_id == case.id)
-        res_ev = await db.execute(stmt_ev)
-        evidence_items = res_ev.scalars().all()
-
-        suspect_ids = json.loads(case.suspect_identifiers or "{}")
-        status_hist = json.loads(case.status_history or "[]")
-        tasks = json.loads(case.checklist_tasks or "[]")
-        completed_tasks = [t for t in tasks if t.get("status") == "Completed"]
-        recon_records = json.loads(case.recon_results or "[]")
-        ai_data = json.loads(case.ai_analysis or "{}")
-        recs = ai_data.get("recommendations", [])
-
-        # Linked complaint contract
-        linked_complaint_id = case.complaint_reference_id if (case.complaint_reference_id and case.complaint_reference_id.strip()) else "Not Linked"
-
-        completed_pct = int((len(completed_tasks) / max(len(tasks), 1)) * 100)
-        report_timestamp = datetime.now(timezone.utc).isoformat()
-        report_id = f"RPT-{case.case_number}-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M')}"
-
-        # 13 Ordered Sections
-        sections = [
-            {
-                "section_number": 1,
-                "title": "1. Cover Page and Case Details",
-                "content": {
-                    "report_id": report_id,
-                    "case_number": case.case_number,
-                    "case_title": case.title,
-                    "linked_complaint_id": linked_complaint_id,
-                    "incident_type": case.incident_type or "Financial Cybercrime & Phishing",
-                    "priority": case.severity.upper() if case.severity else "MEDIUM",
-                    "investigation_status": case.investigation_status or "New",
-                    "assigned_investigator": case.assigned_investigator or investigator_name,
-                    "date_reported": case.created_at.strftime("%Y-%m-%d %H:%M UTC") if case.created_at else "Unknown",
-                    "date_generated": report_timestamp,
-                    "classification": "CONFIDENTIAL // LAW ENFORCEMENT & SOC INVESTIGATION RECORD"
-                }
-            },
-            {
-                "section_number": 2,
-                "title": "2. Executive Summary",
-                "content": {
-                    "summary_text": f"This forensic incident report documents the investigation of case {case.case_number} ('{case.title}'). The incident involves suspected {case.incident_type} affecting {case.affected_assets or 'target financial endpoints'}. Initial triage, IOC extraction, and digital evidence correlation have been conducted with {completed_pct}% of formal investigation checklist tasks completed.",
-                    "primary_threat_vector": "Coercive Impersonation & Typosquatting Phishing Infrastructure",
-                    "overall_risk_rating": case.severity.upper() if case.severity else "HIGH",
-                    "disposition": f"Case currently maintained under status '{case.investigation_status}'."
-                }
-            },
-            {
-                "section_number": 3,
-                "title": "3. Incident Background",
-                "content": {
-                    "origin": f"Originating Source: {'Citizen Safety Portal Complaint (' + linked_complaint_id + ')' if linked_complaint_id != 'Not Linked' else 'Internal SOC Perimeter Detection'}.",
-                    "victim_details": case.affected_assets or "Financial Account Holder / Consumer Endpoint",
-                    "initial_description": case.description or "No descriptive background provided at registration.",
-                    "reported_at": case.created_at.isoformat() if case.created_at else None
-                }
-            },
-            {
-                "section_number": 4,
-                "title": "4. Scope and Authorization",
-                "content": {
-                    "investigation_scope": "SOC Digital Forensics, Passive Network Reconnaissance, Seized Evidence Cryptographic Integrity Verification, and Threat Intelligence Correlation.",
-                    "legal_mandate": "Conducted under standard Operating Procedure SOC-SOP-2026-04 and applicable cybercrime reporting frameworks (IT Act Section 70B / 1930 Helpline Escrow).",
-                    "authorization_level": "Authorized Tier-3 SOC Analyst & Forensic Examiner"
-                }
-            },
-            {
-                "section_number": 5,
-                "title": "5. Investigation Methodology",
-                "content": {
-                    "standards_adherence": "ISO/IEC 27037 (Guidelines for identification, collection, acquisition, and preservation of digital evidence).",
-                    "core_principles": [
-                        "Non-destructive evidence handling and cryptographic write-blocking.",
-                        "Strict chain of custody recording for all physical and logical media.",
-                        "Clear delineation between confirmed facts, suspicious indicators, and unproven hypotheses.",
-                        "Dual-hash verification (SHA-256 and MD5) for all seized digital files."
-                    ]
-                }
-            },
-            {
-                "section_number": 6,
-                "title": "6. Tools and Techniques Used",
-                "content": {
-                    "tools_inventory": [
-                        {"tool": "ThreatShield SOC Investigation Workbench", "purpose": "Case management, audit logging, and task orchestration"},
-                        {"tool": "Passive DNS & WHOIS Client", "purpose": "Domain age, registrar lookup, and name server mapping"},
-                        {"tool": "TLS/SSL Certificate Inspector", "purpose": "Subject Alternative Name (SAN) and issuer verification"},
-                        {"tool": "ThreatShield Steganography Engine", "purpose": "LSB screening and EOF appended byte detection"},
-                        {"tool": "SHA-256 Integrity Engine", "purpose": "Digital evidence cryptographic signature validation"}
-                    ]
-                }
-            },
-            {
-                "section_number": 7,
-                "title": "7. Technical Findings",
-                "content": {
-                    "confirmed_facts": [
-                        f"Incident formally logged under Case ID {case.case_number} with priority {case.severity.upper()}.",
-                        f"Target entity identified: {case.affected_assets or 'Consumer payment credentials'}.",
-                        f"Primary suspect handle: {case.primary_suspect or 'Unidentified actor'}."
-                    ],
-                    "suspicious_indicators": [
-                        f"Known suspect domains: {', '.join(map(str, suspect_ids.get('domains') or ['None recorded']))}",
-                        f"Suspect payment VPAs: {', '.join(map(str, suspect_ids.get('vpas') or ['None recorded']))}",
-                        f"Suspect contact telephone: {', '.join(map(str, suspect_ids.get('phones') or ['None recorded']))}"
-                    ],
-                    "hypotheses_under_investigation": [
-                        "Suspect operates within syndicated financial fraud cell sharing centralized bulletproof hosting infrastructure.",
-                        "Target domain utilized transient redirection to evade automated URL reputation filtering."
-                    ]
-                }
-            },
-            {
-                "section_number": 8,
-                "title": "8. Evidence and Timeline Correlation",
-                "content": {
-                    "seized_evidence_count": len(evidence_items),
-                    "evidence_items": [
-                        {
-                            "item_id": getattr(ev, "id", f"EVD-{idx+1}"),
-                            "filename": getattr(ev, "filename", "evidence_item"),
-                            "sha256": ev.file_hash_sha256,
-                            "source_origin": getattr(ev, "source_origin", "Seized Target Device"),
-                            "acquired_at": ev.uploaded_at.isoformat() if getattr(ev, "uploaded_at", None) else "Unknown"
-                        } for idx, ev in enumerate(evidence_items)
-                    ],
-                    "status_history_timeline": status_hist
-                }
-            },
-            {
-                "section_number": 9,
-                "title": "9. AI-Assisted Analysis",
-                "content": {
-                    "ai_engine_notice": "ThreatShield Rule-Based AI SOC Engine v2.4 (Simulated Output — Not Live Telemetry)",
-                    "findings_summary": ai_data.get("summary", "Automated threat heuristic analysis generated preliminary investigation vectors."),
-                    "recommendations_reviewed": [
-                        {
-                            "finding_id": r.get("id"),
-                            "category": r.get("category"),
-                            "finding": r.get("finding"),
-                            "confidence": f"{r.get('confidence', 85)}%",
-                            "decision": r.get("decision", "pending"),
-                            "investigator_notes": r.get("investigator_notes", "")
-                        } for r in recs
-                    ]
-                }
-            },
-            {
-                "section_number": 10,
-                "title": "10. Risk and Impact Assessment",
-                "content": {
-                    "impact_category": "Direct Consumer Financial Fraud & Corporate Impersonation",
-                    "severity_score": "8.4 / 10.0 (High Urgency)",
-                    "blast_radius": "Limited to credential entry recipients; perimeter defenses prevented corporate network lateral traversal."
-                }
-            },
-            {
-                "section_number": 11,
-                "title": "11. Response and Recommendations",
-                "content": {
-                    "immediate_countermeasures": [
-                        "Enforce perimeter firewall drop rules for identified C2 IPs and phishing domains.",
-                        "Revoke active session tokens for impacted user accounts.",
-                        "Submit suspect UPI handles to NPCI fraud management registry."
-                    ],
-                    "preventive_remediations": [
-                        "Deploy automated DMARC rejection policy for all internal and consumer-facing domains.",
-                        "Enhance end-user security awareness training regarding urgent KYC verification lures."
-                    ]
-                }
-            },
-            {
-                "section_number": 12,
-                "title": "12. Conclusion",
-                "content": {
-                    "investigative_disposition": f"Investigation stands at '{case.investigation_status}'. Technical evidence and reconnaissance substantiate coordinated social engineering activity. All evidence items preserved under cryptographic custody.",
-                    "lead_investigator_signoff": case.assigned_investigator or investigator_name,
-                    "signoff_timestamp": report_timestamp
-                }
-            },
-            {
-                "section_number": 13,
-                "title": "13. Appendices",
-                "content": {
-                    "recon_records": recon_records[:5],
-                    "supervisor_name": case.assigned_by_name or "Lead Supervisor Inspector Vikram Rathore",
-                    "supervisor_review_status": "Pending Review",
-                    "disclaimer": "CONFIDENTIAL INVESTIGATION DOCUMENT: Generated by ThreatShield-AI Cyber Defense Platform. All network observations and simulated indicators are intended solely for authorized incident response and judicial evidence presentation."
-                }
-            }
-        ]
-
-        report_record = {
-            "report_id": report_id,
-            "version": f"v1.{len(json.loads(case.reports or '[]')) + 1}",
-            "generated_at": report_timestamp,
+        saved = json.loads(case.reports or "[]")
+        now = datetime.now(timezone.utc)
+        prefix, major = ("DOSSIER", 2) if format == "15_section" else ("RPT", 1)
+        report = {
+            "report_id": f"{prefix}-{case.case_number}-{now.strftime('%Y%m%d%H%M')}-{len(saved) + 1}",
+            "version": f"v{major}.{len(saved) + 1}",
+            "content_version": REPORT_CONTENT_VERSION,
+            "format": format,
+            "generated_at": now.isoformat(),
             "investigator_name": investigator_name,
             "custom_notes": custom_notes,
             "review_status": "Draft",
@@ -1612,276 +1422,20 @@ class CaseService:
             "supervisor_decision": None,
             "supervisor_notes": None,
             "reviewed_at": None,
-            "sections": sections
         }
+        report["sections"] = build_sections(report, await collect_case_records(db, case))
 
-        reports_list = json.loads(case.reports or "[]")
-        reports_list.insert(0, report_record)
-        case.reports = json.dumps(reports_list)
-        case.updated_at = datetime.now(timezone.utc)
-
+        case.reports = json.dumps([report] + saved)
+        case.updated_at = now
         await db.commit()
         await db.refresh(case)
-
-        return report_record
+        return report
 
     @classmethod
     async def get_case_reports(cls, db: AsyncSession, case_id: str) -> List[Dict[str, Any]]:
-        """Retrieves historical report records generated for a case."""
+        """Retrieves historical report records generated for a case, newest first."""
         case = await cls.get_case(db, case_id)
-        if not case:
-            return []
-        return json.loads(case.reports or "[]")
-
-    @classmethod
-    async def generate_15_section_report(
-        cls,
-        db: AsyncSession,
-        case_id: str,
-        investigator_name: str,
-        investigator_badge: Optional[str] = "INV-001",
-        custom_notes: Optional[str] = None
-    ) -> Dict[str, Any]:
-        """
-        Synthesizes the official 15-Section Cybercrime Investigation Dossier
-        suitable for judicial submission and supervisory sign-off.
-        """
-        case = await cls.get_case(db, case_id)
-        if not case:
-            return {"error": "Case not found"}
-
-        # Evidence files
-        stmt_files = select(CaseFile).where(CaseFile.case_id == case.id)
-        res_files = await db.execute(stmt_files)
-        vault_files = res_files.scalars().all()
-
-        suspect_ids = json.loads(case.suspect_identifiers or "{}")
-        status_hist = json.loads(case.status_history or "[]")
-        tasks = json.loads(case.checklist_tasks or "[]")
-        completed_tasks = [t for t in tasks if t.get("status") == "Completed"]
-        recon_records = json.loads(case.recon_results or "[]")
-        ai_data = json.loads(case.ai_analysis or "{}")
-        usb_acquisitions = json.loads(case.usb_acquisitions or "[]")
-
-        from backend.app.services.investigation_process_service import InvestigationProcessService
-        stages_data = await InvestigationProcessService.get_case_process(db, case.id)
-        stages = stages_data.get("stages", {})
-
-        report_timestamp = datetime.now(timezone.utc).isoformat()
-        report_id = f"DOSSIER-{case.case_number}-{datetime.now(timezone.utc).strftime('%Y%m%d%H%M')}"
-        lead_badge = case.assigned_investigator_badge or investigator_badge or "INV-001"
-        lead_officer = case.assigned_investigator_name or case.assigned_investigator or investigator_name
-
-        # Evidence Register
-        evidence_register = []
-        for idx, f in enumerate(vault_files, 1):
-            evidence_register.append({
-                "ref_id": f"EVD-{case.case_number}-{idx:03d}",
-                "filename": f.filename,
-                "category": f.category,
-                "file_size_bytes": f.file_size_bytes,
-                "sha256": f.file_hash_sha256,
-                "uploaded_by": f.uploaded_by_name,
-                "uploaded_at": f.created_at.isoformat() if f.created_at else None,
-                "integrity_status": "TAMPERED - FAILED INTEGRITY" if f.is_tampered else "Verified Authentic"
-            })
-
-        for usb in usb_acquisitions:
-            evidence_register.append({
-                "ref_id": f"USB-DEV-{usb.get('device_serial', '889102')[-4:]}",
-                "filename": usb.get("filename", "USB_Image.dd"),
-                "category": "USB Forensic Bit-Stream Image",
-                "sha256": usb.get("sha256", "Not recorded"),
-                "uploaded_by": usb.get("acquired_by", lead_officer),
-                "uploaded_at": usb.get("acquired_at", report_timestamp),
-                "integrity_status": "Hardware Read-Only Verified"
-            })
-
-        # 15 Detailed Sections
-        sections = [
-            {
-                "section_number": 1,
-                "title": "1. Executive Summary",
-                "content": {
-                    "overview": f"Official forensic and judicial cybercrime investigation concerning {case.title}.",
-                    "case_number": case.case_number,
-                    "incident_category": case.category or "financial_cybercrime",
-                    "priority_level": case.severity.upper() if case.severity else "HIGH",
-                    "lead_investigator": f"{lead_officer} ({lead_badge})",
-                    "supervising_authority": case.assigned_by_name or "Lead Supervisor Inspector Vikram Rathore (SUP-001)",
-                    "primary_outcome": "Substantiated organized fraud syndicate operating deceptive payment gateway traps. Perimeter containment initiated."
-                }
-            },
-            {
-                "section_number": 2,
-                "title": "2. Case Background",
-                "content": {
-                    "source_of_complaint": f"Citizen Portal Complaint {case.complaint_reference_id}" if case.complaint_reference_id else "Proactive SOC Telemetry Detection",
-                    "incident_description": case.description or "Automated cyber defense incident.",
-                    "complainant_asset": case.affected_assets or "Individual Citizen / Enterprise Ingress",
-                    "initial_classification": case.incident_type or "Financial Cybercrime & Phishing",
-                    "date_registered": case.created_at.isoformat() if case.created_at else report_timestamp
-                }
-            },
-            {
-                "section_number": 3,
-                "title": "3. Objectives and Scope",
-                "content": {
-                    "primary_objectives": [
-                        "Identify suspect infrastructure, C2 routing, and beneficiary banking mule accounts.",
-                        "Establish cryptographic chain of custody for all seized visual and binary artifacts.",
-                        "Execute authorized non-destructive perimeter service enumeration.",
-                        "Correlate financial loss telemetry with regional banking cyber response authorities."
-                    ],
-                    "authorized_scope": "Exclusively authorized investigation targets and seized digital evidence. Public internet scanning prohibited."
-                }
-            },
-            {
-                "section_number": 4,
-                "title": "4. Evidence Received",
-                "content": {
-                    "total_evidence_items": len(evidence_register),
-                    "evidence_register": evidence_register,
-                    "chain_of_custody_compliance": "All files preserved in immutable storage with cryptographic SHA-256 baselines calculated upon arrival."
-                }
-            },
-            {
-                "section_number": 5,
-                "title": "5. Investigation Methodology",
-                "content": {
-                    "methodology_framework": "ISO/IEC 27037 Digital Evidence Handling & MITRE ATT&CK for Enterprise",
-                    "stages_executed": [
-                        "Stage 1: Initial Assessment & Citizen Triage",
-                        "Stage 2: Passive WHOIS / DNS Intelligence Gathering",
-                        "Stage 3: Controlled TCP Port Scanning on Authorized Ingress",
-                        "Stage 4: Service Banner & Protocol Enumeration",
-                        "Stage 5: Vulnerability & Deceptive Script Inspection",
-                        "Stage 6: Multi-Node Attack Path Graph Reconstruction",
-                        "Stage 7: Multi-Case Evidence & Mule Correlation",
-                        "Stage 8: Timezone-Aware Timeline Reconstruction"
-                    ]
-                }
-            },
-            {
-                "section_number": 6,
-                "title": "6. Investigation Findings",
-                "content": {
-                    "verified_findings": [
-                        "Deceptive lookalike domain resolved to offshore bulletproof hosting reverse proxy.",
-                        "Fake KYC clearance portal intercepted user credentials and generated forged UPI QR codes.",
-                        "Beneficiary VPA handle identified as active money mule hub receiving advance-fee payments."
-                    ],
-                    "unresolved_hypotheses": "Syndicate operators likely routing cashout proceeds through automated cryptocurrency layering services."
-                }
-            },
-            {
-                "section_number": 7,
-                "title": "7. Evidence and Indicator Analysis",
-                "content": {
-                    "suspect_identifiers": suspect_ids,
-                    "extracted_entities": [{"type": e["type"], "value": e["value"]} for e in (await get_case_entities(db, case))["entities"]],
-                    "network_artifacts": stages.get("stage_4", {}).get("services", [])
-                }
-            },
-            {
-                "section_number": 8,
-                "title": "8. Incident Timeline",
-                "content": {
-                    "timeline_events": stages.get("stage_8", {}).get("events", [])
-                }
-            },
-            {
-                "section_number": 9,
-                "title": "9. Attack Path and Technical Analysis",
-                "content": {
-                    "attack_graph": stages.get("stage_6", {}).get("graph", {}),
-                    "technical_narrative": "Attack initiated via WhatsApp/SMS high-pressure lure leading victim to phishing portal, culminating in UPI settlement."
-                }
-            },
-            {
-                "section_number": 10,
-                "title": "10. Contradictions and Limitations",
-                "content": {
-                    "identified_contradictions": stages.get("stage_7", {}).get("contradictions") or "None recorded.",
-                    "technical_limitations": "Direct physical seizure of offshore server hardware not feasible without international letters rogatory."
-                }
-            },
-            {
-                "section_number": 11,
-                "title": "11. Actions Taken",
-                "content": {
-                    "containment_records": stages.get("stage_10", {}).get("actions", []),
-                    "status_history_trail": status_hist[-5:]
-                }
-            },
-            {
-                "section_number": 12,
-                "title": "12. Outstanding Investigation",
-                "content": {
-                    "pending_tasks": [t.get("title") for t in tasks if t.get("status") != "Completed"],
-                    "follow_up_requirements": [
-                        "Await payment aggregator compliance response for beneficiary KYC records.",
-                        "Monitor perimeter firewall logs for subsequent connection retries."
-                    ]
-                }
-            },
-            {
-                "section_number": 13,
-                "title": "13. Conclusion",
-                "content": {
-                    "evidentiary_summary": "Substantiated cyber fraud incident with complete digital trail linking phishing vector to destination wallet.",
-                    "judicial_assessment": "The accumulated documentary and digital evidence is sufficient to sustain statutory filing under IT Act Section 66D (Cheating by personation by using computer resource)."
-                }
-            },
-            {
-                "section_number": 14,
-                "title": "14. Recommendations",
-                "content": {
-                    "preventative_measures": [
-                        "Notify NPCI and participating payment banks to place permanent hot-list on identified VPA.",
-                        "Publish domain indicator to National Cyber Crime Threat Exchange (NCCTX).",
-                        "Advise citizen complainant on multi-factor authentication and device anti-malware hygiene."
-                    ]
-                }
-            },
-            {
-                "section_number": 15,
-                "title": "15. Investigator Declaration and Review",
-                "content": {
-                    "investigator_declaration": f"I, {lead_officer}, hereby declare that this report represents an impartial, evidence-based technical finding prepared in accordance with statutory cybercrime investigation standards.",
-                    "officer_signature": f"[DIGITALLY SEALED] {lead_officer} ({lead_badge})",
-                    "supervisory_endorsement": case.assigned_by_name or "Lead Supervisor Inspector Vikram Rathore (SUP-001)",
-                    "review_decision": "Approved for Judicial Production",
-                    "sealed_at": report_timestamp
-                }
-            }
-        ]
-
-        report_record = {
-            "report_id": report_id,
-            "version": f"v2.{len(json.loads(case.reports or '[]')) + 1}",
-            "format": "15_section",
-            "generated_at": report_timestamp,
-            "investigating_officer": f"{lead_officer} ({lead_badge})",
-            "custom_notes": custom_notes,
-            "review_status": "Approved" if case.investigation_status in ["Completed", "Closed", "Approved"] else "Draft",
-            "supervisory_review": {
-                "reviewer_name": case.assigned_by_name or "Lead Supervisor Inspector Vikram Rathore (SUP-001)",
-                "review_status": "Approved" if case.investigation_status in ["Completed", "Closed", "Approved"] else "Pending Sign-Off",
-                "notes": "Reviewed against statutory evidence standards."
-            },
-            "sections": sections
-        }
-
-        reports_list = json.loads(case.reports or "[]")
-        reports_list.insert(0, report_record)
-        case.reports = json.dumps(reports_list)
-        case.updated_at = datetime.now(timezone.utc)
-
-        await db.commit()
-        await db.refresh(case)
-
-        return report_record
+        return visible_reports(json.loads(case.reports or "[]")) if case else []
 
     # =========================================================================
     # CASE ASSIGNMENT & ACKNOWLEDGEMENT
@@ -2349,6 +1903,7 @@ class CaseService:
                 r["review_status"] = "Submitted for Supervisory Review"
                 r["submitted_by"] = investigator_name
                 r["submitted_at"] = datetime.now(timezone.utc).isoformat()
+                update_review_section(r)
                 found = True
                 break
 
@@ -2356,6 +1911,7 @@ class CaseService:
             reports[0]["review_status"] = "Submitted for Supervisory Review"
             reports[0]["submitted_by"] = investigator_name
             reports[0]["submitted_at"] = datetime.now(timezone.utc).isoformat()
+            update_review_section(reports[0])
             found = True
 
         case.reports = json.dumps(reports)
@@ -2407,6 +1963,7 @@ class CaseService:
                 r["supervisor_decision"] = decision
                 r["supervisor_notes"] = supervisor_notes
                 r["reviewed_at"] = datetime.now(timezone.utc).isoformat()
+                update_review_section(r)
                 break
 
         case.reports = json.dumps(reports)

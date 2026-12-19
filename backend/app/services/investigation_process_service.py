@@ -24,6 +24,10 @@ _INVENTED_CONTRADICTIONS = {
 }
 
 
+def recorded_contradictions(stage: Dict[str, Any]) -> List[Any]:
+    return [c for c in stage.get("contradictions") or [] if str(c) not in _INVENTED_CONTRADICTIONS]
+
+
 class InvestigationProcessService:
     """
     Core engine managing the 12-stage guided investigation process,
@@ -388,7 +392,7 @@ class InvestigationProcessService:
             "correlation_summary": f"{total} item(s) in this case also appear in {len(links['correlated_cases'])} other case(s)."
             if total else "No phone number, UPI ID, link or file in this case appears in another case.",
             "correlations": correlations,
-            "contradictions": [c for c in stage.get("contradictions") or [] if c not in _INVENTED_CONTRADICTIONS]
+            "contradictions": recorded_contradictions(stage)
         }
 
     @classmethod

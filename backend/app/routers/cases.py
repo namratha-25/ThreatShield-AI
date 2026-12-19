@@ -549,22 +549,14 @@ async def generate_case_investigation_report(
     current_user: User = Depends(investigator_guard),
     db: AsyncSession = Depends(get_db)
 ):
-    """Synthesizes cyber incident investigation report populated from database records."""
-    if payload.format == "15_section":
-        report = await CaseService.generate_15_section_report(
-            db=db,
-            case_id=case_id,
-            investigator_name=current_user.full_name,
-            investigator_badge=getattr(current_user, "badge_number", "INV-001"),
-            custom_notes=payload.custom_notes
-        )
-    else:
-        report = await CaseService.generate_13_section_report(
-            db=db,
-            case_id=case_id,
-            investigator_name=current_user.full_name,
-            custom_notes=payload.custom_notes
-        )
+    """Creates a 13- or 15-section report from the case's records."""
+    report = await CaseService.generate_report(
+        db=db,
+        case_id=case_id,
+        investigator_name=current_user.full_name,
+        custom_notes=payload.custom_notes,
+        format="15_section" if payload.format == "15_section" else "13_section"
+    )
     if "error" in report:
         raise HTTPException(status_code=404, detail=report["error"])
     return report
@@ -577,13 +569,13 @@ async def generate_formal_15_section_report(
     current_user: User = Depends(investigator_guard),
     db: AsyncSession = Depends(get_db)
 ):
-    """Synthesizes the official 15-section statutory cybercrime report for judicial filing."""
-    report = await CaseService.generate_15_section_report(
+    """Creates the 15-section report from the case's records."""
+    report = await CaseService.generate_report(
         db=db,
         case_id=case_id,
         investigator_name=current_user.full_name,
-        investigator_badge=getattr(current_user, "badge_number", "INV-001"),
-        custom_notes=payload.custom_notes
+        custom_notes=payload.custom_notes,
+        format="15_section"
     )
     if "error" in report:
         raise HTTPException(status_code=404, detail=report["error"])
@@ -608,11 +600,8 @@ async def download_case_report_pdf(
     if not target_report and reports:
         target_report = reports[0]
     if not target_report:
-        target_report = await CaseService.generate_15_section_report(
-            db=db,
-            case_id=case_id,
-            investigator_name=current_user.full_name,
-            investigator_badge=getattr(current_user, "badge_number", "INV-001")
+        target_report = await CaseService.generate_report(
+            db=db, case_id=case_id, investigator_name=current_user.full_name, format="15_section"
         )
 
     records = await collect_case_records(db, case)

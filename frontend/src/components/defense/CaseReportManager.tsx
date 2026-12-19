@@ -21,7 +21,6 @@ interface CaseReportManagerProps {
   caseId: string;
   caseData: any;
   currentUserRole?: string;
-  currentUserName?: string;
   onCaseUpdated?: (updatedCase: any) => void;
 }
 
@@ -29,7 +28,6 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
   caseId,
   caseData,
   currentUserRole = 'cyber_defense',
-  currentUserName = 'Chief Investigator Alex Mercer',
   onCaseUpdated
 }) => {
   const [report, setReport] = useState<any | null>(null);
@@ -62,7 +60,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
 
   useEffect(() => {
     if (reportsList.length > 0) {
-      setReport(reportsList[reportsList.length - 1]);
+      setReport(reportsList[0]); // newest first
     } else {
       fetchLatestReport();
     }
@@ -78,7 +76,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
         const data = await res.json();
         const list = data.reports || [];
         if (list.length > 0) {
-          setReport(list[list.length - 1]);
+          setReport(list[0]);
         }
       }
     } catch (e) {
@@ -109,7 +107,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
 
       const generated = await res.json();
       setReport(generated);
-      setSuccessMsg('Complete 13-section formal investigation report synthesized from database records.');
+      setSuccessMsg('13-section report created from the case records.');
       // Refresh case data
       const refreshRes = await fetch(`/api/cases/${caseId}`, {
         headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
@@ -138,10 +136,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
-        body: JSON.stringify({
-          complainant_name: caseData.complaint_reference_id ? 'Rahul Verma' : undefined,
-          suspect_name: caseData.primary_suspect || 'Threat Syndicate APT-44'
-        })
+        body: JSON.stringify({})
       });
 
       if (!res.ok) {
@@ -151,7 +146,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
 
       const generated = await res.json();
       setReport(generated);
-      setSuccessMsg('Comprehensive 15-Section Formal Judicial Report successfully synthesized.');
+      setSuccessMsg('15-section report created from the case records.');
       // Refresh case data
       const refreshRes = await fetch(`/api/cases/${caseId}`, {
         headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
@@ -221,7 +216,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
 
       setIsSubmitReviewOpen(false);
       setSubmitNotes('');
-      setSuccessMsg('Report submitted to Supervisor Inspector Vikram Rathore for formal sign-off.');
+      setSuccessMsg('Report submitted for supervisory review.');
 
       // Refresh case
       const refreshRes = await fetch(`/api/cases/${caseId}`, {
@@ -302,11 +297,11 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
             <div className="flex items-center gap-2">
               <FileText className="w-5 h-5 text-electricCyan" />
               <h3 className="text-sm font-bold text-primaryText uppercase tracking-wider">
-                Formal Judicial Investigation Report (15 Sections)
+                Investigation Report
               </h3>
             </div>
             <p className="text-xs text-secondaryText mt-0.5">
-              Judicially admissible statutory report with SHA-256 evidence integrity, chain-of-custody, and supervisory sign-off
+              Built only from what is recorded for this case. Sections without records say "No data recorded".
             </p>
           </div>
 
@@ -319,7 +314,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
                 isLoading={isDownloadingPdf}
                 className="text-xs font-semibold flex items-center gap-1.5"
               >
-                <Download className="w-3.5 h-3.5" /> Download Official PDF
+                <Download className="w-3.5 h-3.5" /> Download PDF
               </Button>
             )}
 
@@ -350,7 +345,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
               isLoading={isGenerating}
               className="text-xs font-semibold flex items-center gap-1.5"
             >
-              <FileText className="w-3.5 h-3.5" /> Synthesize 15-Section Report
+              <FileText className="w-3.5 h-3.5" /> Create 15-Section Report
             </Button>
           </div>
         </div>
@@ -413,20 +408,24 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
         )}
       </div>
 
-      {/* 13-Section Report Body */}
+      {/* Report Body */}
       {report ? (
         <div className="p-6 rounded-2xl bg-cardBg border border-shieldBorder shadow-card space-y-4 print:border-none print:shadow-none print:p-0">
           {/* Header Banner */}
           <div className="text-center pb-6 border-b border-shieldBorder flex flex-col items-center">
             <BrandLogo size="md" layout="stacked" showTagline={true} className="mb-3" />
-            <Badge variant="cyan" className="mb-2">Confidential Judicial Investigation Document</Badge>
+            <Badge variant="cyan" className="mb-2">Confidential</Badge>
             <h2 className="text-xl font-brand font-extrabold text-primaryText tracking-tight">
               CYBERCRIME INVESTIGATION & FORENSIC INCIDENT DOSSIER
             </h2>
             <p className="text-xs text-secondaryText font-mono mt-1">
-              Case Reference: {caseData?.case_number} • Lead Officer: {currentUserName} • Generated: {new Date(report.generated_at).toLocaleString()}
+              Case Reference: {caseData?.case_number} • Assigned Investigator: {caseData?.assigned_investigator_name || 'No data recorded'} • Generated: {new Date(report.generated_at).toLocaleString()}
             </p>
           </div>
+
+          {report.notice && (
+            <p className="p-3 rounded-lg bg-statusYellowBg border border-statusYellowBorder text-xs text-statusYellowText">{report.notice}</p>
+          )}
 
           {/* Sections List */}
           <div className="space-y-3">
@@ -492,18 +491,13 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
               );
             })}
           </div>
-
-          {/* Legal Disclaimer Footer */}
-          <div className="pt-6 border-t border-shieldBorder text-[10px] text-secondaryText font-mono text-center leading-relaxed">
-            CONFIDENTIAL INVESTIGATION DOCUMENT: Generated by ThreatShield-AI Cyber Defense Platform. All network observations and simulated indicators are intended solely for authorized incident response and judicial evidence presentation.
-          </div>
         </div>
       ) : (
         <div className="p-12 text-center text-secondaryText text-xs bg-cardBg border border-shieldBorder rounded-2xl shadow-card">
           <FileText className="w-12 h-12 mx-auto mb-3 opacity-30 text-electricCyan" />
-          <h4 className="text-sm font-bold text-primaryText mb-1">13-Section Formal Report Not Yet Generated</h4>
+          <h4 className="text-sm font-bold text-primaryText mb-1">No Report Yet</h4>
           <p className="max-w-md mx-auto text-secondaryText mb-4">
-            Click the button above to synthesize all case files, forensic hashes, suspect recon, and MITRE techniques into a complete judicial investigation report.
+            Create a report from the evidence, findings, links and status changes recorded for this case.
           </p>
           <Button
             variant="primary"
@@ -511,7 +505,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
             onClick={handleGenerateReport}
             isLoading={isGenerating}
           >
-            Synthesize 13-Section Report Now
+            Create 13-Section Report
           </Button>
         </div>
       )}
@@ -525,7 +519,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
         >
           <form onSubmit={handleSubmitForReview} className="space-y-4">
             <p className="text-xs text-secondaryText leading-relaxed">
-              This will transition the case to <span className="font-bold text-statusYellowText">Submitted for Supervisory Review</span> and notify Lead Supervisor Inspector Vikram Rathore.
+              This will transition the case to <span className="font-bold text-statusYellowText">Submitted for Supervisory Review</span> and notify the supervisor.
             </p>
             <div>
               <label className="block text-xs font-semibold text-primaryText mb-1">Investigator Briefing / Notes for Supervisor</label>

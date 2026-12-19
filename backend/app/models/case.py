@@ -4,6 +4,25 @@ from datetime import datetime, timezone
 from sqlalchemy import Column, String, DateTime, Text, ForeignKey
 from backend.app.database import Base
 
+# Reports saved before this version contain invented findings, sign-offs and recommendations
+REPORT_CONTENT_VERSION = 2
+OUTDATED_REPORT = "This report was written by an earlier version and contained sample text, so its sections are hidden. Generate a new report."
+_REPORT_FACTS = ("report_id", "version", "format", "generated_at", "investigator_name", "custom_notes", "submitted_by", "submitted_at",
+                 "reviewed_by", "supervisor_decision", "supervisor_notes", "reviewed_at")
+
+
+def visible_reports(reports: list) -> list:
+    """The saved reports, without the sections of those that contain invented text."""
+    shown = []
+    for report in reports:
+        if report.get("content_version") != REPORT_CONTENT_VERSION:
+            status = report.get("review_status")
+            if status == "Approved":    # was copied from the case status, nobody reviewed it
+                status = "Draft"
+            report = {**{k: report[k] for k in _REPORT_FACTS if k in report}, "review_status": status, "notice": OUTDATED_REPORT, "sections": []}
+        shown.append(report)
+    return shown
+
 
 class Case(Base):
     """
@@ -105,7 +124,7 @@ class Case(Base):
             "checklist_tasks": parse_json(self.checklist_tasks, []),
             "recon_results": parse_json(self.recon_results, []),
             "ai_analysis": parse_json(self.ai_analysis, {}),
-            "reports": parse_json(self.reports, []),
+            "reports": visible_reports(parse_json(self.reports, [])),
             "investigation_process_stages": parse_json(self.investigation_process_stages, {}),
             "usb_acquisitions": parse_json(self.usb_acquisitions, []),
             "attack_path_graph": parse_json(self.attack_path_graph, {}),

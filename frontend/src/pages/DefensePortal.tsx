@@ -984,7 +984,6 @@ export const DefensePortal: React.FC = () => {
               caseId={selectedCase.id}
               caseData={selectedCase}
               currentUserRole={user?.role}
-              currentUserName={user?.full_name}
               onCaseUpdated={(up) => {
                 setSelectedCase(up);
                 fetchCases();
