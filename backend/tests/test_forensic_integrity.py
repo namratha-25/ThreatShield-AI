@@ -9,7 +9,10 @@ from backend.app.config import settings
 from backend.app.database import AsyncSessionLocal
 from backend.app.models.case import Case
 from backend.app.models.case_file import CaseFile
+from backend.app.models.complaint import CitizenComplaint
 from backend.app.models.forensics import EvidenceItem, ForensicInvestigation
+from backend.app.services import demo_complaint
+from backend.app.services.evidence_integrity import check_stored_file
 from backend.tests.test_r2_demo_flow import client, login, new_case, pdf_text  # noqa: F401 (client is a fixture)
 
 INVENTED = [
@@ -184,12 +187,45 @@ async def test_investigation_from_a_complaint_starts_without_a_plan(client):  # 
         assert json.loads(inv.stage_1_intake_json)["incident_date"] is None
 
 
-async def test_demo_evidence_without_a_file_fails(client):  # noqa: F811
+async def test_demo_evidence_has_real_labelled_files(client):  # noqa: F811
     await login(client, "digital_forensics")
+    items = [e for e in (await client.get("/api/forensics/evidence")).json() if e["is_demo"]]
+    assert sorted(e["filename"] for e in items) == ["[DEMO DATA] fake_offer_letter.png", "[DEMO DATA] payment_qr_receipt.png"]
+    for item in items:
+        check = (await client.post("/api/forensics/evidence/verify-integrity", json={"evidence_id": item["id"]})).json()
+        assert (check["is_match"], check["result"]) == (True, "INTEGRITY_MATCH")
+
+
+async def test_demo_complaint_is_labelled(client):  # noqa: F811
+    tracking = (await client.get("/api/complaints/CMP-2026-4491/tracking")).json()
+    seeded = [u for u in tracking["status_updates"] if u["timestamp"].startswith("2026-10-2")]
+    assert len(seeded) == 3 and all(u["title"].startswith("[DEMO DATA] ") for u in seeded)
+    claims = [m["message"] for m in tracking["public_messages"] if "freezing request" in m["message"] or "Axis Bank" in m["message"]]
+    assert len(claims) == 2 and all(m.startswith("[DEMO DATA] ") for m in claims)
+
+
+async def test_old_demo_records_are_upgraded_once(client):  # noqa: F811
+    """Puts the records back as earlier versions seeded them. Nothing is committed."""
     async with AsyncSessionLocal() as db:
-        demo = (await db.execute(select(EvidenceItem).where(EvidenceItem.is_demo))).scalars().first()
-    check = (await client.post("/api/forensics/evidence/verify-integrity", json={"evidence_id": demo.id})).json()
-    assert (check["is_match"], check["explanation"]) == (False, "File missing")
+        complaint = (await db.execute(select(CitizenComplaint).where(CitizenComplaint.reference_id == demo_complaint.REFERENCE))).scalar_one()
+        real = {"timestamp": "2026-12-01T09:00:00Z", "title": "A real update", "message": "Real"}
+        complaint.citizen_notifications = json.dumps(demo_complaint.UPDATES + [real])
+        item = (await db.execute(select(EvidenceItem).where(EvidenceItem.filename == "[DEMO DATA] fake_offer_letter.png"))).scalar_one()
+        item.filename, item.file_hash_sha256 = "fake_offer_letter.png", demo_complaint.OLD_HASHES["fake_offer_letter.png"]
+        await db.flush()
+
+        assert await demo_complaint.upgrade_demo_complaint(db) == 4
+        await db.flush()
+        titles = [u["title"] for u in json.loads(complaint.citizen_notifications)]
+        assert titles == ["[DEMO DATA] " + u["title"] for u in demo_complaint.UPDATES] + ["A real update"]
+        assert check_stored_file(item.file_path, item.file_hash_sha256)["passed"]
+
+        # A hash that no longer matches is left alone: the upgrade must not hide tampering
+        item.file_hash_sha256 = "0" * 64
+        await db.flush()
+        assert await demo_complaint.upgrade_demo_complaint(db) == 0
+        assert not check_stored_file(item.file_path, item.file_hash_sha256)["passed"]
+        await db.rollback()
 
 
 async def test_citizen_sees_only_recorded_updates(client):  # noqa: F811

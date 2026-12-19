@@ -103,7 +103,7 @@ class PDFReportGenerator(FPDF):
             self._line(f"SHA-256: {item['sha256']}", 9, indent=5)
             self._line(f"{item['kind'] or 'Other'}, {item['size'] or 0} bytes, added {item['added']} by {item['added_by'] or 'unknown'}{' (demo data)' if item.get('demo') else ''}", 9, indent=5, color=self.SOFT)
         if evidence:
-            self._line("The hashes were calculated when each file was added, except for demo data.", 9, color=self.SOFT)
+            self._line("The hashes were calculated when each file was added.", 9, color=self.SOFT)
 
     def _entities(self, entities: List[dict]) -> None:
         self._heading("C. Extracted entities")
