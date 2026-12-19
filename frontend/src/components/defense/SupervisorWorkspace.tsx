@@ -289,7 +289,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
             </div>
 
             <p className="text-xs text-[#5E7262] dark:text-[#8FA192]">{t('supws.openCasesOfEveryActiveInvestigator')}</p>
-            {investigatorsError && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{investigatorsError}</p>}
+            {investigatorsError && <p role="alert" className="text-xs text-red-700 dark:text-statusRedText">{investigatorsError}</p>}
 
             <div className="space-y-3">
               {investigators.map((officer) => (

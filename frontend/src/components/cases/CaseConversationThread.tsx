@@ -120,7 +120,7 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
         {isLoading ? (
           <div className="py-6 text-center text-xs text-secondaryText">{t('thread.loadingThreadHistory')}</div>
         ) : loadError ? (
-          <div role="alert" className="py-6 text-center text-xs text-red-400">{loadError}</div>
+          <div role="alert" className="py-6 text-center text-xs text-statusRedText">{loadError}</div>
         ) : messages.length === 0 ? (
           <div className="py-6 text-center text-xs text-secondaryText bg-secondaryBg/40 rounded-lg border border-shieldBorder">
             {t('thread.noUpdatesPostedYetBeginThe')}

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ListenButton } from '../../voice/speech';
 import { currentLang, dateLocale, useLabel, useLanguageChange } from '../../i18n';
 import { Bell, Check, CheckCheck, Clock, ShieldAlert, FileText, AlertTriangle } from 'lucide-react';
 import { Notification } from '../../types';
@@ -123,7 +124,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
         return <ShieldAlert className="w-4 h-4 text-electricCyan" />;
       case 'scam_alert':
       case 'supervisor_instruction':
-        return <AlertTriangle className="w-4 h-4 text-amber-400" />;
+        return <AlertTriangle className="w-4 h-4 text-statusYellowText" />;
       case 'file_upload':
         return <FileText className="w-4 h-4 text-emerald-400" />;
       default:
@@ -143,7 +144,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
       >
         <Bell className="w-5 h-5" />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-lg animate-pulse">
+          <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-statusRedBg text-[10px] font-bold text-white shadow-lg animate-pulse">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -157,7 +158,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
               <Bell className="w-4 h-4 text-electricCyan" />
               <span className="text-xs font-bold uppercase tracking-wider text-primaryText">{t('bell.notifications')}</span>
               {unreadCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-red-500/20 text-red-400 text-[10px] font-bold border border-red-500/30">
+                <span className="px-1.5 py-0.2 rounded-full bg-statusRedBg text-statusRedText text-[10px] font-bold border border-statusRedBorder">
                   {t('bell.new', { unreadCount })}
                 </span>
               )}
@@ -238,6 +239,9 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
                           <Check className="w-3 h-3" />{' '}{t('bell.read')}
                         </button>
                       )}
+                    </div>
+                    <div className="mt-2" onClick={(e) => e.stopPropagation()}>
+                      <ListenButton auto={!notif.is_read} text={`${notif.title}. ${notif.message}`} />
                     </div>
                   </div>
                 </div>

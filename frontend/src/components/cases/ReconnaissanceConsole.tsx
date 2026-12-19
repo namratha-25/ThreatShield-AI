@@ -114,7 +114,7 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
 
         {/* Investigative Limitations Banner */}
         <div className="p-3.5 rounded-lg bg-secondaryBg/40 border border-shieldBorder text-xs text-secondaryText flex items-start gap-3 leading-relaxed">
-          <Info className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+          <Info className="w-4 h-4 text-statusYellowText shrink-0 mt-0.5" />
           <div>
             <strong className="text-primaryText font-semibold">{t('recon.investigativeEvidentiaryPrinciple')}</strong>{' '}
             <Rich text={t('recon.observationsDoNotProveAnIntrusion')} />
@@ -245,7 +245,7 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
                       <div className="text-primaryText font-sans text-xs">
                         {item.interpretation}
                       </div>
-                      <div className="text-[10px] text-amber-600 dark:text-amber-400 font-sans italic">
+                      <div className="text-[10px] text-statusYellowText dark:text-statusYellowText font-sans italic">
                         {item.disclaimer}
                       </div>
                       {item.investigator_notes && (

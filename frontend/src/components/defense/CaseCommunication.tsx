@@ -165,7 +165,7 @@ export const CaseCommunication: React.FC<CaseCommunicationProps> = ({
                 key={msg.id}
                 className={`p-3.5 rounded-xl transition ${
                   isDirective
-                    ? 'bg-amber-500/10 border-2 border-amber-500/40 shadow-sm'
+                    ? 'bg-statusYellowBg border-2 border-statusYellowBorder shadow-sm'
                     : isSelf
                     ? 'bg-electricCyan/10 border border-electricCyan/30 ml-8'
                     : 'bg-cardBg border border-shieldBorder mr-8'
@@ -183,7 +183,7 @@ export const CaseCommunication: React.FC<CaseCommunicationProps> = ({
                       {label(msg.sender_role)}
                     </Badge>
                     {isDirective && (
-                      <span className="px-1.5 py-0.5 rounded bg-amber-500 text-black text-[9px] font-extrabold uppercase tracking-wider flex items-center gap-1 shadow-sm">
+                      <span className="px-1.5 py-0.5 rounded bg-statusYellowBg text-black text-[9px] font-extrabold uppercase tracking-wider flex items-center gap-1 shadow-sm">
                         <AlertTriangle className="w-2.5 h-2.5" />{' '}{t('comm.supervisorDirective')}
                       </span>
                     )}
@@ -239,7 +239,7 @@ export const CaseCommunication: React.FC<CaseCommunicationProps> = ({
                 value="supervisor_instruction"
                 checked={messageType === 'supervisor_instruction'}
                 onChange={() => setMessageType('supervisor_instruction')}
-                className="text-amber-600 focus:ring-amber-600"
+                className="text-statusYellowText focus:ring-amber-600"
               />
               {t('comm.formalSupervisorDirective')}
             </label>

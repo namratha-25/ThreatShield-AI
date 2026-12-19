@@ -707,7 +707,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                         <td className="p-3 text-secondaryText">{label(item.source)}</td>
                         <td className="p-3">
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            item.status === 'Verified' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-300'
+                            item.status === 'Verified' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-statusYellowBg text-statusYellowText'
                           }`}>
                             {label(item.status)}
                           </span>

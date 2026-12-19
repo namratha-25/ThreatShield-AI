@@ -122,7 +122,7 @@ export const AIInvestigationPlanner: React.FC<AIInvestigationPlannerProps> = ({
         );
       case 'suspicious_indicator':
         return (
-          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-statusYellowBg text-amber-700 dark:text-statusYellowText border border-statusYellowBorder">
             {t('planner.suspiciousIndicator')}
           </span>
         );
@@ -140,7 +140,7 @@ export const AIInvestigationPlanner: React.FC<AIInvestigationPlannerProps> = ({
   const getCategoryIcon = (cat: string) => {
     if (cat.includes('Sender')) return <Mail className="w-4 h-4 text-electricCyan" />;
     if (cat.includes('Links') || cat.includes('Domain')) return <Globe className="w-4 h-4 text-blue-500" />;
-    if (cat.includes('Threat') || cat.includes('Urgency')) return <AlertTriangle className="w-4 h-4 text-amber-500" />;
+    if (cat.includes('Threat') || cat.includes('Urgency')) return <AlertTriangle className="w-4 h-4 text-statusYellowText" />;
     if (cat.includes('Attachment')) return <Paperclip className="w-4 h-4 text-purple-500" />;
     return <Activity className="w-4 h-4 text-emerald-500" />;
   };

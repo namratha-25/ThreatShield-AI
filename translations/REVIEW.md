@@ -86,3 +86,17 @@ Job titles, divisions and forensic terms in the `values` section of `src/i18n/{t
 | ☐ | `values.inspector_general_investigation_commander` | Inspector General & Investigation Commander | Police rank names differ by state |
 | ☐ | `values.threat_intelligence_network_ingress_triage` | Threat Intelligence & Network Ingress Triage | Technical phrase, long |
 | ☐ | `values.anomaly_detected`, `values.no_anomaly_found` | ANOMALY DETECTED / NO ANOMALY FOUND | "Anomaly" as అసాధారణత / विसंगति |
+
+## Voice, guide and Help (R5 part 3): please check
+
+New in `src/i18n/{te,hi}.json`: sections `voice`, `guide` and `modal`. Please read them once in the language you check.
+
+| Check | Key | Why unsure |
+| --- | --- | --- |
+| ☐ | `voice.noVoice` | Tells the person to install a voice in the device settings; wording of "voice" (వాయిస్ / आवाज़) |
+| ☐ | `voice.listen`, `voice.stop` | "వినండి" / "सुनें" as a button label |
+| ☐ | `guide.citizen.s1`–`s5`, `guide.staff.s1`–`s5` | Whole guide text. Staff texts use "అధికారి" / "अधिकारी" for officer |
+| ☐ | `guide.staff.s4` | SIMULATED / DEMO DATA stay English because the badges on screen are English |
+
+Reading aloud needs a Telugu or Hindi voice on the device (Android and Windows have them; many Linux browsers do not).
+In that case the screen shows `voice.noVoice` instead of failing.

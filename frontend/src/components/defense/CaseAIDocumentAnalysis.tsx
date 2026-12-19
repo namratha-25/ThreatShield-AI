@@ -184,7 +184,7 @@ export const CaseAIDocumentAnalysis: React.FC<CaseAIDocumentAnalysisProps> = ({ 
                       </div>
                     )}
                     {item.extracted_utr && (
-                      <div className="text-[10px] text-amber-300 font-mono">
+                      <div className="text-[10px] text-statusYellowText font-mono">
                         {t('docai.utr')}{' '}<span className="font-bold">{item.extracted_utr}</span> ({item.extracted_amount})
                       </div>
                     )}
@@ -195,17 +195,17 @@ export const CaseAIDocumentAnalysis: React.FC<CaseAIDocumentAnalysisProps> = ({ 
 
             {/* Missing Evidence Checklist */}
             <div className="p-5 rounded-2xl bg-cardBg border border-shieldBorder shadow-card space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-statusYellowText flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4" />
                 {t('docai.missingCriticalEvidenceChecklist', { missing_evidence: analysis.missing_evidence?.length || 0 })}
               </h4>
               <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
                 {analysis.missing_evidence?.map((item: any, i: number) => (
-                  <div key={i} className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-1 text-xs">
-                    <div className="font-semibold text-amber-300 text-xs">{item.item}</div>
+                  <div key={i} className="p-3 rounded-xl bg-statusYellowBg border border-statusYellowBorder space-y-1 text-xs">
+                    <div className="font-semibold text-statusYellowText text-xs">{item.item}</div>
                     <p className="text-[11px] text-secondaryText leading-relaxed">{item.reason}</p>
                     <div className="pt-1 text-[10px] font-semibold text-primaryText flex items-center gap-1">
-                      <ArrowRight className="w-3 h-3 text-amber-400" />{' '}{t('docai.action', { action: item.action })}
+                      <ArrowRight className="w-3 h-3 text-statusYellowText" />{' '}{t('docai.action', { action: item.action })}
                     </div>
                   </div>
                 ))}

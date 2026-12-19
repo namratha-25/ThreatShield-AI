@@ -499,7 +499,7 @@ export const DefensePortal: React.FC = () => {
                             {label(c.severity)}
                           </Badge>
                           {isPendingAck && (
-                            <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9px] font-extrabold uppercase animate-pulse">
+                            <span className="px-1.5 py-0.5 rounded bg-statusYellowBg text-statusYellowText border border-statusYellowBorder text-[9px] font-extrabold uppercase animate-pulse">
                               {t('defense.pendingReceipt')}
                             </span>
                           )}
@@ -539,7 +539,7 @@ export const DefensePortal: React.FC = () => {
                           {c.assigned_investigator_name || c.assigned_investigator || 'Alex Mercer'}
                         </span>
                         {c.due_date && (
-                          <span className="flex items-center gap-1 text-amber-400">
+                          <span className="flex items-center gap-1 text-statusYellowText">
                             <Calendar className="w-3 h-3" />{' '}{t('defense.due', { due_date: c.due_date })}
                           </span>
                         )}

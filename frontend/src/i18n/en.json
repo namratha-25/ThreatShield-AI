@@ -2455,5 +2455,70 @@
     "no_anomaly_found": "NO ANOMALY FOUND",
     "not_linked": "Not Linked",
     "seized_digital_artifact": "Seized Digital Artifact"
+  },
+  "voice": {
+    "listen": "Listen",
+    "stop": "Stop",
+    "autoRead": "Read results aloud automatically",
+    "unsupported": "This browser cannot read aloud.",
+    "noVoice": "No {{language}} voice on this device. Install one in your device settings."
+  },
+  "guide": {
+    "help": "Help",
+    "replay": "Replay guide",
+    "menu": "Help and voice settings",
+    "title": "Quick guide",
+    "step": "Step {{n}} of {{total}}",
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip",
+    "done": "Got it",
+    "citizen": {
+      "s1": {
+        "title": "Welcome to ThreatShield",
+        "body": "This app helps you spot online scams and report cyber fraud. It works in English, Telugu and Hindi: use the language button at the top."
+      },
+      "s2": {
+        "title": "Check before you trust",
+        "body": "Paste a link or message, or upload a file, in the Threat Scanner. You get a verdict and the reasons in a few seconds."
+      },
+      "s3": {
+        "title": "Listen to the result",
+        "body": "Press Listen on a result or alert to hear it read aloud. Use the Help menu to switch on automatic reading."
+      },
+      "s4": {
+        "title": "Learn and stay alerted",
+        "body": "Take quizzes and scam simulations, and subscribe to weekly scam alerts."
+      },
+      "s5": {
+        "title": "Report fraud quickly",
+        "body": "If money was lost, file a complaint here and call the national helpline 1930 at once."
+      }
+    },
+    "staff": {
+      "s1": {
+        "title": "Welcome, officer",
+        "body": "Your portals are in the top bar and depend on your role. Use the language button for English, Telugu or Hindi."
+      },
+      "s2": {
+        "title": "Open or create a case",
+        "body": "In Cyber Defense, pick a case from the list or create one, then add evidence files to it."
+      },
+      "s3": {
+        "title": "Follow the links between cases",
+        "body": "Phones, UPI IDs and URLs are extracted from the evidence. The link graph shows what is shared across cases."
+      },
+      "s4": {
+        "title": "Simulated and demo data",
+        "body": "Items marked SIMULATED or DEMO DATA are not real evidence. Do not use them in a report to a court."
+      },
+      "s5": {
+        "title": "Reports and audit trail",
+        "body": "Export a case report to PDF. Important actions are written to the audit trail, which admins can view. Replay this guide from Help."
+      }
+    }
+  },
+  "modal": {
+    "close": "Close"
   }
 }

@@ -98,7 +98,7 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-shieldBorder bg-secondaryBg">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300">
+            <div className="p-2 rounded-xl bg-statusYellowBg border border-statusYellowBorder text-statusYellowText">
               <ShieldAlert className="w-5 h-5" />
             </div>
             <div>

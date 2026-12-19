@@ -422,7 +422,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                     <span key={i} className="px-2 py-0.5 rounded bg-cardBg border border-shieldBorder font-mono text-emerald-400">{t('vault.vpa', { vpa })}</span>
                   ))}
                   {usbFeedback.extracted_indicators.domains_urls?.map((url: string, i: number) => (
-                    <span key={i} className="px-2 py-0.5 rounded bg-cardBg border border-shieldBorder font-mono text-amber-300">{t('vault.url', { url })}</span>
+                    <span key={i} className="px-2 py-0.5 rounded bg-cardBg border border-shieldBorder font-mono text-statusYellowText">{t('vault.url', { url })}</span>
                   ))}
                   {(!usbFeedback.extracted_indicators.ip_addresses?.length && !usbFeedback.extracted_indicators.vpa_accounts?.length && !usbFeedback.extracted_indicators.domains_urls?.length) && (
                     <span className="text-secondaryText italic">{t('vault.noSuspiciousIndicatorsFoundInRaw')}</span>
@@ -718,8 +718,8 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                             disabled={verifyingId === file.id}
                             className={`px-2 py-1 rounded-lg text-[10px] font-semibold transition border ${
                               testOn
-                                ? 'bg-amber-500/10 text-amber-300 border-amber-500/30 hover:bg-amber-500/20'
-                                : 'bg-red-500/10 text-red-400 border-red-500/30 hover:bg-red-500/20'
+                                ? 'bg-statusYellowBg text-statusYellowText border-statusYellowBorder hover:bg-statusYellowBg'
+                                : 'bg-statusRedBg text-statusRedText border-statusRedBorder hover:bg-statusRedBg'
                             }`}
                             title={t('vault.simulateFileTamperingToTestThe')}
                           >

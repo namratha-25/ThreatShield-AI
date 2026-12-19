@@ -5,6 +5,7 @@ import { CheckCircle, Clock, FileSearch, HelpCircle, Link2, MessageSquare, Shiel
 
 import { API_BASE, apiRequest } from '../../api/client';
 import samples from '../../data/threatScannerSamples.json';
+import { ListenButton } from '../../voice/speech';
 import { useLanguageChange } from '../../i18n';
 import { FilePicker } from '../ui/FilePicker';
 import { Button } from '../ui/Button';
@@ -85,6 +86,11 @@ function Result({ result }: { result: ScanResult }) {
   const { t } = useTranslation();
   const v = VERDICTS[result.verdict];
   const intel = result.threat_intel;
+  const spoken = [
+    t(`scanner.verdicts.${result.verdict}`),
+    t(`scanner.advice.${result.verdict}`),
+    ...result.reasons.slice(0, 3).map(r => r.detail),
+  ].join('. ');
   return (
     <div className="space-y-4">
       <div className={`rounded-xl border-2 p-5 ${v.box}`}>
@@ -99,6 +105,7 @@ function Result({ result }: { result: ScanResult }) {
           </div>
         </div>
         <p className="mt-3 text-sm">{t(`scanner.advice.${result.verdict}`)}</p>
+        <div className="mt-3"><ListenButton auto text={spoken} /></div>
       </div>
 
       <Card>

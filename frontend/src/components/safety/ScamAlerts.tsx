@@ -6,11 +6,15 @@ import { Bell } from 'lucide-react';
 import { apiRequest } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { Lang, currentLang } from '../../i18n';
+import { ListenButton } from '../../voice/speech';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ScamAlertAdmin } from './ScamAlertAdmin';
 import { AlertText, NOTIFICATIONS_CHANGED, ReceivedAlert, Subscription, formatTime, inLang, textLang } from './alertText';
+
+/** What is read aloud for an alert: the title, the description and the actions to take. */
+const alertSpeech = (a: AlertText) => [a.title, a.description, ...a.actions].filter(Boolean).join('. ');
 
 /** The text of an alert or digest. Also used for the admin's preview. */
 export const AlertBody: React.FC<{ text: AlertText; lang: Lang }> = ({ text, lang }) => {
@@ -153,6 +157,7 @@ const CitizenAlerts: React.FC = () => {
               </div>
               <h4 lang={textLang(alert, lang)} className="text-base font-bold text-primaryText break-words">{inLang(alert, lang).title}</h4>
               <AlertBody text={inLang(alert, lang)} lang={textLang(alert, lang)} />
+              <ListenButton lang={textLang(alert, lang)} text={alertSpeech(inLang(alert, lang))} />
               {!alert.is_read && <Button size="sm" variant="outline" disabled={busy} onClick={() => void markRead(alert.id)}>{t('alerts.markRead')}</Button>}
             </Card>
           ))}

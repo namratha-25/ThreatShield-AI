@@ -7,6 +7,7 @@ import { ArrowRight, Check, Download, Lightbulb, PhoneCall, RotateCcw, Share2, S
 import { API_BASE, apiRequest } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { Lang, currentLang } from '../../i18n';
+import { ListenButton } from '../../voice/speech';
 import {
   OptionId, QuizCheck, QuizHistory, QuizReport, QuizStart, formatDate,
 } from './quizText';
@@ -168,6 +169,7 @@ const Play: React.FC<PlayProps> = ({ quiz, lang, t, onFinished, onStartOver }) =
             <Lightbulb size={20} aria-hidden="true" />
             <span><b>{t('quiz.tip')}</b>{result.tip[lang]}</span>
           </p>
+          <ListenButton auto text={`${result.correct ? t('quiz.right') : t('quiz.wrong', { id: result.correct_answer })} ${result.explanation[lang]}`} />
         </div>
       )}
 
@@ -222,6 +224,7 @@ const Certificate: React.FC<{ report: QuizReport; lang: Lang; t: TFunction }> = 
         <p className="qz-cert-small">{t('quiz.completed')}</p>
         <p className="qz-cert-grade">{report.grade.title[lang]}</p>
         <p className="qz-cert-message">{report.grade.message[lang]}</p>
+        <ListenButton auto text={`${t('quiz.scoreLabel', { s: report.score, m: report.max_score })}. ${report.grade.title[lang]}. ${report.grade.message[lang]}`} />
         <div className="qz-cert-foot">
           <p><strong>{formatDate(report.finished_at, lang)}</strong><span>{t('quiz.date')}</span></p>
           <svg viewBox="0 0 128 128" className="qz-seal" role="img" aria-label={t('quiz.scoreLabel', { s: report.score, m: report.max_score })}>

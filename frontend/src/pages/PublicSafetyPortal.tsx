@@ -59,8 +59,9 @@ export const PublicSafetyPortal: React.FC = () => {
   // The notification bell links to /safety?tab=alerts
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
-    if (searchParams.get('tab') === 'alerts') {
-      setActiveTab('scam_alerts');
+    const tab = searchParams.get('tab');
+    if (tab === 'alerts' || tab === 'scanner') {
+      setActiveTab(tab === 'alerts' ? 'scam_alerts' : 'threat_scanner');
       setSearchParams({}, { replace: true });
     }
   }, [searchParams, setSearchParams]);
@@ -576,7 +577,7 @@ export const PublicSafetyPortal: React.FC = () => {
         <div className="flex items-center gap-3">
           <a
             href="tel:1930"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600/20 text-red-400 border border-red-500/40 text-xs font-bold hover:bg-red-600/30 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-statusRedBg text-statusRedText border border-statusRedBorder text-xs font-bold hover:opacity-90 transition-colors"
           >
             <PhoneCall className="w-3.5 h-3.5" />{' '}{t('safety.helpline1930')}
           </a>
@@ -593,9 +594,9 @@ export const PublicSafetyPortal: React.FC = () => {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-[#1B3322] dark:text-[#E2EDE3]">
+                  <h2 className="text-sm font-bold text-[#1B3322] dark:text-[#E2EDE3]">
                     {t('safety.welcome', { full_name: user.full_name || t('safety.complainant') })}
-                  </h3>
+                  </h2>
                   <Badge variant="cyan" className="text-[10px]">
                     {t('safety.verifiedCitizenSession')}
                   </Badge>
@@ -864,7 +865,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     onClick={loadJobScamDemoComplaint}
                     className="text-xs gap-1.5"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                    <Sparkles className="w-3.5 h-3.5 text-statusYellowText" />
                     {t('safety.preFillCyberDefenseDemoJob')}
                   </Button>
                   <Button
@@ -986,7 +987,7 @@ export const PublicSafetyPortal: React.FC = () => {
 
                   <div className="p-3.5 rounded bg-secondaryBg/40 border border-shieldBorder space-y-3">
                     <span className="text-xs font-bold uppercase tracking-wider text-primaryText flex items-center gap-1.5">
-                      <ShieldAlert className="w-3.5 h-3.5 text-amber-500" />
+                      <ShieldAlert className="w-3.5 h-3.5 text-statusYellowText" />
                       {t('safety.knownSuspectIndicatorsIfKnown')}
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1203,7 +1204,7 @@ export const PublicSafetyPortal: React.FC = () => {
               </Card>
 
               <Card className="p-5 border-shieldBorder bg-secondaryBg/40 shadow-card space-y-2">
-                <div className="text-xs font-bold uppercase tracking-wider text-red-500 flex items-center gap-1.5">
+                <div className="text-xs font-bold uppercase tracking-wider text-statusRedText flex items-center gap-1.5">
                   <PhoneCall className="w-3.5 h-3.5" />
                   {t('safety.urgentFraudHotline')}
                 </div>
@@ -1292,7 +1293,7 @@ export const PublicSafetyPortal: React.FC = () => {
             </div>
 
             {trackError && (
-              <div className="p-3 rounded bg-red-500/10 border border-red-500/30 text-xs text-red-400 flex items-center gap-2">
+              <div className="p-3 rounded bg-statusRedBg border border-statusRedBorder text-xs text-statusRedText flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>{trackError}</span>
               </div>
@@ -1629,7 +1630,7 @@ export const PublicSafetyPortal: React.FC = () => {
                             <AlertTriangle className="w-4 h-4 text-yellow-400 shrink-0 mt-0.5" />
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="font-mono text-red-400 font-semibold">"{ind.text_snippet}"</span>
+                                <span className="font-mono text-statusRedText font-semibold">"{ind.text_snippet}"</span>
                                 <Badge variant="neutral">{label(ind.category)}</Badge>
                               </div>
                               <p className="text-primaryText mt-1">{ind.description}</p>
@@ -1798,8 +1799,8 @@ export const PublicSafetyPortal: React.FC = () => {
                     </div>
 
                     {passwordMetrics.containsCommon && (
-                      <div className="p-3 rounded bg-red-950/20 border border-red-900/40 text-xs text-red-300 flex items-center gap-2">
-                        <AlertTriangle className="w-4 h-4 shrink-0 text-red-400" />
+                      <div className="p-3 rounded bg-statusRedBg border border-statusRedBorder text-xs text-statusRedText flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4 shrink-0 text-statusRedText" />
                         <span>{t('safety.warningContainsEasilyGuessedDictionaryPatterns')}</span>
                       </div>
                     )}
@@ -1898,7 +1899,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs font-mono">
                       <div className="p-2 rounded bg-cardBg border border-shieldBorder">
                         <span className="text-secondaryText block text-[10px]">{t('safety.protocol')}</span>
-                        <span className={urlResult.parsed_structure.scheme === 'https' ? 'text-emerald-400' : 'text-red-400'}>
+                        <span className={urlResult.parsed_structure.scheme === 'https' ? 'text-emerald-400' : 'text-statusRedText'}>
                           {urlResult.parsed_structure.scheme.toUpperCase()}
                         </span>
                       </div>
@@ -1912,7 +1913,7 @@ export const PublicSafetyPortal: React.FC = () => {
                       </div>
                       <div className="p-2 rounded bg-cardBg border border-shieldBorder">
                         <span className="text-secondaryText block text-[10px]">{t('safety.ipHost')}</span>
-                        <span className={urlResult.parsed_structure.is_ip_address ? 'text-red-400' : 'text-secondaryText'}>
+                        <span className={urlResult.parsed_structure.is_ip_address ? 'text-statusRedText' : 'text-secondaryText'}>
                           {urlResult.parsed_structure.is_ip_address ? t('safety.yesBareIp') : t('safety.noDns')}
                         </span>
                       </div>
@@ -1920,13 +1921,13 @@ export const PublicSafetyPortal: React.FC = () => {
 
                     {/* SSRF / Private IP Protection Banner */}
                     {urlResult.flags_detected.some(f => f.factor.includes('SSRF') || f.factor.includes('Loopback') || f.factor.includes('Private')) && (
-                      <div className="p-3.5 rounded-lg bg-rose-950/40 border-2 border-rose-500 text-xs text-rose-200 flex items-start gap-3 animate-fade-in">
-                        <AlertOctagon className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+                      <div className="p-3.5 rounded-lg bg-statusRedBg border-2 border-statusRedBorder text-xs text-statusRedText flex items-start gap-3 animate-fade-in">
+                        <AlertOctagon className="w-5 h-5 text-statusRedText shrink-0 mt-0.5" />
                         <div className="space-y-1">
-                          <strong className="block text-rose-300 font-bold uppercase tracking-wide">
+                          <strong className="block text-statusRedText font-bold uppercase tracking-wide">
                             {t('safety.criticalSsrfInternalIntranetHostBlocked')}
                           </strong>
-                          <p className="text-[11px] text-rose-200/90 leading-relaxed">
+                          <p className="text-[11px] text-statusRedText leading-relaxed">
                             {t('safety.targetHostnameResolvesToPrivateIntranet')}
                           </p>
                         </div>
@@ -1945,9 +1946,9 @@ export const PublicSafetyPortal: React.FC = () => {
                       ) : (
                         <div className="space-y-2">
                           {urlResult.flags_detected.map((f, i) => (
-                            <div key={i} className="p-2.5 rounded bg-red-950/20 border border-red-900/40 text-xs space-y-0.5">
+                            <div key={i} className="p-2.5 rounded bg-statusRedBg border border-statusRedBorder text-xs space-y-0.5">
                               <div className="flex items-center justify-between">
-                                <span className="font-bold text-red-300">{f.factor}</span>
+                                <span className="font-bold text-statusRedText">{f.factor}</span>
                                 <Badge variant="danger">{label(f.severity)}</Badge>
                               </div>
                               <p className="text-primaryText text-[11px] leading-relaxed">{f.detail}</p>
@@ -1972,10 +1973,10 @@ export const PublicSafetyPortal: React.FC = () => {
       {/* TAB 4: 3-STAGE UPI FRAUD SHIELD */}
       {activeTab === 'upi_shield' && (
         <div className="space-y-6">
-          <div className="p-4 rounded-lg bg-red-950/20 border border-red-900/40 text-xs text-red-200 flex items-start gap-2.5">
-            <AlertOctagon className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+          <div className="p-4 rounded-lg bg-statusRedBg border border-statusRedBorder text-xs text-statusRedText flex items-start gap-2.5">
+            <AlertOctagon className="w-5 h-5 text-statusRedText shrink-0 mt-0.5" />
             <div>
-              <div className="font-bold text-sm text-red-300">{t('safety.theCardinalRuleOfUpi')}</div>
+              <div className="font-bold text-sm text-statusRedText">{t('safety.theCardinalRuleOfUpi')}</div>
               <p className="mt-0.5">
                 <Rich text={t('safety.enteringYourUpiPinIsStrictly')} />
               </p>
@@ -2052,7 +2053,7 @@ export const PublicSafetyPortal: React.FC = () => {
                 </Button>
 
                 {upiResult && (
-                  <div className="p-3 rounded bg-red-950/20 border border-red-900/40 text-xs text-red-200 space-y-2">
+                  <div className="p-3 rounded bg-statusRedBg border border-statusRedBorder text-xs text-statusRedText space-y-2">
                     <div className="font-bold">{label(upiResult.risk_verdict)}</div>
                     <p>{upiResult.primary_warning}</p>
                     <div className="pt-1">
@@ -2081,7 +2082,7 @@ export const PublicSafetyPortal: React.FC = () => {
               <h4 className="text-sm font-bold text-primaryText">{t('safety.duringPaymentStopIfYouSee')}</h4>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 <div className="p-3.5 rounded bg-cardBg border border-shieldBorder space-y-1">
-                  <div className="font-bold text-red-400">{t('safety.pinPromptOnReceive')}</div>
+                  <div className="font-bold text-statusRedText">{t('safety.pinPromptOnReceive')}</div>
                   <p className="text-secondaryText">{t('safety.ifYourUpiAppPromptsEnter')}</p>
                 </div>
                 <div className="p-3.5 rounded bg-cardBg border border-shieldBorder space-y-1">
@@ -2100,7 +2101,7 @@ export const PublicSafetyPortal: React.FC = () => {
             <Card className="p-6 border-shieldBorder bg-cardBg shadow-card space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-shieldBorder">
                 <h4 className="text-sm font-bold text-primaryText flex items-center gap-2">
-                  <PhoneCall className="w-4 h-4 text-red-400" />{' '}{t('safety.theGoldenHourProtocolFirst60')}
+                  <PhoneCall className="w-4 h-4 text-statusRedText" />{' '}{t('safety.theGoldenHourProtocolFirst60')}
                 </h4>
                 <Badge variant="danger">{t('safety.actImmediately')}</Badge>
               </div>
@@ -2108,7 +2109,7 @@ export const PublicSafetyPortal: React.FC = () => {
                 {t('safety.ifMoneyWasDebitedWithoutAuthorization')}
               </p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                <div className="p-4 rounded bg-red-950/20 border border-red-800 text-red-200 space-y-2">
+                <div className="p-4 rounded bg-statusRedBg border border-statusRedBorder text-statusRedText space-y-2">
                   <span className="font-bold text-sm block">{t('safety.1Call1930Helpline')}</span>
                   <p><Rich text={t('safety.dialTheNationalCybercrimeReportingPortal')} /></p>
                 </div>
@@ -2249,7 +2250,7 @@ export const PublicSafetyPortal: React.FC = () => {
 
                       <div className="p-3 bg-cardBg rounded border border-shieldBorder">
                         <span className="text-secondaryText text-[10px] block uppercase">{t('safety.elaVariance')}</span>
-                        <strong className="text-amber-400 text-xs block">
+                        <strong className="text-statusYellowText text-xs block">
                           {deepfakeResult.ela_variance?.toFixed(2)}
                         </strong>
                         <span className="text-secondaryText text-[10px]">
@@ -2298,8 +2299,8 @@ export const PublicSafetyPortal: React.FC = () => {
                     </div>
 
                     {/* Honest Forensic Disclaimer */}
-                    <div className="p-3 bg-amber-950/20 border border-amber-900/40 rounded-lg text-amber-200/90 text-[11px] leading-relaxed font-sans">
-                      <div className="flex items-center gap-1.5 font-bold text-amber-300 mb-0.5">
+                    <div className="p-3 bg-statusYellowBg border border-statusYellowBorder rounded-lg text-statusYellowText text-[11px] leading-relaxed font-sans">
+                      <div className="flex items-center gap-1.5 font-bold text-statusYellowText mb-0.5">
                         <AlertTriangle className="w-3.5 h-3.5" />
                         <span>{t('safety.investigativeEthicsAdmissibilityDisclaimer')}</span>
                       </div>
@@ -2328,14 +2329,14 @@ export const PublicSafetyPortal: React.FC = () => {
             <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-shieldBorder gap-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <Mic className="w-6 h-6 text-rose-400" />
+                  <Mic className="w-6 h-6 text-statusRedText" />
                   <h3 className="text-lg font-bold text-primaryText">{t('safety.voiceCloneCheckExperimental')}</h3>
                 </div>
                 <p className="text-xs text-secondaryText mt-1">
                   {t('safety.looksForUnusualSilenceAndLoudness')}
                 </p>
               </div>
-              <Badge variant="outline" className="border-rose-500/40 text-rose-300">
+              <Badge variant="outline" className="border-statusRedBorder text-statusRedText">
                 {t('safety.experimental')}
               </Badge>
             </div>
@@ -2378,7 +2379,7 @@ export const PublicSafetyPortal: React.FC = () => {
                 </div>
 
                 <div className="p-4 bg-cardBg border border-shieldBorder rounded-xl space-y-2 text-xs">
-                  <span className="font-semibold text-rose-300 block">{t('safety.criticalEmergencyAdvice')}</span>
+                  <span className="font-semibold text-statusRedText block">{t('safety.criticalEmergencyAdvice')}</span>
                   <p className="text-primaryText text-[11px] leading-relaxed">
                     {t('safety.ifYouReceiveAFranticCall')}
                   </p>
@@ -2429,7 +2430,7 @@ export const PublicSafetyPortal: React.FC = () => {
 
                       <div className="p-3 bg-cardBg rounded border border-shieldBorder">
                         <span className="text-secondaryText text-[10px] block uppercase">{t('safety.silenceRatio')}</span>
-                        <strong className="text-amber-400 text-xs block">
+                        <strong className="text-statusYellowText text-xs block">
                           {audioResult.silence_ratio != null ? `${(audioResult.silence_ratio * 100).toFixed(1)}%` : 'N/A'}
                         </strong>
                         <span className="text-secondaryText text-[10px]">{t('safety.pauseDensity')}</span>
@@ -2469,7 +2470,7 @@ export const PublicSafetyPortal: React.FC = () => {
                       <div className="space-y-1.5">
                         {audioResult.observed_anomalies?.map((anom: string, i: number) => (
                           <div key={i} className="p-2.5 bg-cardBg rounded border border-shieldBorder text-primaryText text-xs leading-relaxed flex items-start gap-2">
-                            <span className="text-rose-400 font-bold">•</span>
+                            <span className="text-statusRedText font-bold">•</span>
                             <span>{anom}</span>
                           </div>
                         ))}

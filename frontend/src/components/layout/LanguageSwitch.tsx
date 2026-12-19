@@ -21,16 +21,16 @@ export const LanguageSwitch: React.FC = () => {
     <div role="group" aria-label={t('nav.language')} className="inline-flex items-center p-0.5 rounded-lg border border-shieldBorder bg-secondaryBg/40 shrink-0">
       {LANGUAGES.map(l => (
         <button
-          key={l.id} type="button" lang={l.id} title={l.name} aria-label={l.name} aria-pressed={i18n.language === l.id}
+          key={l.id} type="button" lang={l.id} title={l.name} aria-pressed={i18n.language === l.id}
           onClick={() => pick(l.id)}
-          className={`px-1.5 lg:px-2 py-1 rounded-md text-xs whitespace-nowrap border transition-colors ${
+          className={`min-w-[32px] min-h-[32px] px-1.5 lg:px-2 py-1 rounded-md text-xs whitespace-nowrap border transition-colors ${
             i18n.language === l.id
               ? 'bg-cardBg text-primaryText font-semibold shadow-sm border-shieldBorder'
               : 'text-secondaryText hover:text-primaryText border-transparent'
           }`}
         >
-          <span className="lg:hidden" aria-hidden="true">{l.short}</span>
-          <span className="hidden lg:inline" aria-hidden="true">{l.name}</span>
+          <span className="lg:hidden">{l.short}</span>
+          <span className="hidden lg:inline">{l.name}</span>
         </button>
       ))}
     </div>
