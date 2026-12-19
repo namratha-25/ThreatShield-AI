@@ -1,9 +1,19 @@
 import React, { useRef, useState } from 'react';
 import { CheckCircle, Clock, FileSearch, HelpCircle, Link2, MessageSquare, ShieldAlert, TriangleAlert, Upload } from 'lucide-react';
 
-import { apiRequest } from '../../api/client';
+import { API_BASE, apiRequest } from '../../api/client';
+import samples from '../../data/threatScannerSamples.json';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+
+interface Sample {
+  id: string;
+  label: string;
+  lang: string;
+  text?: string;
+  name?: string;
+  source?: string;  // a file the server provides
+}
 
 type ScanType = 'message' | 'url' | 'file';
 type Verdict = 'dangerous' | 'suspicious' | 'safe' | 'unknown';
@@ -149,6 +159,7 @@ export const ThreatScanner: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<ScanResult | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const latest = useRef(0); // a slow answer must not appear under another tab
 
   const clear = () => { latest.current += 1; setBusy(false); setError(''); setResult(null); };
@@ -163,21 +174,20 @@ export const ThreatScanner: React.FC = () => {
     document.getElementById(`scan-tab-${next}`)?.focus();
   };
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const scan = async (value: string | File | null) => {
     clear();
     const form = new FormData();
     if (tab === 'message') {
-      if (!message.trim()) return setError('Please enter a message.');
-      form.append('message', message);
+      if (typeof value !== 'string' || !value.trim()) return setError('Please enter a message.');
+      form.append('message', value);
     } else if (tab === 'url') {
-      if (!url.trim()) return setError('Please enter a link.');
-      form.append('url', url);
+      if (typeof value !== 'string' || !value.trim()) return setError('Please enter a link.');
+      form.append('url', value);
     } else {
-      if (!file) return setError('Please choose a file.');
-      if (file.size > MAX_FILE_BYTES) return setError('The file is too large. The maximum is 10 MB.');
-      if (!file.size) return setError('The file is empty.');
-      form.append('file', file);
+      if (!(value instanceof File)) return setError('Please choose a file.');
+      if (value.size > MAX_FILE_BYTES) return setError('The file is too large. The maximum is 10 MB.');
+      if (!value.size) return setError('The file is empty.');
+      form.append('file', value);
     }
     const id = latest.current;
     setBusy(true);
@@ -188,6 +198,40 @@ export const ThreatScanner: React.FC = () => {
       if (id === latest.current) setError(err instanceof Error ? err.message : 'The scan failed. Please try again.');
     } finally {
       if (id === latest.current) setBusy(false);
+    }
+  };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    scan(tab === 'message' ? message : tab === 'url' ? url : file);
+  };
+
+  // Fills the input and scans at once
+  const trySample = async (sample: Sample) => {
+    if (tab !== 'file') {
+      const text = sample.text ?? '';
+      (tab === 'message' ? setMessage : setUrl)(text);
+      return scan(text);
+    }
+    clear();
+    const id = latest.current;
+    setBusy(true);
+    try {
+      let content: BlobPart = sample.text ?? '';
+      if (sample.source) {
+        const response = await fetch(`${API_BASE}${sample.source}`);
+        if (!response.ok) throw new Error('The demo file could not be loaded.');
+        content = await response.blob();
+      }
+      if (id !== latest.current) return;
+      const picked = new File([content], sample.name ?? 'sample.txt', { type: 'text/plain' });
+      const transfer = new DataTransfer();
+      transfer.items.add(picked);
+      if (fileInput.current) fileInput.current.files = transfer.files;
+      setFile(picked);
+      await scan(picked);
+    } catch (err) {
+      if (id === latest.current) { setBusy(false); setError(err instanceof Error ? err.message : 'The demo file could not be loaded.'); }
     }
   };
 
@@ -239,7 +283,7 @@ export const ThreatScanner: React.FC = () => {
               <label htmlFor="scan-file" className="block text-sm font-semibold text-primaryText">Choose a file (maximum 10 MB)</label>
               <div className="flex items-center gap-2">
                 <Upload className="w-5 h-5 shrink-0 text-secondaryText" aria-hidden="true" />
-                <input id="scan-file" type="file" onChange={e => { clear(); setFile(e.target.files?.[0] ?? null); }}
+                <input ref={fileInput} id="scan-file" type="file" onChange={e => { clear(); setFile(e.target.files?.[0] ?? null); }}
                   className="min-w-0 w-full text-sm text-primaryText file:mr-3 file:min-h-[44px] file:px-4 file:rounded-lg file:border file:border-shieldBorder file:bg-secondaryBg file:text-primaryText file:font-semibold" />
               </div>
               <p className="text-xs text-secondaryText">The file is not kept. Only its fingerprint (SHA-256) is compared with lists of known bad files.</p>
@@ -247,6 +291,22 @@ export const ThreatScanner: React.FC = () => {
           )}
           <Button type="submit" size="lg" isLoading={busy} className="w-full min-h-[44px]">Scan</Button>
         </form>
+
+        <div role="group" aria-labelledby="scan-samples" className="mt-4 pt-4 border-t border-shieldBorder">
+          <p id="scan-samples" className="text-sm font-semibold text-primaryText mb-2">
+            Try a sample <span className="font-normal text-secondaryText">(demo data, scanned at once)</span>
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {(samples[tab] as Sample[]).map(s => (
+              <button
+                key={s.id} type="button" lang={s.lang} disabled={busy} onClick={() => trySample(s)}
+                className="min-h-[44px] px-3 rounded-lg border border-shieldBorderStrong bg-secondaryBg text-primaryText text-sm font-medium hover:bg-cardBgHover disabled:opacity-60"
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </Card>
 
       {error && <p role="alert" className="rounded-lg border border-statusRedBorder bg-statusRedBg text-statusRedText p-3 text-sm">{error}</p>}

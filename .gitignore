@@ -31,6 +31,7 @@ uploads/
 backend/uploads/
 data/
 !backend/tests/data/
+!frontend/src/data/
 
 # System
 .DS_Store

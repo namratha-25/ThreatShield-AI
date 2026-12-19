@@ -1,6 +1,7 @@
 """POST /api/scan: message, link and file scans, threat intelligence, the 3 second limit and input checks."""
 import asyncio
 import hashlib
+import json
 import logging
 import subprocess
 import time
@@ -291,3 +292,24 @@ def test_first_link(text, link):
 def test_env_file_is_ignored_by_git():
     assert subprocess.run(["git", "check-ignore", "-q", ".env"], cwd=ROOT).returncode == 0
     assert "\nVIRUSTOTAL_API_KEY=\n" in (ROOT / ".env.example").read_text(encoding="utf-8")
+
+
+# --- The "Try a sample" buttons ---
+
+SAMPLES = json.loads((ROOT / "frontend/src/data/threatScannerSamples.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("kind, sample", [
+    pytest.param(kind, sample, id=f"{kind}-{sample['id']}") for kind in ("message", "url", "file") for sample in SAMPLES[kind]
+])
+def test_demo_sample(kind, sample):
+    content = sample.get("text")
+    if sample.get("source"):
+        response = client.get(f"/api{sample['source']}")
+        assert response.content == SAMPLE.read_bytes()
+        content = response.content
+    verdict = ok(**{kind: content})["verdict"]
+    if kind == "file":
+        assert verdict == {"scam": "dangerous", "genuine": "unknown"}[sample["kind"]]
+    else:
+        assert verdict in {"scam": ("dangerous", "suspicious"), "genuine": ("safe",)}[sample["kind"]]

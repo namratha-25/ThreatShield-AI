@@ -3,11 +3,12 @@ import time
 from typing import Optional
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
 from fastapi.routing import APIRoute
 
 from backend.app.core.rate_limit import auth_rate_limiter, extract_client_ip
 from backend.app.schemas.scan import ScanResponse
-from backend.app.services import scanner
+from backend.app.services import scanner, threat_intel
 
 MAX_FILE = 10 * 1024 * 1024
 MAX_BODY = MAX_FILE + 64 * 1024    # room for the form around the file
@@ -44,6 +45,12 @@ class LimitedBodyRoute(APIRoute):
 
 
 router = APIRouter(tags=["Threat Scanner"], route_class=LimitedBodyRoute)
+
+
+@router.get("/scan/demo-malware-sample", response_class=FileResponse)
+async def demo_malware_sample():
+    """The harmless demo text file whose hash is on the local known-bad list."""
+    return FileResponse(threat_intel.FEEDS / "demo" / "simulated_malware_sample.txt", media_type="text/plain")
 
 
 @router.post("/scan", response_model=ScanResponse)
