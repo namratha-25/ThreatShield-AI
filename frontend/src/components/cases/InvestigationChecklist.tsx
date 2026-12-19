@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   CheckCircle2, 
   Clock, 
@@ -10,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { errorText } from '../../api/client';
+import { dateLocale, currentLang } from '../../i18n';
 
 interface InvestigationChecklistProps {
   caseData: any;
@@ -20,6 +22,7 @@ export const InvestigationChecklist: React.FC<InvestigationChecklistProps> = ({
   caseData,
   onChecklistUpdated
 }) => {
+  const { t } = useTranslation();
   const [updatingTaskId, setUpdatingTaskId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,7 +47,7 @@ export const InvestigationChecklist: React.FC<InvestigationChecklistProps> = ({
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
           status: newStatus
@@ -52,14 +55,14 @@ export const InvestigationChecklist: React.FC<InvestigationChecklistProps> = ({
       });
 
       if (!res.ok) {
-        const errData = await res.json().catch(() => ({ detail: 'Failed to update task' }));
-        throw new Error(errorText(errData.detail, 'Failed to update task'));
+        const errData = await res.json().catch(() => ({ detail: t('checklist.failedToUpdateTask') }));
+        throw new Error(errorText(errData.detail, t('checklist.failedToUpdateTask')));
       }
 
       const data = await res.json();
       onChecklistUpdated(data.case);
     } catch (err: any) {
-      setError(err.message || 'Error updating task status');
+      setError(err.message || t('checklist.errorUpdatingTaskStatus'));
     } finally {
       setUpdatingTaskId(null);
     }
@@ -76,16 +79,16 @@ export const InvestigationChecklist: React.FC<InvestigationChecklistProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-primaryText">
-                Formal Incident Investigation Checklist
+                {t('checklist.formalIncidentInvestigationChecklist')}
               </h3>
               <p className="text-xs text-secondaryText">
-                12-stage mandatory forensic inquiry steps aligned with SOC Operating Standards
+                {t('checklist.12StageMandatoryForensicInquirySteps')}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <Badge variant="cyan">{completedCount} of {tasks.length} Completed</Badge>
+            <Badge variant="cyan">{t('checklist.ofCompleted', { completedCount, count: tasks.length })}</Badge>
             <span className="text-sm font-extrabold text-electricCyan font-mono">
               {completionPercentage}%
             </span>
@@ -103,13 +106,13 @@ export const InvestigationChecklist: React.FC<InvestigationChecklistProps> = ({
         {/* Quick Task Tally */}
         <div className="flex items-center gap-4 text-xs text-secondaryText pt-1 font-medium">
           <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-            <CheckCircle2 className="w-3.5 h-3.5" /> {completedCount} Completed
+            <CheckCircle2 className="w-3.5 h-3.5" />{' '}{t('checklist.completed', { completedCount })}
           </span>
           <span className="flex items-center gap-1 text-blue-600 dark:text-blue-400">
-            <CircleDot className="w-3.5 h-3.5" /> {inProgressCount} In Progress
+            <CircleDot className="w-3.5 h-3.5" />{' '}{t('checklist.inProgress', { inProgressCount })}
           </span>
           <span className="flex items-center gap-1 text-secondaryText">
-            <Clock className="w-3.5 h-3.5" /> {pendingCount} Pending
+            <Clock className="w-3.5 h-3.5" />{' '}{t('checklist.pending', { pendingCount })}
           </span>
         </div>
       </div>
@@ -156,7 +159,7 @@ export const InvestigationChecklist: React.FC<InvestigationChecklistProps> = ({
                     </span>
                     {isCompleted && (
                       <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-0.5">
-                        <CheckCircle2 className="w-3 h-3" /> Done
+                        <CheckCircle2 className="w-3 h-3" />{' '}{t('checklist.done')}
                       </span>
                     )}
                   </div>
@@ -172,7 +175,7 @@ export const InvestigationChecklist: React.FC<InvestigationChecklistProps> = ({
                       </span>
                       {task.completed_at && (
                         <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3 text-secondaryText" /> {new Date(task.completed_at).toLocaleString()}
+                          <Calendar className="w-3 h-3 text-secondaryText" /> {new Date(task.completed_at).toLocaleString(dateLocale())}
                         </span>
                       )}
                     </div>
@@ -183,7 +186,7 @@ export const InvestigationChecklist: React.FC<InvestigationChecklistProps> = ({
               {/* State Selector Buttons */}
               <div className="flex items-center gap-1.5 shrink-0 self-end md:self-center">
                 <select
-                  value={task.status || 'Pending'}
+                  value={task.status || t('common.pending')}
                   disabled={updatingTaskId === task.id}
                   onChange={(e) => handleStatusChange(task.id, e.target.value)}
                   className={`text-xs font-semibold px-2.5 py-1.5 rounded-lg border focus:outline-none focus:ring-1 focus:ring-electricCyan cursor-pointer transition ${
@@ -194,9 +197,9 @@ export const InvestigationChecklist: React.FC<InvestigationChecklistProps> = ({
                       : 'bg-inputBg text-secondaryText border-shieldBorder hover:text-primaryText'
                   }`}
                 >
-                  <option value="Pending">Pending</option>
-                  <option value="In Progress">In Progress</option>
-                  <option value="Completed">Completed</option>
+                  <option value="Pending">{t('common.pending')}</option>
+                  <option value="In Progress">{t('common.inProgress')}</option>
+                  <option value="Completed">{t('common.completed')}</option>
                 </select>
               </div>
             </div>

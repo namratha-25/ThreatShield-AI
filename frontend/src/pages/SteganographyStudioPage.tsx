@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Rich } from '../components/ui/Rich';
+import { useTranslation } from 'react-i18next';
 import { 
   Eye, 
   UploadCloud, 
@@ -33,8 +35,11 @@ import { Button } from '../components/ui/Button';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { PersonnelProfileCard } from '../components/layout/PersonnelProfileCard';
 import { apiRequest, errorText } from '../api/client';
+import { useLabel, dateLocale, currentLang } from '../i18n';
 
 export const SteganographyStudioPage: React.FC = () => {
+  const label = useLabel();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -100,15 +105,15 @@ export const SteganographyStudioPage: React.FC = () => {
       const initialMsgs = [
         {
           sender: 'assistant' as const,
-          text: ai.summary_narrative || `Forensic analysis complete for carrier '${activeInvestigation.carrier_filename}'. Verdict: ${activeInvestigation.verdict}.`,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          text: ai.summary_narrative || t('stego.forensicAnalysisCompleteForCarrierVerdict', { carrier_filename: activeInvestigation.carrier_filename, verdict: label(activeInvestigation.verdict) }),
+          time: new Date().toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
         }
       ];
       if (ai.tactical_recommendations && ai.tactical_recommendations.length > 0) {
         initialMsgs.push({
           sender: 'assistant' as const,
-          text: 'Tactical Recommendations:\n' + ai.tactical_recommendations.map(r => `• ${r}`).join('\n'),
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          text: t('stego.tacticalRecommendations') + ai.tactical_recommendations.map(r => `• ${r}`).join('\n'),
+          time: new Date().toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
         });
       }
       setAssistantMessages(initialMsgs);
@@ -118,7 +123,7 @@ export const SteganographyStudioPage: React.FC = () => {
   // Handle file upload
   const handleFileUpload = async (file: File) => {
     setIsProcessing(true);
-    setStatusMessage(`Ingesting and executing spectral steganalysis on '${file.name}'...`);
+    setStatusMessage(t('stego.ingestingAndExecutingSpectralSteganalysisOn', { name: file.name }));
     try {
       const formData = new FormData();
       formData.append('file', file);
@@ -128,14 +133,14 @@ export const SteganographyStudioPage: React.FC = () => {
       const response = await fetch('/api/steganography/investigations', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${token}`
+          'Accept-Language': currentLang(), Authorization: `Bearer ${token}`
         },
         body: formData
       });
 
       if (!response.ok) {
         const errData = await response.json();
-        throw new Error(errorText(errData.detail, 'Carrier ingestion failed'));
+        throw new Error(errorText(errData.detail, t('stego.carrierIngestionFailed')));
       }
 
       const data = await response.json();
@@ -143,9 +148,9 @@ export const SteganographyStudioPage: React.FC = () => {
       setInvestigations(prev => [newInv, ...prev]);
       setActiveInvestigation(newInv);
       setActiveTab('detection');
-      setStatusMessage(`Successfully analyzed carrier '${file.name}'. Generated Investigation ID: ${newInv.investigation_id}.`);
+      setStatusMessage(t('stego.successfullyAnalyzedCarrierGeneratedInvestigationId', { name: file.name, investigation_id: newInv.investigation_id }));
     } catch (err: any) {
-      setStatusMessage(`Error during analysis: ${err.message}`);
+      setStatusMessage(t('stego.errorDuringAnalysis', { message: err.message }));
     } finally {
       setIsProcessing(false);
     }
@@ -154,7 +159,7 @@ export const SteganographyStudioPage: React.FC = () => {
   // Run ground-truth demo fixture
   const handleRunFixture = async (fixtureId: string) => {
     setIsProcessing(true);
-    setStatusMessage(`Loading ground-truth test carrier '${fixtureId}'...`);
+    setStatusMessage(t('stego.loadingGroundTruthTestCarrier', { fixtureId }));
     try {
       const data = await apiRequest<{ success: boolean; investigation: SteganographyInvestigation }>(
         `/steganography/demo-fixtures/${fixtureId}/analyze`,
@@ -164,9 +169,9 @@ export const SteganographyStudioPage: React.FC = () => {
       setInvestigations(prev => [newInv, ...prev]);
       setActiveInvestigation(newInv);
       setActiveTab('detection');
-      setStatusMessage(`Fixture '${newInv.carrier_filename}' analyzed. Docket ${newInv.investigation_id} opened.`);
+      setStatusMessage(t('stego.fixtureAnalyzedDocketOpened', { carrier_filename: newInv.carrier_filename, investigation_id: newInv.investigation_id }));
     } catch (err: any) {
-      setStatusMessage(`Failed to analyze fixture: ${err.message}`);
+      setStatusMessage(t('stego.failedToAnalyzeFixture', { message: err.message }));
     } finally {
       setIsProcessing(false);
     }
@@ -182,7 +187,7 @@ export const SteganographyStudioPage: React.FC = () => {
     const userMsg = {
       sender: 'user' as const,
       text: queryText,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      time: new Date().toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
     };
     setAssistantMessages(prev => [...prev, userMsg]);
     setIsAiLoading(true);
@@ -200,7 +205,7 @@ export const SteganographyStudioPage: React.FC = () => {
         {
           sender: 'assistant',
           text: res.response,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          time: new Date().toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
         }
       ]);
     } catch (err: any) {
@@ -208,8 +213,8 @@ export const SteganographyStudioPage: React.FC = () => {
         ...prev,
         {
           sender: 'assistant',
-          text: `Analysis query failed: ${err.message}`,
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          text: t('stego.analysisQueryFailed', { message: err.message }),
+          time: new Date().toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
         }
       ]);
     } finally {
@@ -238,9 +243,9 @@ export const SteganographyStudioPage: React.FC = () => {
         chain_of_custody: res.chain_of_custody
       });
       setCustodyAction('');
-      setStatusMessage('Chain of custody log updated with verified cryptographic seal.');
+      setStatusMessage(t('stego.chainOfCustodyLogUpdatedWith'));
     } catch (err: any) {
-      setStatusMessage(`Custody update failed: ${err.message}`);
+      setStatusMessage(t('stego.custodyUpdateFailed', { message: err.message }));
     }
   };
 
@@ -252,18 +257,18 @@ export const SteganographyStudioPage: React.FC = () => {
       const token = localStorage.getItem('threatshield_token') || localStorage.getItem('token');
       const res = await fetch(`/api/steganography/investigations/${activeInvestigation.id}/report/pdf`, {
         headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         }
       });
       if (!res.ok) {
         if (res.status === 401) {
-          throw new Error('Authentication required or session expired. Please log in.');
+          throw new Error(t('stego.authenticationRequiredOrSessionExpiredPlease'));
         }
         if (res.status === 403) {
-          throw new Error('Access denied: You do not have permission to download this steganography dossier.');
+          throw new Error(t('stego.accessDeniedYouDoNotHave'));
         }
         const errJson = await res.json().catch(() => null);
-        throw new Error(errorText(errJson?.detail, `Failed to download PDF dossier (HTTP ${res.status}).`));
+        throw new Error(errorText(errJson?.detail, t('stego.failedToDownloadPdfDossierHttp', { status: res.status })));
       }
       const blob = await res.blob();
       let downloadFilename = `${activeInvestigation.investigation_id}_Forensic_Steganography_Dossier.pdf`;
@@ -283,7 +288,7 @@ export const SteganographyStudioPage: React.FC = () => {
       a.remove();
       window.URL.revokeObjectURL(url);
     } catch (err: any) {
-      alert(`PDF Download Failed: ${err.message}`);
+      alert(t('stego.pdfDownloadFailed', { message: err.message }));
     } finally {
       setIsDownloadingPdf(false);
     }
@@ -297,18 +302,18 @@ export const SteganographyStudioPage: React.FC = () => {
       const token = localStorage.getItem('threatshield_token') || localStorage.getItem('token');
       const res = await fetch(`/api/steganography/investigations/${activeInvestigation.id}/payload/download`, {
         headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         }
       });
       if (!res.ok) {
         if (res.status === 401) {
-          throw new Error('Authentication required or session expired. Please log in.');
+          throw new Error(t('stego.authenticationRequiredOrSessionExpiredPlease'));
         }
         if (res.status === 403) {
-          throw new Error('Access denied: You do not have permission to download this payload.');
+          throw new Error(t('stego.accessDeniedYouDoNotHave2'));
         }
         const errJson = await res.json().catch(() => null);
-        throw new Error(errorText(errJson?.detail, `Failed to download recovered payload (HTTP ${res.status}).`));
+        throw new Error(errorText(errJson?.detail, t('stego.failedToDownloadRecoveredPayloadHttp', { status: res.status })));
       }
 
       let filename = `${activeInvestigation.investigation_id}_recovered_payload.bin`;
@@ -332,7 +337,7 @@ export const SteganographyStudioPage: React.FC = () => {
       a.remove();
       window.URL.revokeObjectURL(url);
     } catch (err: any) {
-      alert(`Payload Download Failed: ${err.message}`);
+      alert(t('stego.payloadDownloadFailed', { message: err.message }));
     } finally {
       setIsDownloadingPayload(false);
     }
@@ -342,7 +347,7 @@ export const SteganographyStudioPage: React.FC = () => {
   const handleReextractPayload = async () => {
     if (!activeInvestigation) return;
     setIsExtracting(true);
-    setStatusMessage(`Executing deep forensic payload extraction on '${activeInvestigation.carrier_filename}'...`);
+    setStatusMessage(t('stego.executingDeepForensicPayloadExtractionOn', { carrier_filename: activeInvestigation.carrier_filename }));
     try {
       const res = await apiRequest<{ success: boolean; message: string; extraction: any; investigation: SteganographyInvestigation }>(
         `/steganography/investigations/${activeInvestigation.id}/extract`,
@@ -355,9 +360,9 @@ export const SteganographyStudioPage: React.FC = () => {
         setActiveInvestigation(res.investigation);
         setInvestigations(prev => prev.map(inv => inv.id === res.investigation.id ? res.investigation : inv));
       }
-      setStatusMessage(res.message || 'Payload extraction completed.');
+      setStatusMessage(res.message || t('stego.payloadExtractionCompleted'));
     } catch (err: any) {
-      setStatusMessage(`Extraction failed: ${err.message}`);
+      setStatusMessage(t('stego.extractionFailed', { message: err.message }));
     } finally {
       setIsExtracting(false);
     }
@@ -374,23 +379,23 @@ export const SteganographyStudioPage: React.FC = () => {
   const handleDownloadCustodyLog = () => {
     if (!activeInvestigation) return;
     const lines = [
-      `THREATSHIELD-AI DIGITAL EVIDENCE CHAIN OF CUSTODY CERTIFICATE`,
-      `Generated: ${new Date().toISOString()}`,
-      `Investigation Docket: ${activeInvestigation.investigation_id}`,
-      `Evidence ID: ${activeInvestigation.evidence_id}`,
-      `Carrier Filename: ${activeInvestigation.carrier_filename}`,
-      `Format / Size: ${activeInvestigation.file_type.toUpperCase()} / ${activeInvestigation.file_size} bytes`,
-      `Original Recorded SHA-256: ${activeInvestigation.sha256_hash}`,
-      `Original Recorded MD5: ${activeInvestigation.md5_hash}`,
-      `Storage Location: Digital Evidence Vault Section B-4`,
-      `Primary Examiner: ${activeInvestigation.investigator_name} (${activeInvestigation.investigator_badge})`,
+      t('stego.threatshieldAiDigitalEvidenceChainOf'),
+      t('stego.generated', { toISOString: new Date().toISOString() }),
+      t('stego.investigationDocket', { investigation_id: activeInvestigation.investigation_id }),
+      t('stego.evidenceId', { evidence_id: activeInvestigation.evidence_id }),
+      t('stego.carrierFilename', { carrier_filename: activeInvestigation.carrier_filename }),
+      t('stego.formatSizeBytes', { file_type: activeInvestigation.file_type.toUpperCase(), file_size: activeInvestigation.file_size }),
+      t('stego.originalRecordedSha256', { sha256_hash: activeInvestigation.sha256_hash }),
+      t('stego.originalRecordedMd5', { md5_hash: activeInvestigation.md5_hash }),
+      t('stego.storageLocationDigitalEvidenceVaultSection'),
+      t('stego.primaryExaminer', { investigator_name: activeInvestigation.investigator_name, investigator_badge: activeInvestigation.investigator_badge }),
       `========================================================================`,
-      `TRANSFER & CUSTODY LOG:`,
+      t('stego.transferCustodyLog'),
       ...(activeInvestigation.chain_of_custody || []).map((c, i) => 
-        `[${i + 1}] ${c.timestamp} | ${c.officer} | Action: ${c.action} | Integrity: ${c.integrity} | Hash: ${c.hash_recorded}`
+        t('stego.actionIntegrityHash', { i: i + 1, timestamp: c.timestamp, officer: c.officer, action: c.action, integrity: label(c.integrity), hash_recorded: c.hash_recorded })
       ),
       `========================================================================`,
-      `Cryptographic Seal Verified: YES | Zero Digest Deviation`
+      t('stego.cryptographicSealVerifiedYesZeroDigest')
     ];
     const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -403,17 +408,17 @@ export const SteganographyStudioPage: React.FC = () => {
 
   // Navigation Items
   const navItems = [
-    { id: 'overview', label: 'Studio Overview', icon: LayoutDashboard },
-    { id: 'new_investigation', label: 'New Carrier Ingestion', icon: UploadCloud },
-    { id: 'detection', label: 'Stego Detection', icon: ShieldCheck },
-    { id: 'bitplanes', label: 'Bit Plane Analyzer', icon: Layers },
-    { id: 'payload', label: 'Payload Extraction', icon: FileDown },
-    { id: 'ml_classifier', label: 'ML StegoNet Classifier', icon: Cpu },
-    { id: 'metadata', label: 'Metadata & EXIF', icon: FileSearch },
-    { id: 'assistant', label: 'AI Forensic Assistant', icon: Bot },
-    { id: 'history', label: 'Investigation Vault', icon: FolderGit2 },
-    { id: 'reports', label: 'Judicial PDF Reports', icon: FileText },
-    { id: 'custody', label: 'Chain of Custody', icon: Key }
+    { id: 'overview', label: t('stego.studioOverview'), icon: LayoutDashboard },
+    { id: 'new_investigation', label: t('stego.newCarrierIngestion'), icon: UploadCloud },
+    { id: 'detection', label: t('stego.stegoDetection'), icon: ShieldCheck },
+    { id: 'bitplanes', label: t('stego.bitPlaneAnalyzer'), icon: Layers },
+    { id: 'payload', label: t('stego.payloadExtraction'), icon: FileDown },
+    { id: 'ml_classifier', label: t('stego.mlStegonetClassifier'), icon: Cpu },
+    { id: 'metadata', label: t('stego.metadataExif'), icon: FileSearch },
+    { id: 'assistant', label: t('stego.aiForensicAssistant'), icon: Bot },
+    { id: 'history', label: t('stego.investigationVault'), icon: FolderGit2 },
+    { id: 'reports', label: t('stego.judicialPdfReports'), icon: FileText },
+    { id: 'custody', label: t('common.chainOfCustody'), icon: Key }
   ];
 
   // Helper getters for active investigation
@@ -443,14 +448,14 @@ export const SteganographyStudioPage: React.FC = () => {
               <BrandLogo size="xs" showTagline={false} />
               <span className="text-secondaryText/40">•</span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-[#E6F4F1] dark:bg-[#132A26] text-[#0F766E] dark:text-[#2DD4BF] border border-[#0F766E]/30">
-                Department Portal • Forensic Steganalysis
+                {t('stego.departmentPortalForensicSteganalysis')}
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-brand font-extrabold text-forestGreen tracking-tight">
-              Steganography Studio
+              {t('common.steganographyStudio')}
             </h1>
             <p className="text-xs text-secondaryText mt-0.5">
-              Lossless LSB decomposition, 8-bit plane spectral filtering, Westfeld-Pfitzmann Chi-Square attacks, ML residual scoring, and hidden payload extraction.
+              {t('stego.losslessLsbDecomposition8BitPlane')}
             </p>
           </div>
         </div>
@@ -460,7 +465,7 @@ export const SteganographyStudioPage: React.FC = () => {
           {activeInvestigation ? (
             <div className="p-2.5 px-3.5 rounded-xl bg-secondaryBg border border-shieldBorder text-xs flex items-center gap-3">
               <div>
-                <span className="text-[10px] uppercase font-bold text-secondaryText block">Active Docket</span>
+                <span className="text-[10px] uppercase font-bold text-secondaryText block">{t('stego.activeDocket')}</span>
                 <span className="font-mono font-bold text-forestGreen">{activeInvestigation.investigation_id}</span>
               </div>
               <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -470,11 +475,11 @@ export const SteganographyStudioPage: React.FC = () => {
                       ? 'bg-statusYellowBg text-statusYellowText border border-statusYellowBorder' 
                       : 'bg-statusGreenBg text-statusGreenText border border-statusGreenBorder')
               }`}>
-                {activeInvestigation.verdict}
+                {label(activeInvestigation.verdict)}
               </span>
             </div>
           ) : (
-            <span className="text-xs text-secondaryText italic font-mono">No active docket loaded</span>
+            <span className="text-xs text-secondaryText italic font-mono">{t('stego.noActiveDocketLoaded')}</span>
           )}
 
           <Button
@@ -483,7 +488,7 @@ export const SteganographyStudioPage: React.FC = () => {
             onClick={() => setActiveTab('new_investigation')}
             className="text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white"
           >
-            <UploadCloud className="w-3.5 h-3.5 mr-1.5" /> Ingest Carrier
+            <UploadCloud className="w-3.5 h-3.5 mr-1.5" />{' '}{t('stego.ingestCarrier')}
           </Button>
         </div>
       </div>
@@ -499,7 +504,7 @@ export const SteganographyStudioPage: React.FC = () => {
             onClick={() => setStatusMessage(null)}
             className="text-xs font-bold text-secondaryText hover:text-primaryText"
           >
-            Dismiss
+            {t('common.dismiss')}
           </button>
         </div>
       )}
@@ -534,30 +539,30 @@ export const SteganographyStudioPage: React.FC = () => {
           {/* Key Metrics Grid */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <Card className="p-4 bg-cardBg border-shieldBorder shadow-card">
-              <span className="text-[10px] font-bold text-secondaryText uppercase tracking-wider block">Total Investigations</span>
+              <span className="text-[10px] font-bold text-secondaryText uppercase tracking-wider block">{t('stego.totalInvestigations')}</span>
               <div className="text-2xl font-extrabold font-mono text-forestGreen mt-1">{investigations.length}</div>
-              <span className="text-[11px] text-secondaryText mt-0.5 block">Logged in forensic vault</span>
+              <span className="text-[11px] text-secondaryText mt-0.5 block">{t('stego.loggedInForensicVault')}</span>
             </Card>
             <Card className="p-4 bg-cardBg border-shieldBorder shadow-card">
-              <span className="text-[10px] font-bold text-secondaryText uppercase tracking-wider block">Confirmed Payloads</span>
+              <span className="text-[10px] font-bold text-secondaryText uppercase tracking-wider block">{t('stego.confirmedPayloads')}</span>
               <div className="text-2xl font-extrabold font-mono text-statusRedText mt-1">
                 {investigations.filter(i => i.verdict === 'CONFIRMED_STEGANOGRAPHY').length}
               </div>
-              <span className="text-[11px] text-secondaryText mt-0.5 block">Hidden data extracted</span>
+              <span className="text-[11px] text-secondaryText mt-0.5 block">{t('stego.hiddenDataExtracted')}</span>
             </Card>
             <Card className="p-4 bg-cardBg border-shieldBorder shadow-card">
-              <span className="text-[10px] font-bold text-secondaryText uppercase tracking-wider block">Suspicious Carriers</span>
+              <span className="text-[10px] font-bold text-secondaryText uppercase tracking-wider block">{t('stego.suspiciousCarriers')}</span>
               <div className="text-2xl font-extrabold font-mono text-statusYellowText mt-1">
                 {investigations.filter(i => i.verdict === 'SUSPICIOUS').length}
               </div>
-              <span className="text-[11px] text-secondaryText mt-0.5 block">Chi-Square / ML flags</span>
+              <span className="text-[11px] text-secondaryText mt-0.5 block">{t('stego.chiSquareMlFlags')}</span>
             </Card>
             <Card className="p-4 bg-cardBg border-shieldBorder shadow-card">
-              <span className="text-[10px] font-bold text-secondaryText uppercase tracking-wider block">Clean Carriers</span>
+              <span className="text-[10px] font-bold text-secondaryText uppercase tracking-wider block">{t('stego.cleanCarriers')}</span>
               <div className="text-2xl font-extrabold font-mono text-statusGreenText mt-1">
                 {investigations.filter(i => i.verdict === 'CLEAN').length}
               </div>
-              <span className="text-[11px] text-secondaryText mt-0.5 block">Baseline natural variance</span>
+              <span className="text-[11px] text-secondaryText mt-0.5 block">{t('stego.baselineNaturalVariance')}</span>
             </Card>
           </div>
 
@@ -568,10 +573,10 @@ export const SteganographyStudioPage: React.FC = () => {
                 <div className="flex items-center justify-between pb-3 border-b border-shieldBorder">
                   <div className="flex items-center gap-2">
                     <FolderGit2 className="w-4 h-4 text-forestGreen" />
-                    <h3 className="text-sm font-bold text-primaryText">Recent Carrier Examinations</h3>
+                    <h3 className="text-sm font-bold text-primaryText">{t('stego.recentCarrierExaminations')}</h3>
                   </div>
                   <Button size="sm" variant="secondary" onClick={() => setActiveTab('new_investigation')} className="text-xs">
-                    Upload New
+                    {t('stego.uploadNew')}
                   </Button>
                 </div>
 
@@ -597,7 +602,7 @@ export const SteganographyStudioPage: React.FC = () => {
                               <span className="text-xs font-semibold text-primaryText">{inv.carrier_filename}</span>
                             </div>
                             <span className="text-[11px] text-secondaryText">
-                              SHA-256: <code className="font-mono">{inv.sha256_hash.slice(0, 16)}...</code> • {inv.file_size.toLocaleString()} bytes
+                              {t('common.sha256')}{' '}<code className="font-mono">{inv.sha256_hash.slice(0, 16)}...</code>{' '}{t('stego.bytes', { file_size: inv.file_size.toLocaleString() })}
                             </span>
                           </div>
                         </div>
@@ -610,7 +615,7 @@ export const SteganographyStudioPage: React.FC = () => {
                                   ? 'bg-statusYellowBg text-statusYellowText border border-statusYellowBorder'
                                   : 'bg-statusGreenBg text-statusGreenText border border-statusGreenBorder')
                           }`}>
-                            {inv.verdict}
+                            {label(inv.verdict)}
                           </span>
                           <ArrowRight className="w-3.5 h-3.5 text-secondaryText" />
                         </div>
@@ -619,7 +624,7 @@ export const SteganographyStudioPage: React.FC = () => {
                   </div>
                 ) : (
                   <div className="p-8 text-center text-xs text-secondaryText font-mono">
-                    No investigations currently logged. Ingest a carrier image or run a demo fixture below.
+                    {t('stego.noInvestigationsCurrentlyLoggedIngestA')}
                   </div>
                 )}
               </Card>
@@ -630,10 +635,10 @@ export const SteganographyStudioPage: React.FC = () => {
               <Card className="p-5 bg-cardBg border-shieldBorder shadow-card space-y-3">
                 <div className="flex items-center gap-2 pb-2 border-b border-shieldBorder">
                   <Sparkles className="w-4 h-4 text-[#0F766E]" />
-                  <h3 className="text-sm font-bold text-primaryText">Ground-Truth Test Fixtures</h3>
+                  <h3 className="text-sm font-bold text-primaryText">{t('stego.groundTruthTestFixtures')}</h3>
                 </div>
                 <p className="text-xs text-secondaryText">
-                  Instantly execute the forensic analysis pipeline on benchmark carrier scenarios:
+                  {t('stego.instantlyExecuteTheForensicAnalysisPipeline')}
                 </p>
                 <div className="space-y-2 pt-1">
                   {fixtures.filter(fix => fix.id !== 'fixture_audio_wav').map((fix) => (
@@ -643,7 +648,7 @@ export const SteganographyStudioPage: React.FC = () => {
                       className="p-2.5 rounded-xl bg-secondaryBg hover:bg-[#E6F4F1] dark:hover:bg-[#132A26] border border-shieldBorder hover:border-[#0F766E]/40 transition cursor-pointer flex items-center justify-between text-xs group"
                     >
                       <div>
-                        <span className="font-bold text-primaryText block">{fix.name}</span>
+                        <span className="font-bold text-primaryText block">{label(fix.name)}</span>
                         <span className="text-[10px] text-secondaryText font-mono">{fix.filename} ({fix.format})</span>
                       </div>
                       <ArrowRight className="w-3.5 h-3.5 text-secondaryText group-hover:text-[#0F766E] transition-transform group-hover:translate-x-0.5 shrink-0" />
@@ -666,9 +671,9 @@ export const SteganographyStudioPage: React.FC = () => {
               <div className="w-12 h-12 rounded-xl bg-[#E6F4F1] dark:bg-[#132A26] flex items-center justify-center text-[#0F766E] mx-auto shadow-sm">
                 <UploadCloud className="w-6 h-6" />
               </div>
-              <h2 className="text-lg font-extrabold text-forestGreen">Ingest Carrier Evidence for Steganalysis</h2>
+              <h2 className="text-lg font-extrabold text-forestGreen">{t('stego.ingestCarrierEvidenceForSteganalysis')}</h2>
               <p className="text-xs text-secondaryText max-w-md mx-auto">
-                Upload image carriers (PNG, JPG, JPEG, BMP, TIFF). The engine will calculate cryptographic hashes (MD5, SHA-256), generate 8 bit planes, run Chi-Square PoV tests, score ML spatial residuals, and extract hidden payloads.
+                {t('stego.uploadImageCarriersPngJpgJpeg')}
               </p>
             </div>
 
@@ -700,10 +705,10 @@ export const SteganographyStudioPage: React.FC = () => {
               </div>
               <div>
                 <span className="text-sm font-bold text-primaryText block">
-                  Click to select carrier file or drag and drop
+                  {t('stego.clickToSelectCarrierFileOr')}
                 </span>
                 <span className="text-xs text-secondaryText block mt-1">
-                  Supported formats: PNG, JPG, JPEG, BMP, TIFF (lossless raster preferred, up to 25MB)
+                  {t('stego.supportedFormatsPngJpgJpegBmp')}
                 </span>
               </div>
             </div>
@@ -711,14 +716,14 @@ export const SteganographyStudioPage: React.FC = () => {
             {isProcessing && (
               <div className="p-4 rounded-xl bg-[#E6F4F1] dark:bg-[#132A26] border border-[#0F766E]/30 text-xs text-[#0F766E] flex items-center gap-2 justify-center">
                 <RefreshCw className="w-4 h-4 animate-spin" />
-                <span>Executing multi-stage forensic steganalysis pipeline...</span>
+                <span>{t('stego.executingMultiStageForensicSteganalysisPipeline')}</span>
               </div>
             )}
 
             {/* Or Select Demo Ground-Truth Fixture */}
             <div className="pt-4 border-t border-shieldBorder space-y-3">
               <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">
-                Or Test with Built-In Ground-Truth Carriers:
+                {t('stego.orTestWithBuiltInGround')}
               </span>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {fixtures.map((fix) => (
@@ -728,8 +733,8 @@ export const SteganographyStudioPage: React.FC = () => {
                     onClick={() => handleRunFixture(fix.id)}
                     className="p-3 rounded-xl bg-cardBg hover:bg-secondaryBg border border-shieldBorder hover:border-[#0F766E] text-left transition space-y-1"
                   >
-                    <span className="text-xs font-bold text-primaryText block">{fix.name}</span>
-                    <span className="text-[10px] text-secondaryText block line-clamp-2">{fix.description}</span>
+                    <span className="text-xs font-bold text-primaryText block">{label(fix.name)}</span>
+                    <span className="text-[10px] text-secondaryText block line-clamp-2">{label(fix.description)}</span>
                   </button>
                 ))}
               </div>
@@ -747,19 +752,19 @@ export const SteganographyStudioPage: React.FC = () => {
           <Card className="p-5 bg-cardBg border-shieldBorder shadow-card space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between pb-3 border-b border-shieldBorder gap-3">
               <div>
-                <span className="text-[10px] font-mono uppercase font-bold text-secondaryText">Docket Ref: {activeInvestigation.investigation_id}</span>
-                <h3 className="text-base font-bold text-primaryText">Carrier Evidence: {activeInvestigation.carrier_filename}</h3>
+                <span className="text-[10px] font-mono uppercase font-bold text-secondaryText">{t('stego.docketRef', { investigation_id: activeInvestigation.investigation_id })}</span>
+                <h3 className="text-base font-bold text-primaryText">{t('stego.carrierEvidence', { carrier_filename: activeInvestigation.carrier_filename })}</h3>
                 <span className="text-xs text-secondaryText">
-                  Format: <strong className="font-mono text-primaryText">{activeInvestigation.file_type.toUpperCase()}</strong> • Size: {activeInvestigation.file_size.toLocaleString()} Bytes • SHA-256: <code className="font-mono">{activeInvestigation.sha256_hash}</code>
+                  {t('stego.format')}{' '}<strong className="font-mono text-primaryText">{activeInvestigation.file_type.toUpperCase()}</strong>{' '}{t('stego.sizeBytesSha256', { file_size: activeInvestigation.file_size.toLocaleString() })}{' '}<code className="font-mono">{activeInvestigation.sha256_hash}</code>
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <Button size="sm" variant="secondary" onClick={handleDownloadPdf} isLoading={isDownloadingPdf} className="text-xs">
-                  <FileText className="w-3.5 h-3.5 mr-1.5" /> Judicial PDF Dossier
+                  <FileText className="w-3.5 h-3.5 mr-1.5" />{' '}{t('stego.judicialPdfDossier')}
                 </Button>
                 {activeInvestigation.payload_extraction?.extracted && (
                   <Button size="sm" variant="primary" onClick={handleDownloadPayload} isLoading={isDownloadingPayload} className="text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white">
-                    <FileDown className="w-3.5 h-3.5 mr-1.5" /> Recovered Payload
+                    <FileDown className="w-3.5 h-3.5 mr-1.5" />{' '}{t('stego.recoveredPayload')}
                   </Button>
                 )}
               </div>
@@ -777,7 +782,7 @@ export const SteganographyStudioPage: React.FC = () => {
                 <ShieldCheck className="w-6 h-6 shrink-0" />
                 <div>
                   <span className="text-xs font-extrabold uppercase tracking-wider block">
-                    Forensic Verdict: {activeInvestigation.verdict.replace('_', ' ')}
+                    {t('stego.forensicVerdict', { verdict: label(activeInvestigation.verdict) })}
                   </span>
                   <span className="text-xs font-medium">
                     {activeInvestigation.ai_analysis?.summary_narrative}
@@ -785,7 +790,7 @@ export const SteganographyStudioPage: React.FC = () => {
                 </div>
               </div>
               <span className="text-xs font-mono font-bold shrink-0">
-                Entropy: {activeInvestigation.entropy_score.toFixed(4)} / 8.0000
+                {t('stego.entropy80000', { entropy_score: activeInvestigation.entropy_score.toFixed(4) })}
               </span>
             </div>
           </Card>
@@ -799,27 +804,27 @@ export const SteganographyStudioPage: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <Binary className="w-4 h-4 text-[#0F766E]" />
                   <h4 className="text-xs font-bold text-primaryText uppercase tracking-wider">
-                    Westfeld-Pfitzmann Chi-Square Attack (PoVs)
+                    {t('stego.westfeldPfitzmannChiSquareAttackPovs')}
                   </h4>
                 </div>
                 <Badge variant={activeInvestigation.lsb_findings?.is_suspicious ? 'danger' : 'success'}>
-                  {activeInvestigation.lsb_findings?.is_suspicious ? 'EQUALIZATION FLAGGED' : 'NATURAL GRADIENTS'}
+                  {activeInvestigation.lsb_findings?.is_suspicious ? t('stego.equalizationFlagged') : t('stego.naturalGradients')}
                 </Badge>
               </div>
 
               <p className="text-xs text-secondaryText leading-relaxed">
-                In uncompressed natural images, frequencies of adjacent color values (2k, 2k+1) naturally differ. Sequential LSB embedding equalizes these frequencies, causing the equality p-value to spike toward 1.0.
+                {t('stego.inUncompressedNaturalImagesFrequenciesOf')}
               </p>
 
               <div className="grid grid-cols-2 gap-3 pt-2 text-xs">
                 <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                  <span className="text-[10px] text-secondaryText uppercase font-bold block">Chi-Square Statistic</span>
+                  <span className="text-[10px] text-secondaryText uppercase font-bold block">{t('stego.chiSquareStatistic')}</span>
                   <span className="text-base font-extrabold font-mono text-forestGreen">
                     {activeInvestigation.lsb_findings?.chi_square_statistic ?? 'N/A'}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                  <span className="text-[10px] text-secondaryText uppercase font-bold block">PoV Equality p-value</span>
+                  <span className="text-[10px] text-secondaryText uppercase font-bold block">{t('stego.povEqualityPValue')}</span>
                   <span className={`text-base font-extrabold font-mono ${
                     (activeInvestigation.lsb_findings?.pov_equality_p_value ?? 0) > 0.8 ? 'text-statusRedText' : 'text-forestGreen'
                   }`}>
@@ -827,13 +832,13 @@ export const SteganographyStudioPage: React.FC = () => {
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                  <span className="text-[10px] text-secondaryText uppercase font-bold block">Estimated Embed Rate</span>
+                  <span className="text-[10px] text-secondaryText uppercase font-bold block">{t('stego.estimatedEmbedRate')}</span>
                   <span className="text-base font-extrabold font-mono text-primaryText">
                     {activeInvestigation.lsb_findings?.estimated_embedding_rate_percent ?? 0}%
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                  <span className="text-[10px] text-secondaryText uppercase font-bold block">LSB 1-Bit Ratio</span>
+                  <span className="text-[10px] text-secondaryText uppercase font-bold block">{t('stego.lsb1BitRatio')}</span>
                   <span className="text-base font-extrabold font-mono text-primaryText">
                     {activeInvestigation.lsb_findings?.lsb_one_ratio ? (activeInvestigation.lsb_findings.lsb_one_ratio * 100).toFixed(2) + '%' : '50.00%'}
                   </span>
@@ -847,35 +852,35 @@ export const SteganographyStudioPage: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <Terminal className="w-4 h-4 text-[#0F766E]" />
                   <h4 className="text-xs font-bold text-primaryText uppercase tracking-wider">
-                    Structural EOF Boundary Carving
+                    {t('stego.structuralEofBoundaryCarving')}
                   </h4>
                 </div>
                 <Badge variant={activeInvestigation.payload_extraction?.technique?.includes('EOF') ? 'danger' : 'neutral'}>
-                  {activeInvestigation.payload_extraction?.technique?.includes('EOF') ? 'TRAILING DATA IDENTIFIED' : 'CONTAINER INTACT'}
+                  {activeInvestigation.payload_extraction?.technique?.includes('EOF') ? t('stego.trailingDataIdentified') : t('stego.containerIntact')}
                 </Badge>
               </div>
 
               <p className="text-xs text-secondaryText leading-relaxed">
-                Structural parsing examines standard image trailers (JPEG <code>0xFFD9</code>, PNG <code>IEND</code>, GIF <code>0x3B</code>). Unauthorized data appended past valid terminators indicates EOF concealment.
+                <Rich text={t('stego.structuralParsingExplained')} />
               </p>
 
               <div className="p-3.5 rounded-xl bg-secondaryBg border border-shieldBorder space-y-2 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-secondaryText">Marker Boundary Check:</span>
+                  <span className="text-secondaryText">{t('stego.markerBoundaryCheck')}</span>
                   <span className="font-mono font-bold text-primaryText">
-                    {activeInvestigation.payload_extraction?.marker_boundary || 'Standard Format Trailer'}
+                    {label(activeInvestigation.payload_extraction?.marker_boundary) || t('stego.standardFormatTrailer')}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-secondaryText">Appended Trailing Bytes:</span>
+                  <span className="text-secondaryText">{t('stego.appendedTrailingBytes')}</span>
                   <span className="font-mono font-bold text-primaryText">
-                    {activeInvestigation.payload_extraction?.technique?.includes('EOF') ? `${activeInvestigation.payload_extraction?.payload_size_bytes} Bytes` : '0 Bytes (Intact)'}
+                    {activeInvestigation.payload_extraction?.technique?.includes('EOF') ? t('stego.bytes2', { payload_size_bytes: activeInvestigation.payload_extraction?.payload_size_bytes }) : t('stego.zeroBytesIntact')}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-secondaryText">Concealment Classification:</span>
+                  <span className="text-secondaryText">{t('stego.concealmentClassification')}</span>
                   <span className="font-mono font-bold text-forestGreen">
-                    {activeInvestigation.payload_extraction?.technique || 'None'}
+                    {label(activeInvestigation.payload_extraction?.technique) || t('common.none')}
                   </span>
                 </div>
               </div>
@@ -893,9 +898,9 @@ export const SteganographyStudioPage: React.FC = () => {
           <Card className="p-5 bg-cardBg border-shieldBorder shadow-card space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between pb-3 border-b border-shieldBorder gap-3">
               <div>
-                <h3 className="text-sm font-bold text-primaryText">8-Bit Plane Decomposition & Spectral Visualizer</h3>
+                <h3 className="text-sm font-bold text-primaryText">{t('stego.8BitPlaneDecompositionSpectralVisualizer')}</h3>
                 <p className="text-xs text-secondaryText">
-                  Deconstructs the carrier into 8 discrete bit planes (Plane 0 = Least Significant Bit, Plane 7 = Most Significant Bit).
+                  {t('stego.deconstructsTheCarrierInto8Discrete')}
                 </p>
               </div>
 
@@ -930,12 +935,12 @@ export const SteganographyStudioPage: React.FC = () => {
                   }`}
                 >
                   <span className="text-[10px] font-mono font-bold text-primaryText">
-                    Plane {plane.plane} {plane.plane === 0 ? '(LSB)' : (plane.plane === 7 ? '(MSB)' : '')}
+                    {t('stego.plane', { plane: plane.plane })}{' '}{plane.plane === 0 ? t('stego.lsb') : (plane.plane === 7 ? t('stego.msb') : '')}
                   </span>
                   {plane.preview_b64 ? (
                     <img 
                       src={plane.preview_b64} 
-                      alt={`Plane ${plane.plane}`} 
+                      alt={t('stego.plane', { plane: plane.plane })} 
                       className="w-14 h-14 object-cover rounded border border-shieldBorder"
                     />
                   ) : (
@@ -955,35 +960,35 @@ export const SteganographyStudioPage: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-12 gap-6 pt-4 border-t border-shieldBorder">
                 <div className="md:col-span-5 flex flex-col items-center justify-center p-4 rounded-xl bg-secondaryBg/60 border border-shieldBorder">
                   <span className="text-xs font-bold text-primaryText mb-2">
-                    {currentPlane.label} ({selectedChannel.toUpperCase()} Channel)
+                    {t('stego.channel', { currentPlane: label(currentPlane.label), selectedChannel: label(selectedChannel) })}
                   </span>
                   <img 
                     src={currentPlane.preview_b64} 
-                    alt={currentPlane.label}
+                    alt={label(currentPlane.label)}
                     className="max-w-xs w-full h-auto rounded-lg border border-shieldBorder shadow-sm" 
                   />
                   <span className="text-[11px] text-secondaryText mt-2 font-mono">
-                    Binary Plane • Ones Density: {currentPlane.ones_percentage}%
+                    {t('stego.binaryPlaneOnesDensity', { ones_percentage: currentPlane.ones_percentage })}
                   </span>
                 </div>
 
                 <div className="md:col-span-7 space-y-3">
                   <h4 className="text-xs font-bold text-forestGreen uppercase tracking-wider">
-                    Plane Forensic Evaluation
+                    {t('stego.planeForensicEvaluation')}
                   </h4>
                   <div className="space-y-2 text-xs">
                     <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder flex justify-between">
-                      <span className="text-secondaryText">Bit Plane Shannon Entropy:</span>
+                      <span className="text-secondaryText">{t('stego.bitPlaneShannonEntropy')}</span>
                       <span className="font-mono font-bold text-primaryText">{currentPlane.entropy.toFixed(4)} / 1.0000</span>
                     </div>
                     <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder flex justify-between">
-                      <span className="text-secondaryText">Randomization Flag:</span>
+                      <span className="text-secondaryText">{t('stego.randomizationFlag')}</span>
                       <span className={`font-mono font-bold ${currentPlane.is_anomalous ? 'text-statusRedText' : 'text-statusGreenText'}`}>
-                        {currentPlane.is_anomalous ? 'ANOMALOUS UNIFORM RANDOM NOISE' : 'NATURAL CORRELATION'}
+                        {currentPlane.is_anomalous ? t('stego.anomalousUniformRandomNoise') : t('stego.naturalCorrelation')}
                       </span>
                     </div>
                     <div className="p-3.5 rounded-xl bg-secondaryBg/70 border border-shieldBorder text-xs text-secondaryText leading-relaxed">
-                      <strong>Forensic Principle:</strong> Natural images contain high structural correlation in higher bit planes (4–7), while least significant bits (Planes 0–1) exhibit natural visual noise. When an adversary embeds encrypted or compressed data via LSB replacement, Plane 0 displays perfectly uniform entropy ($H \approx 1.0$) and equalized ones-to-zeroes ratio ($50\% \pm 1\%$).
+                      <strong>{t('stego.forensicPrinciple')}</strong>{' '}{t('stego.naturalImagesContainHighStructuralCorrelation')}
                     </div>
                   </div>
                 </div>
@@ -1002,20 +1007,20 @@ export const SteganographyStudioPage: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-shieldBorder gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-primaryText">Carved Hidden Payload Dossier</h3>
+                  <h3 className="text-sm font-bold text-primaryText">{t('stego.carvedHiddenPayloadDossier')}</h3>
                   {activeInvestigation.payload_extraction?.extracted && (
                     <Badge variant={activeInvestigation.payload_extraction.checksum_verified ? 'success' : 'cyan'}>
-                      {activeInvestigation.payload_extraction.checksum_verified ? 'Checksum Verified' : 'Extracted'}
+                      {activeInvestigation.payload_extraction.checksum_verified ? t('stego.checksumVerified') : t('stego.extracted')}
                     </Badge>
                   )}
                 </div>
                 <p className="text-xs text-secondaryText mt-0.5">
-                  Multi-strategy forensic payload extraction conforming to TSG1 specification, TSAI framing, and EOF boundary carving.
+                  {t('stego.multiStrategyForensicPayloadExtractionConforming')}
                 </p>
               </div>
               {activeInvestigation.payload_extraction?.extracted && activeInvestigation.payload_extraction?.can_download && (
                 <Button size="sm" variant="primary" onClick={handleDownloadPayload} isLoading={isDownloadingPayload} className="text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white shrink-0">
-                  <Download className="w-3.5 h-3.5 mr-1.5" /> Download Carved Payload
+                  <Download className="w-3.5 h-3.5 mr-1.5" />{' '}{t('stego.downloadCarvedPayload')}
                 </Button>
               )}
             </div>
@@ -1026,7 +1031,7 @@ export const SteganographyStudioPage: React.FC = () => {
                 <Key className="w-4 h-4 text-forestGreen shrink-0" />
                 <input
                   type="text"
-                  placeholder="Optional decryption passphrase / key for password-protected stego..."
+                  placeholder={t('stego.optionalDecryptionPassphraseKeyForPassword')}
                   value={extractionPassphrase}
                   onChange={(e) => setExtractionPassphrase(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') handleReextractPayload(); }}
@@ -1041,7 +1046,7 @@ export const SteganographyStudioPage: React.FC = () => {
                 className="bg-[#0F766E] hover:bg-[#0D655E] text-white text-xs shrink-0 flex items-center gap-1.5"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isExtracting ? 'animate-spin' : ''}`} />
-                {isExtracting ? 'Extracting...' : 'Re-extract Payload'}
+                {isExtracting ? t('stego.extracting') : t('stego.reExtractPayload')}
               </Button>
             </div>
 
@@ -1052,20 +1057,20 @@ export const SteganographyStudioPage: React.FC = () => {
                   <div className="p-3.5 rounded-xl bg-statusGreenBg/60 border border-statusGreenBorder flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2 text-statusGreenText font-bold">
                       <CheckCircle2 className="w-4 h-4 text-statusGreenText shrink-0" />
-                      <span>SHA-256 INTEGRITY CHECKSUM VERIFIED (VALID CONTAINER)</span>
+                      <span>{t('stego.sha256IntegrityChecksumVerifiedValid')}</span>
                     </div>
                     <div className="font-mono text-[11px] text-statusGreenText">
-                      Checksum Seal: <span className="font-bold underline">{activeInvestigation.payload_extraction.checksum_hex}</span>
+                      {t('stego.checksumSeal')}{' '}<span className="font-bold underline">{activeInvestigation.payload_extraction.checksum_hex}</span>
                     </div>
                   </div>
                 ) : activeInvestigation.payload_extraction.extraction_status === 'CHECKSUM_FAILED' ? (
                   <div className="p-3.5 rounded-xl bg-statusRedBg/60 border border-statusRedBorder flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2 text-statusRedText font-bold">
                       <AlertTriangle className="w-4 h-4 text-statusRedText shrink-0" />
-                      <span>RECOGNIZED CONTAINER — CHECKSUM MISMATCH</span>
+                      <span>{t('stego.recognizedContainerChecksumMismatch')}</span>
                     </div>
                     <div className="font-mono text-[11px] text-statusRedText">
-                      Found: {activeInvestigation.payload_extraction.checksum_hex} | Expected: {activeInvestigation.payload_extraction.expected_checksum_hex}
+                      {t('stego.foundExpected', { checksum_hex: activeInvestigation.payload_extraction.checksum_hex, expected_checksum_hex: activeInvestigation.payload_extraction.expected_checksum_hex })}
                     </div>
                   </div>
                 ) : activeInvestigation.payload_extraction.extraction_status === 'POSSIBLE_HIDDEN_CONTENT' ||
@@ -1073,39 +1078,39 @@ export const SteganographyStudioPage: React.FC = () => {
                   <div className="p-3.5 rounded-xl bg-statusYellowBg/60 border border-statusYellowBorder flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2 text-statusYellowText font-bold">
                       <AlertTriangle className="w-4 h-4 text-statusYellowText shrink-0" />
-                      <span>POSSIBLE HIDDEN CONTENT (UNVERIFIED RAW LSB STREAM — NO CHECKSUM)</span>
+                      <span>{t('stego.possibleHiddenContentUnverifiedRawLsb')}</span>
                     </div>
                     <span className="font-mono text-[11px] text-statusYellowText">
-                      SHA-256: {activeInvestigation.payload_extraction.payload_sha256?.slice(0, 16) || 'N/A'}...
+                      {t('stego.sha256', { payload_sha256: activeInvestigation.payload_extraction.payload_sha256?.slice(0, 16) || 'N/A' })}
                     </span>
                   </div>
                 ) : (
                   <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder flex items-center justify-between text-xs text-secondaryText font-mono">
-                    <span>Classification: RECOGNIZED PAYLOAD ({activeInvestigation.payload_extraction.integrity_status || 'STRUCTURAL_EXTRACTION_SUCCESS'})</span>
+                    <span>{t('stego.classificationRecognizedPayload', { integrity_status: label(activeInvestigation.payload_extraction.integrity_status || 'STRUCTURAL_EXTRACTION_SUCCESS') })}</span>
                   </div>
                 )}
 
                 {/* Forensic Attributes Grid */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                   <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                    <span className="text-[10px] text-secondaryText uppercase font-bold block">Concealment Method</span>
+                    <span className="text-[10px] text-secondaryText uppercase font-bold block">{t('stego.concealmentMethod')}</span>
                     <span className="font-mono font-bold text-forestGreen truncate block" title={activeInvestigation.payload_extraction.method_name || activeInvestigation.payload_extraction.technique}>
-                      {activeInvestigation.payload_extraction.method_name || activeInvestigation.payload_extraction.technique}
+                      {label(activeInvestigation.payload_extraction.method_name) || label(activeInvestigation.payload_extraction.technique)}
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                    <span className="text-[10px] text-secondaryText uppercase font-bold block">Marker / Container</span>
-                    <span className="font-mono font-bold text-primaryText truncate block" title={activeInvestigation.payload_extraction.marker_boundary || 'Standard'}>
-                      {activeInvestigation.payload_extraction.marker_boundary || 'Standard Framing'}
+                    <span className="text-[10px] text-secondaryText uppercase font-bold block">{t('stego.markerContainer')}</span>
+                    <span className="font-mono font-bold text-primaryText truncate block" title={activeInvestigation.payload_extraction.marker_boundary || t('stego.standard')}>
+                      {label(activeInvestigation.payload_extraction.marker_boundary) || t('stego.standardFraming')}
                     </span>
                   </div>
                   <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                    <span className="text-[10px] text-secondaryText uppercase font-bold block">Payload Size</span>
-                    <span className="font-mono font-bold text-primaryText">{activeInvestigation.payload_extraction.payload_size_bytes} Bytes</span>
+                    <span className="text-[10px] text-secondaryText uppercase font-bold block">{t('stego.payloadSize')}</span>
+                    <span className="font-mono font-bold text-primaryText">{t('stego.bytes2', { payload_size_bytes: activeInvestigation.payload_extraction.payload_size_bytes })}</span>
                   </div>
                   <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                    <span className="text-[10px] text-secondaryText uppercase font-bold block">Detected Type</span>
-                    <span className="font-mono font-bold text-forestGreen">{activeInvestigation.payload_extraction.payload_type}</span>
+                    <span className="text-[10px] text-secondaryText uppercase font-bold block">{t('stego.detectedType')}</span>
+                    <span className="font-mono font-bold text-forestGreen">{label(activeInvestigation.payload_extraction.payload_type)}</span>
                   </div>
                 </div>
 
@@ -1113,7 +1118,7 @@ export const SteganographyStudioPage: React.FC = () => {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">
-                      Recovered Plaintext Message:
+                      {t('stego.recoveredPlaintextMessage')}
                     </span>
                     <Button
                       size="sm"
@@ -1124,12 +1129,12 @@ export const SteganographyStudioPage: React.FC = () => {
                       {copiedPayload ? (
                         <>
                           <Check className="w-3.5 h-3.5 text-forestGreen" />
-                          <span className="text-forestGreen font-bold">Copied!</span>
+                          <span className="text-forestGreen font-bold">{t('stego.copied')}</span>
                         </>
                       ) : (
                         <>
                           <Copy className="w-3.5 h-3.5 text-secondaryText" />
-                          <span>Copy Message</span>
+                          <span>{t('stego.copyMessage')}</span>
                         </>
                       )}
                     </Button>
@@ -1142,13 +1147,13 @@ export const SteganographyStudioPage: React.FC = () => {
                 {/* Hash Details */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                   <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder text-secondaryText">
-                    <strong className="text-primaryText block mb-0.5">Payload SHA-256 Hash:</strong>
+                    <strong className="text-primaryText block mb-0.5">{t('stego.payloadSha256Hash')}</strong>
                     <code className="font-mono text-[11px] text-primaryText break-all">{activeInvestigation.payload_extraction.payload_sha256}</code>
                   </div>
                   <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder text-secondaryText">
-                    <strong className="text-primaryText block mb-0.5">Container Integrity Seal:</strong>
+                    <strong className="text-primaryText block mb-0.5">{t('stego.containerIntegritySeal')}</strong>
                     <code className="font-mono text-[11px] text-forestGreen break-all">
-                      {activeInvestigation.payload_extraction.checksum_hex ? `${activeInvestigation.payload_extraction.checksum_hex} (SHA-256 Prefix)` : 'N/A (Unkeyed Stream)'}
+                      {activeInvestigation.payload_extraction.checksum_hex ? t('stego.sha256Prefix', { checksum_hex: activeInvestigation.payload_extraction.checksum_hex }) : t('stego.nAUnkeyedStream')}
                     </code>
                   </div>
                 </div>
@@ -1156,9 +1161,9 @@ export const SteganographyStudioPage: React.FC = () => {
             ) : (
               <div className="p-8 text-center text-xs text-secondaryText font-mono space-y-2 bg-secondaryBg/30 rounded-xl border border-shieldBorder">
                 <AlertTriangle className="w-6 h-6 text-statusYellowText mx-auto" />
-                <p className="text-primaryText font-bold">No plaintext or recognized structural payload was extracted from this carrier.</p>
+                <p className="text-primaryText font-bold">{t('stego.noPlaintextOrRecognizedStructuralPayload')}</p>
                 <p className="text-[11px] text-secondaryText max-w-lg mx-auto">
-                  The carrier may be genuinely clean, or the hidden content may be encrypted with a key not provided above. If an encryption passphrase is known, enter it in the toolbar above and click "Re-extract Payload".
+                  {t('stego.theCarrierMayBeGenuinelyClean')}
                 </p>
               </div>
             )}
@@ -1166,7 +1171,7 @@ export const SteganographyStudioPage: React.FC = () => {
             {/* Diagnostic Strategy Evaluation Breakdown */}
             <div className="pt-4 border-t border-shieldBorder space-y-3">
               <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">
-                Forensic Extraction Strategy Evaluation Matrix:
+                {t('stego.forensicExtractionStrategyEvaluationMatrix')}
               </span>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
                 {(activeInvestigation.payload_extraction?.strategies_evaluated && activeInvestigation.payload_extraction.strategies_evaluated.length > 0
@@ -1182,8 +1187,8 @@ export const SteganographyStudioPage: React.FC = () => {
                 ).map((strat, sIdx) => (
                   <div key={sIdx} className="p-2.5 rounded-lg bg-secondaryBg border border-shieldBorder flex items-start justify-between gap-2">
                     <div>
-                      <span className="font-bold text-primaryText block">{strat.strategy}</span>
-                      <span className="text-[10px] text-secondaryText block mt-0.5">{strat.details}</span>
+                      <span className="font-bold text-primaryText block">{label(strat.strategy)}</span>
+                      <span className="text-[10px] text-secondaryText block mt-0.5">{label(strat.details)}</span>
                     </div>
                     <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold shrink-0 ${
                       strat.status === 'MATCHED'
@@ -1192,7 +1197,7 @@ export const SteganographyStudioPage: React.FC = () => {
                         ? 'bg-statusRedBg text-statusRedText border border-statusRedBorder'
                         : 'bg-cardBg text-secondaryText border border-shieldBorder'
                     }`}>
-                      {strat.status}
+                      {label(strat.status)}
                     </span>
                   </div>
                 ))}
@@ -1210,17 +1215,17 @@ export const SteganographyStudioPage: React.FC = () => {
           <Card className="p-5 bg-cardBg border-shieldBorder shadow-card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-shieldBorder">
               <div>
-                <h3 className="text-sm font-bold text-primaryText">Heuristic Spatial Feature Scorer</h3>
+                <h3 className="text-sm font-bold text-primaryText">{t('stego.heuristicSpatialFeatureScorer')}</h3>
                 <p className="text-xs text-secondaryText">
-                  Rule-weighted statistical scorer over spatial pixel residuals, LSB bit-plane entropy, and PoV chi-square outputs (not a trained neural network).
+                  {t('stego.ruleWeightedStatisticalScorerOverSpatial')}
                 </p>
               </div>
-              <Badge variant="cyan">{activeInvestigation.ml_detection?.model_version || '1.0-heuristic'}</Badge>
+              <Badge variant="cyan">{label(activeInvestigation.ml_detection?.model_version) || '1.0-heuristic'}</Badge>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
               <div className="md:col-span-5 p-6 rounded-2xl bg-secondaryBg border border-shieldBorder text-center space-y-2">
-                <span className="text-xs uppercase font-bold text-secondaryText block">Heuristic Anomaly Score</span>
+                <span className="text-xs uppercase font-bold text-secondaryText block">{t('stego.heuristicAnomalyScore')}</span>
                 <div className="text-4xl font-extrabold font-mono text-forestGreen">
                   {activeInvestigation.ml_detection?.detection_score_percent ?? 0}%
                 </div>
@@ -1231,28 +1236,28 @@ export const SteganographyStudioPage: React.FC = () => {
                         ? 'bg-statusYellowBg text-statusYellowText border border-statusYellowBorder'
                         : 'bg-statusGreenBg text-statusGreenText border border-statusGreenBorder')
                 }`}>
-                  Verdict: {activeInvestigation.ml_detection?.classification_verdict || 'Likely Clean'}
+                  {t('stego.verdict', { verdict: label(activeInvestigation.ml_detection?.classification_verdict) || t('stego.likelyClean') })}
                 </span>
               </div>
 
               <div className="md:col-span-7 space-y-3">
-                <h4 className="text-xs font-bold text-forestGreen uppercase tracking-wider">Calibration & Scope Disclosures</h4>
+                <h4 className="text-xs font-bold text-forestGreen uppercase tracking-wider">{t('stego.calibrationScopeDisclosures')}</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                    <span className="text-[10px] text-secondaryText uppercase font-bold block">Model Architecture</span>
-                    <span className="font-semibold text-primaryText">Handcrafted Linear Heuristic (No CNN)</span>
+                    <span className="text-[10px] text-secondaryText uppercase font-bold block">{t('stego.modelArchitecture')}</span>
+                    <span className="font-semibold text-primaryText">{t('stego.handcraftedLinearHeuristicNoCnn')}</span>
                   </div>
                   <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                    <span className="text-[10px] text-secondaryText uppercase font-bold block">External Benchmarks</span>
-                    <span className="font-semibold text-primaryText">Not benchmarked on external corpora</span>
+                    <span className="text-[10px] text-secondaryText uppercase font-bold block">{t('stego.externalBenchmarks')}</span>
+                    <span className="font-semibold text-primaryText">{t('stego.notBenchmarkedOnExternalCorpora')}</span>
                   </div>
                   <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                    <span className="text-[10px] text-secondaryText uppercase font-bold block">Supported Carriers</span>
-                    <span className="font-semibold text-primaryText">Lossless RGB LSB + EOF Trailers</span>
+                    <span className="text-[10px] text-secondaryText uppercase font-bold block">{t('stego.supportedCarriers')}</span>
+                    <span className="font-semibold text-primaryText">{t('stego.losslessRgbLsbEofTrailers')}</span>
                   </div>
                   <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                    <span className="text-[10px] text-secondaryText uppercase font-bold block">Scanner Limitations</span>
-                    <span className="font-semibold text-primaryText">JPEG DCT domain NOT analyzed</span>
+                    <span className="text-[10px] text-secondaryText uppercase font-bold block">{t('stego.scannerLimitations')}</span>
+                    <span className="font-semibold text-primaryText">{t('stego.jpegDctDomainNotAnalyzed')}</span>
                   </div>
                 </div>
               </div>
@@ -1261,7 +1266,7 @@ export const SteganographyStudioPage: React.FC = () => {
             {/* Extracted Feature Vector Table */}
             <div className="space-y-2 pt-4 border-t border-shieldBorder">
               <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">
-                Extracted Spatial & Statistical Feature Vector:
+                {t('stego.extractedSpatialStatisticalFeatureVector')}
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs font-mono">
                 {Object.entries(activeInvestigation.ml_detection?.features_extracted || {}).map(([k, v]) => (
@@ -1284,19 +1289,19 @@ export const SteganographyStudioPage: React.FC = () => {
           <Card className="p-5 bg-cardBg border-shieldBorder shadow-card space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-shieldBorder">
               <div>
-                <h3 className="text-sm font-bold text-primaryText">EXIF Container & Metadata Examination</h3>
+                <h3 className="text-sm font-bold text-primaryText">{t('stego.exifContainerMetadataExamination')}</h3>
                 <p className="text-xs text-secondaryText">
-                  Evaluates camera parameters, software modification signatures, and timestamp consistency.
+                  {t('stego.evaluatesCameraParametersSoftwareModificationSignatures')}
                 </p>
               </div>
               <Badge variant={activeInvestigation.metadata_findings?.software_modified ? 'warning' : 'neutral'}>
-                {activeInvestigation.metadata_findings?.software_modified ? 'EXTERNAL SOFTWARE DETECTED' : 'CAMERA SIGNATURE INTACT'}
+                {activeInvestigation.metadata_findings?.software_modified ? t('stego.externalSoftwareDetected') : t('stego.cameraSignatureIntact')}
               </Badge>
             </div>
 
             {activeInvestigation.metadata_findings?.anomalies_detected && activeInvestigation.metadata_findings.anomalies_detected.length > 0 && (
               <div className="p-3.5 rounded-xl bg-statusYellowBg/40 border border-statusYellowBorder text-xs text-statusYellowText space-y-1">
-                <span className="font-bold block">Detected Metadata Anomalies:</span>
+                <span className="font-bold block">{t('stego.detectedMetadataAnomalies')}</span>
                 {activeInvestigation.metadata_findings.anomalies_detected.map((anom, idx) => (
                   <div key={idx} className="flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
@@ -1308,25 +1313,25 @@ export const SteganographyStudioPage: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div className="space-y-2">
-                <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">Camera & Hardware Profile</span>
+                <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">{t('stego.cameraHardwareProfile')}</span>
                 <div className="p-3.5 rounded-xl bg-secondaryBg border border-shieldBorder space-y-2">
                   <div className="flex justify-between">
-                    <span className="text-secondaryText">Camera Make:</span>
-                    <span className="font-mono font-bold text-primaryText">{activeInvestigation.metadata_findings?.camera_info?.make || 'Unknown'}</span>
+                    <span className="text-secondaryText">{t('common.cameraMake')}</span>
+                    <span className="font-mono font-bold text-primaryText">{activeInvestigation.metadata_findings?.camera_info?.make || t('stego.unknown')}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-secondaryText">Camera Model:</span>
-                    <span className="font-mono font-bold text-primaryText">{activeInvestigation.metadata_findings?.camera_info?.model || 'Unknown'}</span>
+                    <span className="text-secondaryText">{t('common.cameraModel')}</span>
+                    <span className="font-mono font-bold text-primaryText">{activeInvestigation.metadata_findings?.camera_info?.model || t('stego.unknown')}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-secondaryText">Lens Model:</span>
+                    <span className="text-secondaryText">{t('stego.lensModel')}</span>
                     <span className="font-mono font-bold text-primaryText">{activeInvestigation.metadata_findings?.camera_info?.lens || 'N/A'}</span>
                   </div>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">Raw Tag Sample</span>
+                <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">{t('stego.rawTagSample')}</span>
                 <div className="p-3.5 rounded-xl bg-secondaryBg border border-shieldBorder space-y-1.5 font-mono">
                   {Object.entries(activeInvestigation.metadata_findings?.tags_preview || {}).slice(0, 5).map(([k, v]) => (
                     <div key={k} className="flex justify-between text-[11px]">
@@ -1351,11 +1356,11 @@ export const SteganographyStudioPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Bot className="w-5 h-5 text-[#0F766E]" />
                 <div>
-                  <h3 className="text-sm font-bold text-primaryText">AI Forensic Steganography Assistant</h3>
-                  <p className="text-xs text-secondaryText">Grounded explanations, evidence citations, and tactical investigation advice.</p>
+                  <h3 className="text-sm font-bold text-primaryText">{t('stego.aiForensicSteganographyAssistant')}</h3>
+                  <p className="text-xs text-secondaryText">{t('stego.groundedExplanationsEvidenceCitationsAndTactical')}</p>
                 </div>
               </div>
-              <Badge variant="cyan">Grounded in Chi-Square & Hashes</Badge>
+              <Badge variant="cyan">{t('stego.groundedInChiSquareHashes')}</Badge>
             </div>
 
             {/* Chat Dialog Box */}
@@ -1373,7 +1378,7 @@ export const SteganographyStudioPage: React.FC = () => {
                     }`}
                   >
                     <div className="flex items-center justify-between gap-4 mb-1 text-[10px] opacity-75 font-mono">
-                      <span>{msg.sender === 'user' ? 'Lead Analyst' : 'Forensic AI'}</span>
+                      <span>{msg.sender === 'user' ? t('stego.leadAnalyst') : t('stego.forensicAi')}</span>
                       <span>{msg.time}</span>
                     </div>
                     {msg.text}
@@ -1382,7 +1387,7 @@ export const SteganographyStudioPage: React.FC = () => {
               ))}
               {isAiLoading && (
                 <div className="text-xs text-secondaryText font-mono italic animate-pulse">
-                  Forensic AI synthesizing spectral indicators...
+                  {t('stego.forensicAiSynthesizingSpectralIndicators')}
                 </div>
               )}
             </div>
@@ -1393,7 +1398,7 @@ export const SteganographyStudioPage: React.FC = () => {
                 type="text"
                 value={assistantInput}
                 onChange={(e) => setAssistantInput(e.target.value)}
-                placeholder="Ask about Chi-Square p-values, ML residual score, payload recovery, or next tactical steps..."
+                placeholder={t('stego.askAboutChiSquarePValues')}
                 className="flex-1 bg-[#F7F9F5] dark:bg-[#152017] border border-[#CFD8CC] dark:border-[#2E3E30] rounded-xl px-4 py-2.5 text-xs text-primaryText focus:outline-none focus:border-[#0F766E]"
               />
               <Button
@@ -1402,7 +1407,7 @@ export const SteganographyStudioPage: React.FC = () => {
                 isLoading={isAiLoading}
                 className="text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white shrink-0"
               >
-                <Send className="w-3.5 h-3.5 mr-1.5" /> Query Assistant
+                <Send className="w-3.5 h-3.5 mr-1.5" />{' '}{t('stego.queryAssistant')}
               </Button>
             </form>
           </Card>
@@ -1417,11 +1422,11 @@ export const SteganographyStudioPage: React.FC = () => {
           <Card className="p-5 bg-cardBg border-shieldBorder shadow-card space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-shieldBorder">
               <div>
-                <h3 className="text-sm font-bold text-primaryText">Steganography Investigation Vault</h3>
-                <p className="text-xs text-secondaryText">Complete archive of historical digital carrier examinations and forensic dockets.</p>
+                <h3 className="text-sm font-bold text-primaryText">{t('stego.steganographyInvestigationVault')}</h3>
+                <p className="text-xs text-secondaryText">{t('stego.completeArchiveOfHistoricalDigitalCarrier')}</p>
               </div>
               <Button size="sm" variant="secondary" onClick={loadStudioData} className="text-xs">
-                <RefreshCw className="w-3.5 h-3.5 mr-1" /> Refresh
+                <RefreshCw className="w-3.5 h-3.5 mr-1" />{' '}{t('common.refresh')}
               </Button>
             </div>
 
@@ -1442,7 +1447,7 @@ export const SteganographyStudioPage: React.FC = () => {
                         <span className="font-semibold text-primaryText">{inv.carrier_filename}</span>
                       </div>
                       <span className="text-[11px] text-secondaryText">
-                        Evidence ID: {inv.evidence_id} • Officer: {inv.investigator_name} • Date: {inv.created_at ? new Date(inv.created_at).toLocaleDateString() : 'N/A'}
+                        {t('stego.evidenceIdOfficerDate', { evidence_id: inv.evidence_id, investigator_name: inv.investigator_name })}{' '}{inv.created_at ? new Date(inv.created_at).toLocaleDateString(dateLocale()) : 'N/A'}
                       </span>
                     </div>
                   </div>
@@ -1455,7 +1460,7 @@ export const SteganographyStudioPage: React.FC = () => {
                             ? 'bg-statusYellowBg text-statusYellowText border border-statusYellowBorder'
                             : 'bg-statusGreenBg text-statusGreenText border border-statusGreenBorder')
                     }`}>
-                      {inv.verdict}
+                      {label(inv.verdict)}
                     </span>
                     <ArrowRight className="w-4 h-4 text-secondaryText" />
                   </div>
@@ -1479,11 +1484,11 @@ export const SteganographyStudioPage: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <FileText className="w-5 h-5 text-forestGreen" />
                   <h3 className="text-base font-extrabold text-primaryText">
-                    Digital Forensic Steganography Examination Report
+                    {t('stego.digitalForensicSteganographyExaminationReport')}
                   </h3>
                 </div>
                 <p className="text-xs text-secondaryText mt-0.5">
-                  Statutory judicial examination dossier • Admissible under electronic evidence rules
+                  {t('stego.statutoryJudicialExaminationDossierAdmissibleUnder')}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -1493,7 +1498,7 @@ export const SteganographyStudioPage: React.FC = () => {
                   onClick={() => window.print()} 
                   className="text-xs"
                 >
-                  Print Summary
+                  {t('stego.printSummary')}
                 </Button>
                 <Button 
                   size="sm" 
@@ -1502,7 +1507,7 @@ export const SteganographyStudioPage: React.FC = () => {
                   isLoading={isDownloadingPdf}
                   className="text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white"
                 >
-                  <Download className="w-3.5 h-3.5 mr-1.5" /> Download 20-Section PDF
+                  <Download className="w-3.5 h-3.5 mr-1.5" />{' '}{t('stego.download20SectionPdf')}
                 </Button>
               </div>
             </div>
@@ -1510,75 +1515,75 @@ export const SteganographyStudioPage: React.FC = () => {
             {/* 1. Report Identification & Personnel */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
               <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-2">
-                <span className="text-[10px] font-bold text-forestGreen uppercase tracking-wider block">Examination Identifiers</span>
+                <span className="text-[10px] font-bold text-forestGreen uppercase tracking-wider block">{t('stego.examinationIdentifiers')}</span>
                 <div className="flex justify-between border-b border-shieldBorder/60 pb-1.5">
-                  <span className="text-secondaryText">Report ID:</span>
+                  <span className="text-secondaryText">{t('stego.reportId')}</span>
                   <span className="font-bold text-primaryText">REP-STEG-{activeInvestigation.created_at ? new Date(activeInvestigation.created_at).toISOString().slice(0, 10).replace(/-/g, '') : '20261117'}-{activeInvestigation.id.slice(0, 6).toUpperCase()}</span>
                 </div>
                 <div className="flex justify-between border-b border-shieldBorder/60 pb-1.5">
-                  <span className="text-secondaryText">Case ID:</span>
+                  <span className="text-secondaryText">{t('stego.caseId')}</span>
                   <span className="font-bold text-forestGreen">{activeInvestigation.investigation_id}</span>
                 </div>
                 <div className="flex justify-between border-b border-shieldBorder/60 pb-1.5">
-                  <span className="text-secondaryText">Examination Ref:</span>
-                  <span className="font-bold text-primaryText">EXAM-FOR-{activeInvestigation.id.slice(0, 8).toUpperCase()}</span>
+                  <span className="text-secondaryText">{t('stego.examinationRef')}</span>
+                  <span className="font-bold text-primaryText">{`EXAM-FOR-${activeInvestigation.id.slice(0, 8).toUpperCase()}`}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-secondaryText">Examination Timestamp:</span>
-                  <span className="text-primaryText">{activeInvestigation.created_at ? new Date(activeInvestigation.created_at).toLocaleString() : 'N/A'}</span>
+                  <span className="text-secondaryText">{t('stego.examinationTimestamp')}</span>
+                  <span className="text-primaryText">{activeInvestigation.created_at ? new Date(activeInvestigation.created_at).toLocaleString(dateLocale()) : 'N/A'}</span>
                 </div>
               </div>
 
               <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-2">
-                <span className="text-[10px] font-bold text-forestGreen uppercase tracking-wider block">Appointed Forensic Personnel</span>
+                <span className="text-[10px] font-bold text-forestGreen uppercase tracking-wider block">{t('stego.appointedForensicPersonnel')}</span>
                 <div className="flex justify-between border-b border-shieldBorder/60 pb-1.5">
-                  <span className="text-secondaryText">Lead Examiner:</span>
+                  <span className="text-secondaryText">{t('common.leadExaminer')}</span>
                   <span className="font-bold text-primaryText">{activeInvestigation.investigator_name || 'Dr. Elena Vance'}</span>
                 </div>
                 <div className="flex justify-between border-b border-shieldBorder/60 pb-1.5">
-                  <span className="text-secondaryText">Designation:</span>
-                  <span className="text-primaryText">Senior Forensic Steganography Analyst</span>
+                  <span className="text-secondaryText">{t('stego.designation')}</span>
+                  <span className="text-primaryText">{t('stego.seniorForensicSteganographyAnalyst')}</span>
                 </div>
                 <div className="flex justify-between border-b border-shieldBorder/60 pb-1.5">
-                  <span className="text-secondaryText">Badge / Credential:</span>
+                  <span className="text-secondaryText">{t('stego.badgeCredential')}</span>
                   <span className="font-bold text-primaryText">{activeInvestigation.investigator_badge || 'STEG-001'}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-secondaryText">Laboratory Unit:</span>
-                  <span className="text-primaryText">Digital Forensics Laboratory (DEU-01)</span>
+                  <span className="text-secondaryText">{t('stego.laboratoryUnit')}</span>
+                  <span className="text-primaryText">{t('stego.digitalForensicsLaboratoryDeu01')}</span>
                 </div>
               </div>
             </div>
 
             {/* 2. Target Evidence Characteristics & Hashes */}
             <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-3 text-xs font-mono">
-              <span className="text-[10px] font-bold text-forestGreen uppercase tracking-wider block">Target Digital Evidence Characteristics</span>
+              <span className="text-[10px] font-bold text-forestGreen uppercase tracking-wider block">{t('stego.targetDigitalEvidenceCharacteristics')}</span>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div className="p-2.5 rounded-lg bg-cardBg border border-shieldBorder">
-                  <span className="text-[10px] text-secondaryText block">Evidence ID</span>
+                  <span className="text-[10px] text-secondaryText block">{t('stego.evidenceId2')}</span>
                   <span className="font-bold text-primaryText">{activeInvestigation.evidence_id || 'EV-STEG-001'}</span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-cardBg border border-shieldBorder">
-                  <span className="text-[10px] text-secondaryText block">Original Filename</span>
+                  <span className="text-[10px] text-secondaryText block">{t('stego.originalFilename')}</span>
                   <span className="font-bold text-primaryText truncate block">{activeInvestigation.carrier_filename}</span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-cardBg border border-shieldBorder">
-                  <span className="text-[10px] text-secondaryText block">MIME / Format</span>
-                  <span className="font-bold text-primaryText">{activeInvestigation.file_type.toUpperCase()} / image</span>
+                  <span className="text-[10px] text-secondaryText block">{t('stego.mimeFormat')}</span>
+                  <span className="font-bold text-primaryText">{t('stego.image', { file_type: activeInvestigation.file_type.toUpperCase() })}</span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-cardBg border border-shieldBorder">
-                  <span className="text-[10px] text-secondaryText block">File Size</span>
-                  <span className="font-bold text-primaryText">{activeInvestigation.file_size.toLocaleString()} bytes</span>
+                  <span className="text-[10px] text-secondaryText block">{t('stego.fileSize')}</span>
+                  <span className="font-bold text-primaryText">{t('stego.bytes3', { file_size: activeInvestigation.file_size.toLocaleString() })}</span>
                 </div>
               </div>
 
               <div className="space-y-1.5 pt-2">
                 <div className="flex flex-col sm:flex-row sm:justify-between p-2 rounded bg-cardBg border border-shieldBorder">
-                  <span className="text-secondaryText text-[11px]">Cryptographic MD5:</span>
+                  <span className="text-secondaryText text-[11px]">{t('stego.cryptographicMd5')}</span>
                   <span className="font-bold text-primaryText">{activeInvestigation.md5_hash}</span>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:justify-between p-2 rounded bg-cardBg border border-shieldBorder">
-                  <span className="text-secondaryText text-[11px]">Cryptographic SHA-256:</span>
+                  <span className="text-secondaryText text-[11px]">{t('stego.cryptographicSha256')}</span>
                   <span className="font-bold text-forestGreen break-all">{activeInvestigation.sha256_hash}</span>
                 </div>
               </div>
@@ -1587,7 +1592,7 @@ export const SteganographyStudioPage: React.FC = () => {
             {/* 3. Forensic Examination Lifecycle & Findings Status */}
             <div className="space-y-3">
               <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">
-                Evidence Status & Examination Phase Distinctions
+                {t('stego.evidenceStatusExaminationPhaseDistinctions')}
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5 text-xs">
                 
@@ -1597,11 +1602,11 @@ export const SteganographyStudioPage: React.FC = () => {
                     ? 'bg-statusYellowBg/50 border-statusYellowBorder text-statusYellowText'
                     : 'bg-statusGreenBg/30 border-statusGreenBorder text-statusGreenText'
                 }`}>
-                  <span className="text-[10px] font-bold uppercase block opacity-80">1. Stego Suspected</span>
+                  <span className="text-[10px] font-bold uppercase block opacity-80">{t('stego.1StegoSuspected')}</span>
                   <span className="text-sm font-extrabold block mt-1">
-                    {activeInvestigation.verdict !== 'CLEAN' ? 'YES (Flagged)' : 'NO (Clean)'}
+                    {activeInvestigation.verdict !== 'CLEAN' ? t('stego.yesFlagged') : t('stego.noClean')}
                   </span>
-                  <span className="text-[10px] opacity-75 mt-0.5 block">Statistical triage</span>
+                  <span className="text-[10px] opacity-75 mt-0.5 block">{t('stego.statisticalTriage')}</span>
                 </div>
 
                 {/* 2. Detected Anomalies */}
@@ -1610,11 +1615,11 @@ export const SteganographyStudioPage: React.FC = () => {
                     ? 'bg-statusYellowBg/50 border-statusYellowBorder text-statusYellowText'
                     : 'bg-statusGreenBg/30 border-statusGreenBorder text-statusGreenText'
                 }`}>
-                  <span className="text-[10px] font-bold uppercase block opacity-80">2. Anomalies</span>
+                  <span className="text-[10px] font-bold uppercase block opacity-80">{t('stego.2Anomalies')}</span>
                   <span className="text-sm font-extrabold block mt-1">
-                    {activeInvestigation.lsb_findings?.is_suspicious ? 'DETECTED' : 'NORMAL'}
+                    {activeInvestigation.lsb_findings?.is_suspicious ? t('stego.detected') : t('stego.normal')}
                   </span>
-                  <span className="text-[10px] opacity-75 mt-0.5 block">Chi-Sq & Residuals</span>
+                  <span className="text-[10px] opacity-75 mt-0.5 block">{t('stego.chiSqResiduals')}</span>
                 </div>
 
                 {/* 3. Recognized Structure */}
@@ -1623,11 +1628,11 @@ export const SteganographyStudioPage: React.FC = () => {
                     ? 'bg-[#E6F4F1] dark:bg-[#132A26] border-[#0F766E]/40 text-[#0F766E] dark:text-[#2DD4BF]'
                     : 'bg-secondaryBg border-shieldBorder text-secondaryText'
                 }`}>
-                  <span className="text-[10px] font-bold uppercase block opacity-80">3. Structure</span>
+                  <span className="text-[10px] font-bold uppercase block opacity-80">{t('stego.3Structure')}</span>
                   <span className="text-sm font-extrabold block mt-1">
-                    {activeInvestigation.payload_extraction?.technique || 'UNIDENTIFIED'}
+                    {label(activeInvestigation.payload_extraction?.technique) || t('stego.unidentified')}
                   </span>
-                  <span className="text-[10px] opacity-75 mt-0.5 block">Header signature</span>
+                  <span className="text-[10px] opacity-75 mt-0.5 block">{t('stego.headerSignature')}</span>
                 </div>
 
                 {/* 4. Successfully Extracted */}
@@ -1636,12 +1641,12 @@ export const SteganographyStudioPage: React.FC = () => {
                     ? 'bg-statusRedBg/40 border-statusRedBorder text-statusRedText'
                     : 'bg-secondaryBg border-shieldBorder text-secondaryText'
                 }`}>
-                  <span className="text-[10px] font-bold uppercase block opacity-80">4. Extracted</span>
+                  <span className="text-[10px] font-bold uppercase block opacity-80">{t('stego.4Extracted')}</span>
                   <span className="text-sm font-extrabold block mt-1">
-                    {activeInvestigation.payload_extraction?.extracted ? 'RECOVERED' : 'NONE'}
+                    {activeInvestigation.payload_extraction?.extracted ? t('stego.recovered') : t('common.none2')}
                   </span>
                   <span className="text-[10px] opacity-75 mt-0.5 block">
-                    {activeInvestigation.payload_extraction?.payload_size_bytes ? `${activeInvestigation.payload_extraction.payload_size_bytes} bytes` : '0 bytes'}
+                    {activeInvestigation.payload_extraction?.payload_size_bytes ? t('stego.bytes4', { payload_size_bytes: activeInvestigation.payload_extraction.payload_size_bytes }) : t('stego.zeroBytes')}
                   </span>
                 </div>
 
@@ -1651,11 +1656,11 @@ export const SteganographyStudioPage: React.FC = () => {
                     ? 'bg-statusGreenBg/40 border-statusGreenBorder text-statusGreenText'
                     : 'bg-secondaryBg border-shieldBorder text-secondaryText'
                 }`}>
-                  <span className="text-[10px] font-bold uppercase block opacity-80">5. Verified</span>
+                  <span className="text-[10px] font-bold uppercase block opacity-80">{t('stego.5Verified')}</span>
                   <span className="text-sm font-extrabold block mt-1">
-                    {activeInvestigation.payload_extraction?.extracted ? 'VERIFIED' : 'N/A'}
+                    {activeInvestigation.payload_extraction?.extracted ? t('stego.verified') : 'N/A'}
                   </span>
-                  <span className="text-[10px] opacity-75 mt-0.5 block">SHA-256 sealed</span>
+                  <span className="text-[10px] opacity-75 mt-0.5 block">{t('stego.sha256Sealed')}</span>
                 </div>
 
               </div>
@@ -1666,14 +1671,14 @@ export const SteganographyStudioPage: React.FC = () => {
               <div className="p-4 rounded-xl bg-statusRedBg/20 border border-statusRedBorder space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-statusRedText uppercase tracking-wider">
-                    Recovered Hidden Payload Evidence:
+                    {t('stego.recoveredHiddenPayloadEvidence')}
                   </span>
-                  <Badge variant="danger">CONFIRMED EXTRACTION</Badge>
+                  <Badge variant="danger">{t('stego.confirmedExtraction')}</Badge>
                 </div>
                 <div className="p-3.5 rounded-lg bg-cardBg border border-shieldBorder font-mono text-xs space-y-2">
                   <div className="flex justify-between text-[11px] text-secondaryText border-b border-shieldBorder pb-1">
-                    <span>Format: {activeInvestigation.payload_extraction.payload_type}</span>
-                    <span>Checksum: {activeInvestigation.payload_extraction.payload_sha256?.slice(0, 16)}...</span>
+                    <span>{t('stego.format2', { payload_type: label(activeInvestigation.payload_extraction.payload_type) })}</span>
+                    <span>{t('stego.checksum', { payload_sha256: activeInvestigation.payload_extraction.payload_sha256?.slice(0, 16) })}</span>
                   </div>
                   <div className="p-2.5 rounded bg-secondaryBg border border-shieldBorder text-primaryText font-bold break-all">
                     "{activeInvestigation.payload_extraction.payload_preview}"
@@ -1685,41 +1690,41 @@ export const SteganographyStudioPage: React.FC = () => {
             {/* 5. Applied Tools & Techniques */}
             <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-2 text-xs">
               <span className="text-[10px] font-bold text-forestGreen uppercase tracking-wider block">
-                Forensic Tools & Methodologies Applied:
+                {t('stego.forensicToolsMethodologiesApplied')}
               </span>
               <ul className="list-disc list-inside space-y-1 text-secondaryText leading-relaxed">
-                <li><strong className="text-primaryText">Bit-Plane Spectral Slicing:</strong> 8-bit decomposition across grayscale, red, green, and blue raster channels.</li>
-                <li><strong className="text-primaryText">Westfeld-Pfitzmann Chi-Square Attack:</strong> Statistical analysis on Pairs of Values (PoV) equality and sample frequency variance.</li>
-                <li><strong className="text-primaryText">Heuristic Spatial Feature Scorer:</strong> Rule-weighted statistical scoring across entropy, PoV chi-square, and pixel residual differences.</li>
-                <li><strong className="text-primaryText">Multi-Strategy Structural Carving:</strong> Sequential TSG1 LSB decoding, TSAI header extraction, and appended EOF marker isolation.</li>
+                <li><strong className="text-primaryText">{t('stego.bitPlaneSpectralSlicing')}</strong>{' '}{t('stego.8BitDecompositionAcrossGrayscaleRed')}</li>
+                <li><strong className="text-primaryText">{t('stego.westfeldPfitzmannChiSquareAttack')}</strong>{' '}{t('stego.statisticalAnalysisOnPairsOfValues')}</li>
+                <li><strong className="text-primaryText">{t('stego.heuristicSpatialFeatureScorer2')}</strong>{' '}{t('stego.ruleWeightedStatisticalScoringAcrossEntropy')}</li>
+                <li><strong className="text-primaryText">{t('stego.multiStrategyStructuralCarving')}</strong>{' '}{t('stego.sequentialTsg1LsbDecodingTsaiHeader')}</li>
               </ul>
             </div>
 
             {/* 6. Technical Observations & Examiner Conclusion */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-2">
-                <span className="text-[10px] font-bold text-forestGreen uppercase tracking-wider block">Technical Observations</span>
+                <span className="text-[10px] font-bold text-forestGreen uppercase tracking-wider block">{t('stego.technicalObservations')}</span>
                 <p className="text-secondaryText leading-relaxed">
-                  Shannon entropy of {activeInvestigation.entropy_score.toFixed(4)} bits/byte indicates 
-                  {activeInvestigation.entropy_score > 7.5 ? ' elevated bit-depth randomness consistent with payload concealment' : ' expected photographic distribution'}.
+                  {t('stego.shannonEntropyOfBitsByteIndicates', { entropy_score: activeInvestigation.entropy_score.toFixed(4) })} 
+                  {activeInvestigation.entropy_score > 7.5 ? t('stego.elevatedBitDepthRandomnessConsistentWith') : t('stego.expectedPhotographicDistribution')}.
                   {activeInvestigation.lsb_findings?.is_suspicious 
-                    ? ` Chi-Square statistic ${activeInvestigation.lsb_findings.chi_square_statistic} strongly indicates artificial bit equalization.` 
-                    : ' Statistical variance remains within standard natural thresholds.'}
+                    ? t('stego.chiSquareStatisticStronglyIndicatesArtificial', { chi_square_statistic: activeInvestigation.lsb_findings.chi_square_statistic }) 
+                    : t('stego.statisticalVarianceRemainsWithinStandardNatural')}
                 </p>
               </div>
 
               <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-2">
-                <span className="text-[10px] font-bold text-forestGreen uppercase tracking-wider block">Examiner Conclusion & Verdict</span>
+                <span className="text-[10px] font-bold text-forestGreen uppercase tracking-wider block">{t('stego.examinerConclusionVerdict')}</span>
                 <div className="p-2.5 rounded-lg bg-cardBg border border-shieldBorder">
-                  <span className="text-[10px] text-secondaryText block uppercase">Formal Finding:</span>
-                  <span className="text-sm font-extrabold text-forestGreen">{activeInvestigation.verdict}</span>
+                  <span className="text-[10px] text-secondaryText block uppercase">{t('stego.formalFinding')}</span>
+                  <span className="text-sm font-extrabold text-forestGreen">{label(activeInvestigation.verdict)}</span>
                 </div>
                 <p className="text-secondaryText leading-relaxed">
                   {activeInvestigation.verdict === 'CONFIRMED_STEGANOGRAPHY'
-                    ? 'A deliberate digital steganographic payload was detected and successfully extracted under strict chain of custody.'
+                    ? t('stego.aDeliberateDigitalSteganographicPayloadWas')
                     : (activeInvestigation.verdict === 'SUSPICIOUS'
-                        ? 'Statistical anomalies detected; secondary key-based decryption or further hardware acquisition recommended.'
-                        : 'No statistically significant steganographic patterns or structural payload signatures detected in carrier.')}
+                        ? t('stego.statisticalAnomaliesDetectedSecondaryKeyBased')
+                        : t('stego.noStatisticallySignificantSteganographicPatternsOr'))}
                 </p>
               </div>
             </div>
@@ -1727,14 +1732,14 @@ export const SteganographyStudioPage: React.FC = () => {
             {/* 7. Examiner Declaration & Seal */}
             <div className="p-4 rounded-xl bg-cardBg border border-shieldBorder text-xs text-secondaryText flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <span className="font-bold text-primaryText block">Examiner Statutory Declaration</span>
+                <span className="font-bold text-primaryText block">{t('stego.examinerStatutoryDeclaration')}</span>
                 <span className="text-[11px]">
-                  All procedures executed in compliance with statutory digital forensics guidelines. Hashes cryptographically verified.
+                  {t('stego.allProceduresExecutedInComplianceWith')}
                 </span>
               </div>
               <div className="text-right font-mono text-[11px] shrink-0">
-                <span className="font-bold text-forestGreen block">DR. ELENA VANCE</span>
-                <span>Badge: STEG-001 • DEU-01</span>
+                <span className="font-bold text-forestGreen block">{t('stego.drElenaVance')}</span>
+                <span>{t('stego.badgeSteg001Deu01')}</span>
               </div>
             </div>
 
@@ -1755,11 +1760,11 @@ export const SteganographyStudioPage: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <Key className="w-5 h-5 text-forestGreen" />
                   <h3 className="text-base font-extrabold text-primaryText">
-                    Digital Evidence Chain of Custody Record
+                    {t('stego.digitalEvidenceChainOfCustodyRecord')}
                   </h3>
                 </div>
                 <p className="text-xs text-secondaryText mt-0.5">
-                  Append-only immutable audit trail • Tamper-evident hash integrity verification
+                  {t('stego.appendOnlyImmutableAuditTrailTamper')}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -1769,82 +1774,82 @@ export const SteganographyStudioPage: React.FC = () => {
                   onClick={handleDownloadCustodyLog} 
                   className="text-xs"
                 >
-                  <Download className="w-3.5 h-3.5 mr-1.5" /> Download Custody Certificate
+                  <Download className="w-3.5 h-3.5 mr-1.5" />{' '}{t('stego.downloadCustodyCertificate')}
                 </Button>
-                <Badge variant="cyan">SHA-256 SEAL INTACT</Badge>
+                <Badge variant="cyan">{t('stego.sha256SealIntact')}</Badge>
               </div>
             </div>
 
             {/* Evidence Identification Summary */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs font-mono">
               <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                <span className="text-[10px] text-secondaryText uppercase font-bold block">Evidence ID</span>
+                <span className="text-[10px] text-secondaryText uppercase font-bold block">{t('stego.evidenceId2')}</span>
                 <span className="font-bold text-primaryText">{activeInvestigation.evidence_id || 'EV-STEG-001'}</span>
               </div>
               <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                <span className="text-[10px] text-secondaryText uppercase font-bold block">Case ID</span>
+                <span className="text-[10px] text-secondaryText uppercase font-bold block">{t('stego.caseId2')}</span>
                 <span className="font-bold text-forestGreen">{activeInvestigation.investigation_id}</span>
               </div>
               <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                <span className="text-[10px] text-secondaryText uppercase font-bold block">Acquisition Source</span>
-                <span className="font-bold text-primaryText">Seized Digital Storage</span>
+                <span className="text-[10px] text-secondaryText uppercase font-bold block">{t('stego.acquisitionSource')}</span>
+                <span className="font-bold text-primaryText">{t('stego.seizedDigitalStorage')}</span>
               </div>
               <div className="p-3 rounded-xl bg-secondaryBg border border-shieldBorder">
-                <span className="text-[10px] text-secondaryText uppercase font-bold block">Storage Location</span>
-                <span className="font-bold text-primaryText">Evidence Vault Sec B-4</span>
+                <span className="text-[10px] text-secondaryText uppercase font-bold block">{t('stego.storageLocation')}</span>
+                <span className="font-bold text-primaryText">{t('stego.evidenceVaultSecB4')}</span>
               </div>
             </div>
 
             {/* Cryptographic Integrity Verification Panel */}
             <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-2 text-xs font-mono">
               <span className="text-[10px] font-bold text-forestGreen uppercase tracking-wider block">
-                Cryptographic Integrity Verification
+                {t('stego.cryptographicIntegrityVerification')}
               </span>
               <div className="flex flex-col sm:flex-row sm:justify-between p-2 rounded bg-cardBg border border-shieldBorder">
-                <span className="text-secondaryText text-[11px]">Ingestion SHA-256 Digest:</span>
+                <span className="text-secondaryText text-[11px]">{t('stego.ingestionSha256Digest')}</span>
                 <span className="font-bold text-primaryText break-all">{activeInvestigation.sha256_hash}</span>
               </div>
               <div className="flex flex-col sm:flex-row sm:justify-between p-2 rounded bg-cardBg border border-shieldBorder">
-                <span className="text-secondaryText text-[11px]">Current Vault SHA-256 Digest:</span>
+                <span className="text-secondaryText text-[11px]">{t('stego.currentVaultSha256Digest')}</span>
                 <span className="font-bold text-forestGreen break-all">{activeInvestigation.sha256_hash}</span>
               </div>
               <div className="flex justify-between pt-1 text-[11px]">
-                <span className="text-secondaryText">Hash Verification Status:</span>
-                <span className="font-bold text-statusGreenText">MATCH CONFIRMED (0% Bitstream Deviation)</span>
+                <span className="text-secondaryText">{t('stego.hashVerificationStatus')}</span>
+                <span className="font-bold text-statusGreenText">{t('stego.matchConfirmed0BitstreamDeviation')}</span>
               </div>
             </div>
 
             {/* Transfer & Custody History Table */}
             <div className="space-y-3">
               <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">
-                Custody Transfer & Access History Log:
+                {t('stego.custodyTransferAccessHistoryLog')}
               </span>
               <div className="overflow-x-auto border border-shieldBorder rounded-xl">
                 <table className="w-full text-left text-xs font-mono">
                   <thead className="bg-secondaryBg text-secondaryText text-[11px] border-b border-shieldBorder">
                     <tr>
-                      <th className="py-2.5 px-3">Date / Time (UTC)</th>
-                      <th className="py-2.5 px-3">Officer / Examiner</th>
-                      <th className="py-2.5 px-3">Activity / Action</th>
-                      <th className="py-2.5 px-3">Integrity State</th>
-                      <th className="py-2.5 px-3">Hash Recorded</th>
+                      <th className="py-2.5 px-3">{t('stego.dateTimeUtc')}</th>
+                      <th className="py-2.5 px-3">{t('stego.officerExaminer')}</th>
+                      <th className="py-2.5 px-3">{t('stego.activityAction')}</th>
+                      <th className="py-2.5 px-3">{t('stego.integrityState')}</th>
+                      <th className="py-2.5 px-3">{t('stego.hashRecorded')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-shieldBorder bg-cardBg">
                     {(activeInvestigation.chain_of_custody || []).map((entry, idx) => (
                       <tr key={idx} className="hover:bg-secondaryBg/40">
                         <td className="py-2.5 px-3 text-secondaryText whitespace-nowrap">
-                          {new Date(entry.timestamp).toLocaleString()}
+                          {new Date(entry.timestamp).toLocaleString(dateLocale())}
                         </td>
                         <td className="py-2.5 px-3 font-bold text-primaryText">
                           {entry.officer}
                         </td>
                         <td className="py-2.5 px-3 text-primaryText font-sans">
-                          {entry.action}
+                          {label(entry.action)}
                         </td>
                         <td className="py-2.5 px-3">
                           <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-statusGreenBg text-statusGreenText border border-statusGreenBorder">
-                            {entry.integrity}
+                            {label(entry.integrity)}
                           </span>
                         </td>
                         <td className="py-2.5 px-3 text-secondaryText truncate max-w-[120px]">
@@ -1860,14 +1865,14 @@ export const SteganographyStudioPage: React.FC = () => {
             {/* Append Custody Transfer Event Form */}
             <form onSubmit={handleAddCustody} className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-3">
               <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">
-                Record New Custody Event / Evidence Transfer (Append-Only)
+                {t('stego.recordNewCustodyEventEvidenceTransfer')}
               </span>
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs">
                 <input
                   type="text"
                   value={custodyAction}
                   onChange={(e) => setCustodyAction(e.target.value)}
-                  placeholder="e.g. Transferred to Secure Forensics Vault; bit-plane screening certified..."
+                  placeholder={t('stego.eGTransferredToSecureForensics')}
                   className="md:col-span-7 bg-cardBg border border-[#CFD8CC] dark:border-[#2E3E30] rounded-xl px-4 py-2.5 text-primaryText focus:outline-none focus:border-[#0F766E]"
                   required
                 />
@@ -1876,16 +1881,16 @@ export const SteganographyStudioPage: React.FC = () => {
                   onChange={(e) => setCustodyIntegrity(e.target.value)}
                   className="md:col-span-3 bg-cardBg border border-[#CFD8CC] dark:border-[#2E3E30] rounded-xl px-3 py-2.5 text-primaryText font-mono"
                 >
-                  <option value="CRYPTOGRAPHICALLY_VERIFIED">CRYPTOGRAPHICALLY_VERIFIED</option>
-                  <option value="SEAL_INTACT">SEAL_INTACT</option>
-                  <option value="TRANSFERRED_SECURE">TRANSFERRED_SECURE</option>
+                  <option value="CRYPTOGRAPHICALLY_VERIFIED">{t('stego.cryptographicallyVerified')}</option>
+                  <option value="SEAL_INTACT">{t('stego.sealIntact')}</option>
+                  <option value="TRANSFERRED_SECURE">{t('stego.transferredSecure')}</option>
                 </select>
                 <Button 
                   type="submit" 
                   variant="primary" 
                   className="md:col-span-2 text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white"
                 >
-                  Append Record
+                  {t('stego.appendRecord')}
                 </Button>
               </div>
             </form>

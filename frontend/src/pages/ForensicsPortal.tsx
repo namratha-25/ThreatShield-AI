@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   FileSearch, 
   Clock, 
@@ -38,6 +39,7 @@ import {
   IntegrityVerificationResult,
   ForensicDatabaseAnalytics
 } from '../types';
+import { useLabel, dateLocale, currentLang } from '../i18n';
 
 const NO_DATA = 'No data recorded';
 
@@ -56,13 +58,16 @@ const SUGGESTED_PLAN: PlanItem[] = [
 const screeningLabel = (anomaly?: boolean) =>
   anomaly == null ? NO_DATA : anomaly ? 'ANOMALY DETECTED' : 'NO ANOMALY FOUND';
 
-const recordedList = (items?: string[]) => items?.length ? (
+const recordedList = (items: string[] | undefined, noData: string) => items?.length ? (
   <ul className="list-disc list-inside space-y-1 text-secondaryText">
     {items.map(item => <li key={item}>{item}</li>)}
   </ul>
-) : <p className="text-secondaryText">{NO_DATA}</p>;
+) : <p className="text-secondaryText">{noData}</p>;
 
 export const ForensicsPortal: React.FC = () => {
+  const label = useLabel();
+  const noData = label(NO_DATA);
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'workbench' | 'organiser' | 'exif' | 'ciphers' | 'case_notes'>('workbench');
 
@@ -255,12 +260,12 @@ export const ForensicsPortal: React.FC = () => {
         method: 'POST',
         body: formData
       });
-      alert(`Evidence artifact "${res.filename}" successfully ingested!\nAssigned Evidence ID: ${res.id}\nSHA-256 Digest: ${res.file_hash_sha256?.slice(0, 24)}...`);
+      alert(t('forensics.evidenceArtifactSuccessfullyIngestedAssignedEvidence', { filename: res.filename, id: res.id, file_hash_sha256: res.file_hash_sha256?.slice(0, 24) }));
       await fetchEvidenceItems();
       await fetchActiveInvestigation();
       fetchDatabaseAnalytics();
     } catch (err: any) {
-      alert(`Evidence upload failed: ${err.message}`);
+      alert(t('forensics.evidenceUploadFailed', { message: err.message }));
     } finally {
       setIsUploadingEvidence(false);
     }
@@ -311,7 +316,7 @@ export const ForensicsPortal: React.FC = () => {
       setTimeout(() => setStageSaveSuccess(false), 3000);
       fetchDatabaseAnalytics();
     } catch (err: any) {
-      alert(`Failed to save stage: ${err.message}`);
+      alert(t('forensics.failedToSaveStage', { message: err.message }));
     } finally {
       setIsSavingStage(false);
     }
@@ -332,10 +337,10 @@ export const ForensicsPortal: React.FC = () => {
       );
       setActiveInvestigation(updated);
       setClosureModalOpen(false);
-      alert('Forensic investigation closed.');
+      alert(t('forensics.forensicInvestigationClosed'));
       fetchDatabaseAnalytics();
     } catch (err: any) {
-      alert(`Failed to close investigation: ${err.message}`);
+      alert(t('forensics.failedToCloseInvestigation', { message: err.message }));
     }
   };
 
@@ -351,7 +356,7 @@ export const ForensicsPortal: React.FC = () => {
       setIntegrityResult(res);
       fetchDatabaseAnalytics();
     } catch (err: any) {
-      alert(`Integrity verification failed: ${err.message}`);
+      alert(t('forensics.integrityVerificationFailed', { message: err.message }));
     } finally {
       setIsVerifyingIntegrity(false);
     }
@@ -373,9 +378,9 @@ export const ForensicsPortal: React.FC = () => {
       setTransferModalOpen(false);
       fetchReportData();
       fetchDatabaseAnalytics();
-      alert('Chain of custody ledger updated with new transfer transaction.');
+      alert(t('forensics.chainOfCustodyLedgerUpdatedWith'));
     } catch (err: any) {
-      alert(`Failed to record custody transfer: ${err.message}`);
+      alert(t('forensics.failedToRecordCustodyTransfer', { message: err.message }));
     }
   };
 
@@ -392,7 +397,7 @@ export const ForensicsPortal: React.FC = () => {
       });
       setRealMetadataResult(res);
     } catch (err: any) {
-      alert(`Metadata extraction failed: ${err.message}`);
+      alert(t('forensics.metadataExtractionFailed', { message: err.message }));
     } finally {
       setIsExtractingMetadata(false);
     }
@@ -412,7 +417,7 @@ export const ForensicsPortal: React.FC = () => {
       });
       setSigResult(res);
     } catch (err: any) {
-      alert(`Inspection failed: ${err.message}`);
+      alert(t('forensics.inspectionFailed', { message: err.message }));
     } finally {
       setIsInspectingSig(false);
     }
@@ -425,7 +430,7 @@ export const ForensicsPortal: React.FC = () => {
     try {
       if (hashInputMode === 'text') {
         if (!hashInputText.trim()) {
-          alert('Please enter text to compute cryptographic hashes.');
+          alert(t('forensics.pleaseEnterTextToComputeCryptographic'));
           return;
         }
         const res = await apiRequest<any>('/forensics/hash/text', {
@@ -438,7 +443,7 @@ export const ForensicsPortal: React.FC = () => {
         setHashResult(res);
       } else {
         if (!hashUploadedFile) {
-          alert('Please select a file to compute cryptographic hashes.');
+          alert(t('forensics.pleaseSelectAFileToCompute'));
           return;
         }
         const formData = new FormData();
@@ -453,7 +458,7 @@ export const ForensicsPortal: React.FC = () => {
         setHashResult(res);
       }
     } catch (err: any) {
-      alert(`Hash calculation failed: ${err.message}`);
+      alert(t('forensics.hashCalculationFailed', { message: err.message }));
     } finally {
       setIsCalculatingHash(false);
     }
@@ -463,26 +468,26 @@ export const ForensicsPortal: React.FC = () => {
   const handleDownloadHashReport = () => {
     if (!hashResult) return;
     const lines = [
-      `THREATSHIELD-AI DIGITAL FORENSICS — HASH REPORT`,
-      `Generated: ${hashResult.timestamp || new Date().toISOString()}`,
-      `Input Source: ${hashResult.source_identifier}`,
-      `Input Type: ${hashResult.input_type.toUpperCase()}`,
-      `File / Payload Size: ${hashResult.length_bytes} bytes`,
+      t('forensics.threatshieldAiDigitalForensicsHashReport'),
+      t('forensics.generated', { toISOString: hashResult.timestamp || new Date().toISOString() }),
+      t('forensics.inputSource', { source_identifier: hashResult.source_identifier }),
+      t('forensics.inputType', { input_type: hashResult.input_type.toUpperCase() }),
+      t('forensics.filePayloadSizeBytes', { length_bytes: hashResult.length_bytes }),
       `========================================================================`,
-      `MD5 Digest:    ${hashResult.md5}`,
-      `SHA-1 Digest:  ${hashResult.sha1}`,
-      `SHA-256 Digest:${hashResult.sha256}`,
-      `SHA-512 Digest:${hashResult.sha512}`,
+      t('forensics.md5Digest', { md5: hashResult.md5 }),
+      t('forensics.sha1Digest', { sha1: hashResult.sha1 }),
+      t('forensics.sha256Digest', { sha256: hashResult.sha256 }),
+      t('forensics.sha512Digest', { sha512: hashResult.sha512 }),
       `========================================================================`,
-      `Verification Request: ${hashResult.expected_hash ? 'YES' : 'NONE'}`,
+      t('forensics.verificationRequest', { expected_hash: hashResult.expected_hash ? t('forensics.yes') : t('common.none2') }),
       ...(hashResult.expected_hash ? [
-        `Expected Digest:      ${hashResult.expected_hash}`,
-        `Match Status:         ${hashResult.verification_match ? 'MATCH VERIFIED' : 'MISMATCH DETECTED'}`,
-        `Matched Algorithm:    ${hashResult.matched_algorithm || 'N/A'}`,
-        `Verification Verdict: ${hashResult.verification_message || 'N/A'}`
+        t('forensics.expectedDigest', { expected_hash: hashResult.expected_hash }),
+        t('forensics.matchStatus', { verification_match: hashResult.verification_match ? t('forensics.matchVerified') : t('forensics.mismatchDetected') }),
+        t('forensics.matchedAlgorithm', { matched_algorithm: hashResult.matched_algorithm || 'N/A' }),
+        t('forensics.verificationVerdict', { verification_message: hashResult.verification_message || 'N/A' })
       ] : []),
       `========================================================================`,
-      `Created by: ${user?.full_name || NO_DATA}`
+      t('forensics.createdBy', { name: user?.full_name || noData })
     ];
     const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -513,7 +518,7 @@ export const ForensicsPortal: React.FC = () => {
       });
       setCipherOutput(res);
     } catch (err: any) {
-      alert(`Cipher execution failed: ${err.message}`);
+      alert(t('forensics.cipherExecutionFailed', { message: err.message }));
     }
   };
 
@@ -525,18 +530,18 @@ export const ForensicsPortal: React.FC = () => {
       const token = localStorage.getItem('threatshield_token') || localStorage.getItem('token');
       const res = await fetch(`/api/forensics/investigations/${activeInvestigation.id}/report/pdf`, {
         headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         }
       });
       if (!res.ok) {
         if (res.status === 401) {
-          throw new Error('Authentication required or session expired. Please log in again.');
+          throw new Error(t('forensics.authenticationRequiredOrSessionExpiredPlease'));
         }
         if (res.status === 403) {
-          throw new Error('Access denied: You do not have permission to download this forensic report.');
+          throw new Error(t('forensics.accessDeniedYouDoNotHave'));
         }
         const errJson = await res.json().catch(() => null);
-        throw new Error(errorText(errJson?.detail, `Failed to download PDF report (HTTP ${res.status}).`));
+        throw new Error(errorText(errJson?.detail, t('forensics.failedToDownloadPdfReportHttp', { status: res.status })));
       }
       const blob = await res.blob();
       let downloadFilename = `DF_Forensic_Report_${activeInvestigation.case_number || activeInvestigation.id.slice(0, 8)}.pdf`;
@@ -556,7 +561,7 @@ export const ForensicsPortal: React.FC = () => {
       a.remove();
       window.URL.revokeObjectURL(url);
     } catch (err: any) {
-      alert(`PDF Download Failed: ${err.message}`);
+      alert(t('forensics.pdfDownloadFailed', { message: err.message }));
     } finally {
       setIsDownloadingPdf(false);
     }
@@ -572,7 +577,7 @@ export const ForensicsPortal: React.FC = () => {
       title: `${ref.incident_type}: ${ref.victim_name}`,
       complainant: ref.victim_name,
       contact: ref.contact_phone || ref.contact_email || '',
-      reporting_source: `Citizen Portal (${ref.reference_id})`,
+      reporting_source: t('forensics.citizenPortal', { reference_id: ref.reference_id }),
       allegation: ref.description,
       reported_loss: ref.financial_loss_amount ? `₹${ref.financial_loss_amount.toLocaleString()}` : '',
       incident_date: ref.incident_date || '',
@@ -584,7 +589,7 @@ export const ForensicsPortal: React.FC = () => {
       allegation: ref.description,
       stage_1_intake: updatedIntake
     });
-    alert(`Referral ${ref.reference_id} (${ref.victim_name}) has been populated into Case Registration.`);
+    alert(t('forensics.referralHasBeenPopulatedIntoCase', { reference_id: ref.reference_id, victim_name: ref.victim_name }));
   };
 
   return (
@@ -609,14 +614,14 @@ export const ForensicsPortal: React.FC = () => {
               <BrandLogo size="xs" showTagline={false} />
               <span className="text-secondaryText/40">•</span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold font-mono bg-[#E6F4F1] dark:bg-[#132A26] text-[#0F766E] dark:text-[#2DD4BF] border border-[#0F766E]/30">
-                Digital Forensics
+                {t('common.digitalForensics')}
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-brand font-extrabold text-forestGreen tracking-tight">
-              Digital Forensics Laboratory
+              {t('common.digitalForensicsLaboratory')}
             </h1>
             <p className="text-xs text-secondaryText mt-0.5">
-              Evidence intake, metadata and GPS inspection, SHA-256 checks of stored files, and an 8-stage investigation workflow.
+              {t('forensics.evidenceIntakeMetadataAndGpsInspection')}
             </p>
           </div>
         </div>
@@ -624,7 +629,7 @@ export const ForensicsPortal: React.FC = () => {
         <div className="flex items-center gap-2">
           {dbAnalytics && (
             <span className="text-[11px] font-mono text-secondaryText hidden md:inline-block">
-              Vault: <strong className="text-primaryText">{dbAnalytics.total_evidence_vault_items} items</strong> ({dbAnalytics.vault_storage_formatted})
+              {t('forensics.vault')}{' '}<strong className="text-primaryText">{t('forensics.items', { total_evidence_vault_items: dbAnalytics.total_evidence_vault_items })}</strong> ({dbAnalytics.vault_storage_formatted})
             </span>
           )}
           <Button 
@@ -633,7 +638,7 @@ export const ForensicsPortal: React.FC = () => {
             onClick={() => { fetchActiveInvestigation(); fetchEvidenceItems(); fetchDatabaseAnalytics(); fetchCitizenReferrals(); }}
             className="text-xs"
           >
-            <RefreshCw className="w-3.5 h-3.5 mr-1" /> Refresh Vault
+            <RefreshCw className="w-3.5 h-3.5 mr-1" />{' '}{t('common.refreshVault')}
           </Button>
         </div>
       </div>
@@ -649,10 +654,10 @@ export const ForensicsPortal: React.FC = () => {
           }`}
         >
           <Layers className="w-3.5 h-3.5" />
-          8-Stage Forensic Workbench
+          {t('forensics.8StageForensicWorkbench')}
           {activeInvestigation && (
             <span className="ml-1 text-[10px] px-1.5 py-0.2 rounded bg-white/20 text-white font-mono">
-              Stage {activeStageNum}/8
+              {t('forensics.stage8', { activeStageNum })}
             </span>
           )}
         </button>
@@ -666,7 +671,7 @@ export const ForensicsPortal: React.FC = () => {
           }`}
         >
           <FolderOpen className="w-3.5 h-3.5" />
-          Digital Evidence Organiser ({evidenceList.length})
+          {t('forensics.digitalEvidenceOrganiser', { count: evidenceList.length })}
         </button>
 
         <button
@@ -678,7 +683,7 @@ export const ForensicsPortal: React.FC = () => {
           }`}
         >
           <FileSearch className="w-3.5 h-3.5" />
-          Metadata & Artifact Inspector
+          {t('forensics.metadataArtifactInspector')}
         </button>
 
         <button
@@ -690,7 +695,7 @@ export const ForensicsPortal: React.FC = () => {
           }`}
         >
           <Key className="w-3.5 h-3.5" />
-          Forensic Ciphers & Hashing
+          {t('forensics.forensicCiphersHashing')}
         </button>
 
         <button
@@ -702,7 +707,7 @@ export const ForensicsPortal: React.FC = () => {
           }`}
         >
           <MessageSquare className="w-3.5 h-3.5" />
-          Case Notes & Supervisor Instructions
+          {t('forensics.caseNotesSupervisorInstructions')}
         </button>
       </div>
 
@@ -717,31 +722,31 @@ export const ForensicsPortal: React.FC = () => {
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#E6F4F1] dark:bg-[#132A26] text-[#0F766E] dark:text-[#2DD4BF] border border-[#0F766E]/30 font-mono">
-                  FORENSIC CASE
+                  {t('forensics.forensicCase')}
                 </span>
                 {activeInvestigation?.is_closed ? (
-                  <Badge variant="success">CLOSED</Badge>
+                  <Badge variant="success">{t('common.closed')}</Badge>
                 ) : (
-                  <Badge variant="warning">UNDER ACTIVE FORENSIC EXAMINATION</Badge>
+                  <Badge variant="warning">{t('forensics.underActiveForensicExamination')}</Badge>
                 )}
-                <Badge variant="danger">PRIORITY: {activeInvestigation?.priority?.toUpperCase() || 'NOT RECORDED'}</Badge>
+                <Badge variant="danger">{t('forensics.priority', { priority: label(activeInvestigation?.priority) || t('forensics.notRecorded') })}</Badge>
               </div>
               <h2 className="text-lg font-extrabold text-forestGreen mt-1.5">
-                {activeInvestigation?.title || NO_DATA}
+                {activeInvestigation?.title || noData}
               </h2>
               <div className="text-xs text-secondaryText mt-1 flex items-center gap-4 flex-wrap">
-                <span>Case: <strong className="text-primaryText font-mono">{activeInvestigation?.case_number || NO_DATA}</strong></span>
-                <span>Lead Examiner: <strong className="text-primaryText">{activeInvestigation?.investigator_name || NO_DATA}</strong></span>
-                <span>Type: <strong className="text-primaryText">{activeInvestigation?.case_type || NO_DATA}</strong></span>
+                <span>{t('forensics.case')}{' '}<strong className="text-primaryText font-mono">{activeInvestigation?.case_number || noData}</strong></span>
+                <span>{t('common.leadExaminer')}{' '}<strong className="text-primaryText">{activeInvestigation?.investigator_name || noData}</strong></span>
+                <span>{t('forensics.type')}{' '}<strong className="text-primaryText">{label(activeInvestigation?.case_type) || noData}</strong></span>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
               {activeInvestigation?.is_closed ? (
-                <Badge variant="success" className="px-3 py-1">Case Closed</Badge>
+                <Badge variant="success" className="px-3 py-1">{t('forensics.caseClosed')}</Badge>
               ) : (
                 <Button variant="danger" size="sm" onClick={() => setClosureModalOpen(true)} className="text-xs">
-                  <CheckCircle className="w-3.5 h-3.5 mr-1" /> Close Investigation
+                  <CheckCircle className="w-3.5 h-3.5 mr-1" />{' '}{t('forensics.closeInvestigation')}
                 </Button>
               )}
             </div>
@@ -767,7 +772,7 @@ export const ForensicsPortal: React.FC = () => {
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-mono font-bold text-secondaryText">STAGE {stageNum}</span>
+                      <span className="text-[10px] font-mono font-bold text-secondaryText">{t('forensics.stage', { stageNum })}</span>
                       {isCompleted ? (
                         <Check className="w-3 h-3 text-statusGreenText" />
                       ) : isCurrent ? (
@@ -775,7 +780,7 @@ export const ForensicsPortal: React.FC = () => {
                       ) : null}
                     </div>
                     <div className="text-xs font-semibold mt-1 truncate">
-                      {name.split('. ')[1]}
+                      {label(name).replace(/^\d+\. /, '')}
                     </div>
                   </button>
                 );
@@ -788,16 +793,16 @@ export const ForensicsPortal: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-shieldBorder pb-4 gap-3">
               <div>
                 <span className="text-xs font-bold text-forestGreen uppercase tracking-wider font-mono">
-                  STAGE {activeStageNum} OF 8
+                  {t('forensics.stageOf8', { activeStageNum })}
                 </span>
                 <h3 className="text-base font-extrabold text-primaryText mt-0.5">
-                  {STAGE_NAMES[activeStageNum - 1]}
+                  {label(STAGE_NAMES[activeStageNum - 1])}
                 </h3>
               </div>
               <div className="flex items-center gap-2">
                 {stageSaveSuccess && (
                   <span className="text-xs text-statusGreenText flex items-center gap-1 font-medium font-mono">
-                    <Check className="w-3.5 h-3.5" /> Stage progress persisted
+                    <Check className="w-3.5 h-3.5" />{' '}{t('forensics.stageProgressPersisted')}
                   </span>
                 )}
                 <Button 
@@ -807,7 +812,7 @@ export const ForensicsPortal: React.FC = () => {
                   disabled={isSavingStage}
                   className="text-xs"
                 >
-                  {isSavingStage ? 'Saving...' : 'Save Draft'}
+                  {isSavingStage ? t('forensics.saving') : t('forensics.saveDraft')}
                 </Button>
                 <Button 
                   variant="primary" 
@@ -816,7 +821,7 @@ export const ForensicsPortal: React.FC = () => {
                   disabled={isSavingStage}
                   className="text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white"
                 >
-                  Save & Advance <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                  {t('forensics.saveAdvance')}{' '}<ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </Button>
               </div>
             </div>
@@ -833,7 +838,7 @@ export const ForensicsPortal: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <FileCheck className="w-4 h-4 text-forestGreen" />
                       <h4 className="text-xs font-bold text-forestGreen uppercase tracking-wider">
-                        Incoming Citizen Complaint Referrals Queue ({citizenReferrals.length})
+                        {t('forensics.incomingCitizenComplaintReferralsQueue', { count: citizenReferrals.length })}
                       </h4>
                     </div>
                     <Button 
@@ -843,11 +848,11 @@ export const ForensicsPortal: React.FC = () => {
                       disabled={isLoadingReferrals}
                       className="text-xs py-1"
                     >
-                      <RefreshCw className={`w-3 h-3 mr-1 ${isLoadingReferrals ? 'animate-spin' : ''}`} /> Refresh Referrals
+                      <RefreshCw className={`w-3 h-3 mr-1 ${isLoadingReferrals ? 'animate-spin' : ''}`} />{' '}{t('forensics.refreshReferrals')}
                     </Button>
                   </div>
                   <p className="text-xs text-secondaryText">
-                    Complaints classified by automated SOC triage for hardware, image tampering, or digital media examination:
+                    {t('forensics.complaintsClassifiedByAutomatedSocTriage')}
                   </p>
 
                   {citizenReferrals.length > 0 ? (
@@ -860,7 +865,7 @@ export const ForensicsPortal: React.FC = () => {
                           <div>
                             <div className="flex items-center gap-2">
                               <span className="font-mono font-bold text-forestGreen">{ref.reference_id}</span>
-                              <span className="font-semibold text-primaryText">{ref.incident_type}</span>
+                              <span className="font-semibold text-primaryText">{label(ref.incident_type)}</span>
                               <Badge variant="outline">{ref.victim_name}</Badge>
                             </div>
                             <p className="text-secondaryText text-[11px] mt-0.5 line-clamp-1">
@@ -873,14 +878,14 @@ export const ForensicsPortal: React.FC = () => {
                             onClick={() => handleIntakeCitizenReferral(ref)}
                             className="text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white shrink-0"
                           >
-                            Intake into Docket
+                            {t('forensics.intakeIntoDocket')}
                           </Button>
                         </div>
                       ))}
                     </div>
                   ) : (
                     <div className="p-4 text-center text-xs text-secondaryText font-mono bg-cardBg rounded-lg border border-shieldBorder">
-                      No pending citizen referrals in the queue. New complaints matching forensic criteria will appear here automatically.
+                      {t('forensics.noPendingCitizenReferralsInThe')}
                     </div>
                   )}
                 </div>
@@ -888,16 +893,16 @@ export const ForensicsPortal: React.FC = () => {
                 {/* Case Registration Dossier Form */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                   <div>
-                    <label className="text-xs font-semibold text-primaryText block mb-1">Investigation Case Number / Docket ID</label>
+                    <label className="text-xs font-semibold text-primaryText block mb-1">{t('forensics.investigationCaseNumberDocketId')}</label>
                     <input
                       type="text"
-                      value={activeInvestigation.case_number || NO_DATA}
+                      value={activeInvestigation.case_number || noData}
                       readOnly
                       className="w-full bg-secondaryBg/60 border border-shieldBorder rounded-xl px-3 py-2 text-secondaryText font-mono"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-primaryText block mb-1">Case Title</label>
+                    <label className="text-xs font-semibold text-primaryText block mb-1">{t('common.caseTitle')}</label>
                     <input
                       type="text"
                       value={activeInvestigation.title || ''}
@@ -910,7 +915,7 @@ export const ForensicsPortal: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-primaryText block mb-1">Complainant / Victim Name</label>
+                    <label className="text-xs font-semibold text-primaryText block mb-1">{t('forensics.complainantVictimName')}</label>
                     <input
                       type="text"
                       value={activeInvestigation.stage_1_intake?.complainant || ''}
@@ -922,7 +927,7 @@ export const ForensicsPortal: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-primaryText block mb-1">Reporting Source</label>
+                    <label className="text-xs font-semibold text-primaryText block mb-1">{t('forensics.reportingSource')}</label>
                     <input
                       type="text"
                       value={activeInvestigation.stage_1_intake?.reporting_source || ''}
@@ -934,16 +939,16 @@ export const ForensicsPortal: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-primaryText block mb-1">Assigned Investigator</label>
+                    <label className="text-xs font-semibold text-primaryText block mb-1">{t('common.assignedInvestigator')}</label>
                     <input
                       type="text"
-                      value={activeInvestigation.investigator_name || NO_DATA}
+                      value={activeInvestigation.investigator_name || noData}
                       readOnly
                       className="w-full bg-secondaryBg/60 border border-shieldBorder rounded-xl px-3 py-2 text-secondaryText"
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-primaryText block mb-1">Investigation Priority</label>
+                    <label className="text-xs font-semibold text-primaryText block mb-1">{t('forensics.investigationPriority')}</label>
                     <select
                       value={activeInvestigation.priority || 'high'}
                       onChange={e => setActiveInvestigation({
@@ -953,14 +958,14 @@ export const ForensicsPortal: React.FC = () => {
                       })}
                       className="w-full bg-secondaryBg border border-shieldBorder rounded-xl px-3 py-2 text-primaryText"
                     >
-                      <option value="critical">Critical Priority</option>
-                      <option value="high">High Priority</option>
-                      <option value="medium">Medium Priority</option>
-                      <option value="low">Low Priority</option>
+                      <option value="critical">{t('forensics.criticalPriority')}</option>
+                      <option value="high">{t('forensics.highPriority')}</option>
+                      <option value="medium">{t('forensics.mediumPriority')}</option>
+                      <option value="low">{t('forensics.lowPriority')}</option>
                     </select>
                   </div>
                   <div className="md:col-span-2">
-                    <label className="text-xs font-semibold text-primaryText block mb-1">Incident Allegation & Narrative</label>
+                    <label className="text-xs font-semibold text-primaryText block mb-1">{t('forensics.incidentAllegationNarrative')}</label>
                     <textarea
                       rows={3}
                       value={activeInvestigation.allegation || activeInvestigation.stage_1_intake?.allegation || ''}
@@ -984,23 +989,23 @@ export const ForensicsPortal: React.FC = () => {
               <div className="space-y-6">
                 <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-2 text-xs">
                   <span className="font-bold text-forestGreen uppercase tracking-wider block">
-                    Examination Plan
+                    {t('forensics.examinationPlan')}
                   </span>
                   <p className="text-secondaryText">
-                    {activeInvestigation.stage_2_plan?.checklist ? 'Update each task as you work.' : 'This is a suggested list. Change a status or save the stage to make it the plan for this case.'}
+                    {activeInvestigation.stage_2_plan?.checklist ? t('forensics.updateEachTaskAsYouWork') : t('forensics.thisIsASuggestedListChange')}
                   </p>
                 </div>
 
                 {/* Interactive Objectives Checklist */}
                 <div className="space-y-3">
                   <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">
-                    Investigation Plan Objectives & Action Items
+                    {t('forensics.investigationPlanObjectivesActionItems')}
                   </span>
                   <div className="space-y-2">
                     {(activeInvestigation.stage_2_plan?.checklist || SUGGESTED_PLAN).map((item: any, i: number) => (
                       <div key={item.id || i} className="p-3.5 bg-secondaryBg border border-shieldBorder rounded-xl flex items-center justify-between gap-3 text-xs">
                         <div className="flex-1">
-                          <span className="font-bold text-primaryText block">{item.task}</span>
+                          <span className="font-bold text-primaryText block">{label(item.task)}</span>
                           {item.reason && <span className="text-[11px] text-secondaryText mt-0.5 block">{item.reason}</span>}
                         </div>
                         <select
@@ -1021,9 +1026,9 @@ export const ForensicsPortal: React.FC = () => {
                               : 'bg-cardBg border-shieldBorder text-secondaryText'
                           }`}
                         >
-                          <option value="pending">Pending</option>
-                          <option value="in_progress">In Progress</option>
-                          <option value="completed">Completed</option>
+                          <option value="pending">{t('common.pending')}</option>
+                          <option value="in_progress">{t('common.inProgress')}</option>
+                          <option value="completed">{t('common.completed')}</option>
                           <option value="na">N/A</option>
                         </select>
                       </div>
@@ -1034,13 +1039,13 @@ export const ForensicsPortal: React.FC = () => {
                 {/* Evidence Requirements & Investigative Questions */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                   <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-2">
-                    <span className="font-bold text-forestGreen uppercase tracking-wider block">Evidentiary Requirements</span>
-                    {recordedList(activeInvestigation.stage_2_plan?.evidence_requirements)}
+                    <span className="font-bold text-forestGreen uppercase tracking-wider block">{t('forensics.evidentiaryRequirements')}</span>
+                    {recordedList(activeInvestigation.stage_2_plan?.evidence_requirements, noData)}
                   </div>
 
                   <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-2">
-                    <span className="font-bold text-forestGreen uppercase tracking-wider block">Investigative Questions</span>
-                    {recordedList(activeInvestigation.stage_2_plan?.key_questions)}
+                    <span className="font-bold text-forestGreen uppercase tracking-wider block">{t('forensics.investigativeQuestions')}</span>
+                    {recordedList(activeInvestigation.stage_2_plan?.key_questions, noData)}
                   </div>
                 </div>
 
@@ -1081,10 +1086,10 @@ export const ForensicsPortal: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-sm font-bold text-primaryText block">
-                      Click to upload seized digital evidence file or drag and drop
+                      {t('forensics.clickToUploadSeizedDigitalEvidence')}
                     </span>
                     <span className="text-xs text-secondaryText block mt-1">
-                      Supported formats: JPG, PNG, PDF, DOCX, ZIP, TXT, CSV, JSON, RAW (Calculates MD5, SHA-256, SHA-512)
+                      {t('forensics.supportedFormatsJpgPngPdfDocx')}
                     </span>
                   </div>
                 </div>
@@ -1092,7 +1097,7 @@ export const ForensicsPortal: React.FC = () => {
                 {isUploadingEvidence && (
                   <div className="p-3.5 rounded-xl bg-[#E6F4F1] dark:bg-[#132A26] border border-[#0F766E]/30 text-xs text-[#0F766E] flex items-center gap-2 justify-center font-mono">
                     <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>Storing the file and calculating its hashes...</span>
+                    <span>{t('forensics.storingTheFileAndCalculatingIts')}</span>
                   </div>
                 )}
 
@@ -1100,10 +1105,10 @@ export const ForensicsPortal: React.FC = () => {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">
-                      Seized Evidence Inventory ({evidenceList.length} Items)
+                      {t('forensics.seizedEvidenceInventoryItems', { count: evidenceList.length })}
                     </span>
                     <Button size="sm" variant="outline" onClick={fetchEvidenceItems} className="text-xs py-1">
-                      <RefreshCw className="w-3 h-3 mr-1" /> Refresh
+                      <RefreshCw className="w-3 h-3 mr-1" />{' '}{t('common.refresh')}
                     </Button>
                   </div>
 
@@ -1117,20 +1122,20 @@ export const ForensicsPortal: React.FC = () => {
                           </span>
                         </div>
                         <div className="text-secondaryText text-[11px] flex justify-between">
-                          <span>MIME: {ev.mime_type || 'application/octet-stream'}</span>
-                          <span>Size: {ev.file_size_bytes?.toLocaleString()} bytes</span>
+                          <span>{t('forensics.mime', { mime_type: ev.mime_type || 'application/octet-stream' })}</span>
+                          <span>{t('forensics.sizeBytes', { file_size_bytes: ev.file_size_bytes?.toLocaleString() })}</span>
                         </div>
                         <div className="space-y-1 pt-1 border-t border-shieldBorder/60">
                           <div className="text-[11px] text-secondaryText truncate">
-                            SHA-256: <strong className="text-forestGreen">{ev.file_hash_sha256}</strong>
+                            {t('common.sha256')}{' '}<strong className="text-forestGreen">{ev.file_hash_sha256}</strong>
                           </div>
                           <div className="text-[11px] text-secondaryText truncate">
-                            SHA-512: <strong className="text-primaryText">{ev.file_hash_sha512 ? `${ev.file_hash_sha512.slice(0, 24)}...` : 'Computed on demand'}</strong>
+                            {t('forensics.sha512')}{' '}<strong className="text-primaryText">{ev.file_hash_sha512 ? `${ev.file_hash_sha512.slice(0, 24)}...` : t('forensics.computedOnDemand')}</strong>
                           </div>
                         </div>
                         <div className="flex items-center justify-between pt-2 border-t border-shieldBorder/60">
                           <Button size="sm" variant="outline" onClick={() => handleVerifyIntegrity(ev)} disabled={isVerifyingIntegrity} className="text-[11px] py-1">
-                            Verify Digest
+                            {t('forensics.verifyDigest')}
                           </Button>
                         </div>
                       </div>
@@ -1143,7 +1148,7 @@ export const ForensicsPortal: React.FC = () => {
                         ? 'bg-statusGreenBg text-statusGreenText border-statusGreenBorder'
                         : 'bg-statusRedBg text-statusRedText border-statusRedBorder'
                     }`}>
-                      {integrityResult.comparison_filename}: <strong>{integrityResult.is_match ? 'MATCHED' : 'FAILED'}</strong>. {integrityResult.explanation}.
+                      {integrityResult.comparison_filename}: <strong>{integrityResult.is_match ? t('common.matched') : t('forensics.failed')}</strong>. {integrityResult.explanation}.
                     </div>
                   )}
                 </div>
@@ -1160,7 +1165,7 @@ export const ForensicsPortal: React.FC = () => {
                 {/* Evidence Item Selector */}
                 <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-3">
                   <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">
-                    Select Digital Artifact for Static & Metadata Examination:
+                    {t('forensics.selectDigitalArtifactForStaticMetadata')}
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {evidenceList.map(ev => (
@@ -1188,32 +1193,32 @@ export const ForensicsPortal: React.FC = () => {
                       {/* Image / EXIF Profile */}
                       <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-3">
                         <span className="font-bold text-forestGreen uppercase tracking-wider block font-sans">
-                          Camera & Capture Device Profile
+                          {t('forensics.cameraCaptureDeviceProfile')}
                         </span>
                         <div className="space-y-1.5">
                           <div className="flex justify-between border-b border-shieldBorder/60 pb-1">
-                            <span className="text-secondaryText">Camera Make:</span>
-                            <span className="font-bold text-primaryText">{selectedEvidence.metadata?.exif?.Make || selectedEvidence.metadata?.camera_info?.make || NO_DATA}</span>
+                            <span className="text-secondaryText">{t('common.cameraMake')}</span>
+                            <span className="font-bold text-primaryText">{selectedEvidence.metadata?.exif?.Make || selectedEvidence.metadata?.camera_info?.make || noData}</span>
                           </div>
                           <div className="flex justify-between border-b border-shieldBorder/60 pb-1">
-                            <span className="text-secondaryText">Camera Model:</span>
+                            <span className="text-secondaryText">{t('common.cameraModel')}</span>
                             <span className="font-bold text-primaryText">{selectedEvidence.metadata?.exif?.Model || selectedEvidence.metadata?.camera_info?.model || 'N/A'}</span>
                           </div>
                           <div className="flex justify-between border-b border-shieldBorder/60 pb-1">
-                            <span className="text-secondaryText">Capture Timestamp:</span>
-                            <span className="font-bold text-primaryText">{selectedEvidence.metadata?.exif?.DateTimeOriginal || selectedEvidence.metadata?.exif?.DateTime || 'Not embedded'}</span>
+                            <span className="text-secondaryText">{t('forensics.captureTimestamp')}</span>
+                            <span className="font-bold text-primaryText">{selectedEvidence.metadata?.exif?.DateTimeOriginal || selectedEvidence.metadata?.exif?.DateTime || t('forensics.notEmbedded')}</span>
                           </div>
                           <div className="flex justify-between border-b border-shieldBorder/60 pb-1">
-                            <span className="text-secondaryText">Dimensions:</span>
+                            <span className="text-secondaryText">{t('forensics.dimensions')}</span>
                             <span className="text-primaryText">
                               {selectedEvidence.metadata?.image_details?.dimensions 
                                 ? `${selectedEvidence.metadata.image_details.dimensions[0]} x ${selectedEvidence.metadata.image_details.dimensions[1]} px` 
-                                : NO_DATA}
+                                : noData}
                             </span>
                           </div>
                           <div className="flex justify-between">
-                            <span className="text-secondaryText">Software / Editor:</span>
-                            <span className="text-primaryText">{selectedEvidence.metadata?.exif?.Software || 'None recorded'}</span>
+                            <span className="text-secondaryText">{t('forensics.softwareEditor')}</span>
+                            <span className="text-primaryText">{selectedEvidence.metadata?.exif?.Software || t('forensics.noneRecorded')}</span>
                           </div>
                         </div>
                       </div>
@@ -1222,7 +1227,7 @@ export const ForensicsPortal: React.FC = () => {
                       <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-3">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-forestGreen uppercase tracking-wider block font-sans">
-                            GPS Geolocation Coordinates
+                            {t('forensics.gpsGeolocationCoordinates')}
                           </span>
                           <MapPin className="w-4 h-4 text-forestGreen" />
                         </div>
@@ -1231,16 +1236,16 @@ export const ForensicsPortal: React.FC = () => {
                           <div className="space-y-2">
                             <div className="p-3 bg-cardBg rounded-lg border border-shieldBorder space-y-1">
                               <div className="flex justify-between">
-                                <span className="text-secondaryText">Latitude:</span>
+                                <span className="text-secondaryText">{t('forensics.latitude')}</span>
                                 <strong className="text-forestGreen">{selectedEvidence.metadata.gps.latitude.toFixed(6)}°</strong>
                               </div>
                               <div className="flex justify-between">
-                                <span className="text-secondaryText">Longitude:</span>
+                                <span className="text-secondaryText">{t('forensics.longitude')}</span>
                                 <strong className="text-forestGreen">{selectedEvidence.metadata.gps.longitude.toFixed(6)}°</strong>
                               </div>
                               {selectedEvidence.metadata.gps.altitude != null && (
                                 <div className="flex justify-between">
-                                  <span className="text-secondaryText">Altitude:</span>
+                                  <span className="text-secondaryText">{t('forensics.altitude')}</span>
                                   <span className="text-primaryText">{selectedEvidence.metadata.gps.altitude.toFixed(1)} m</span>
                                 </div>
                               )}
@@ -1252,17 +1257,17 @@ export const ForensicsPortal: React.FC = () => {
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1.5 text-xs text-[#0F766E] hover:underline font-bold"
                               >
-                                View Location on OpenStreetMap <ExternalLink className="w-3 h-3" />
+                                {t('forensics.viewLocationOnOpenstreetmap')}{' '}<ExternalLink className="w-3 h-3" />
                               </a>
                             </div>
                           </div>
                         ) : (
                           <div className="p-4 rounded-lg bg-cardBg border border-shieldBorder text-center space-y-1">
                             <span className="text-secondaryText text-xs block">
-                              No GPS geolocation metadata found in this evidence file.
+                              {t('forensics.noGpsGeolocationMetadataFoundIn')}
                             </span>
                             <span className="text-[10px] text-secondaryText/75 block">
-                              Camera did not embed GPS coordinates or tags were sanitized during upload.
+                              {t('forensics.cameraDidNotEmbedGpsCoordinates')}
                             </span>
                           </div>
                         )}
@@ -1273,29 +1278,29 @@ export const ForensicsPortal: React.FC = () => {
                     {/* Document & File Signature Properties */}
                     <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-3 text-xs font-mono">
                       <span className="font-bold text-forestGreen uppercase tracking-wider block font-sans">
-                        Container Verification & Shannon Entropy
+                        {t('forensics.containerVerificationShannonEntropy')}
                       </span>
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                         <div className="p-3 bg-cardBg rounded border border-shieldBorder">
-                          <span className="text-secondaryText block text-[10px]">Shannon Entropy</span>
-                          <strong className="text-primaryText text-sm">{selectedEvidence.entropy_score != null ? `${selectedEvidence.entropy_score.toFixed(3)} / 8.000` : NO_DATA}</strong>
+                          <span className="text-secondaryText block text-[10px]">{t('forensics.shannonEntropy')}</span>
+                          <strong className="text-primaryText text-sm">{selectedEvidence.entropy_score != null ? `${selectedEvidence.entropy_score.toFixed(3)} / 8.000` : noData}</strong>
                         </div>
                         <div className="p-3 bg-cardBg rounded border border-shieldBorder">
-                          <span className="text-secondaryText block text-[10px]">File Type Matches Extension</span>
+                          <span className="text-secondaryText block text-[10px]">{t('forensics.fileTypeMatchesExtension')}</span>
                           <strong className="text-primaryText text-sm">
-                            {selectedEvidence.metadata?.signature ? (selectedEvidence.metadata.signature.extension_matches_signature ? 'YES' : 'NO') : NO_DATA}
+                            {selectedEvidence.metadata?.signature ? (selectedEvidence.metadata.signature.extension_matches_signature ? t('forensics.yes') : t('forensics.no')) : noData}
                           </strong>
                         </div>
                         <div className="p-3 bg-cardBg rounded border border-shieldBorder">
-                          <span className="text-secondaryText block text-[10px]">Stego Screening</span>
+                          <span className="text-secondaryText block text-[10px]">{t('forensics.stegoScreening')}</span>
                           <strong className="text-primaryText text-sm">
-                            {screeningLabel(selectedEvidence.stego_analysis?.is_suspicious)}
+                            {label(screeningLabel(selectedEvidence.stego_analysis?.is_suspicious))}
                           </strong>
                         </div>
                         <div className="p-3 bg-cardBg rounded border border-shieldBorder">
-                          <span className="text-secondaryText block text-[10px]">Deepfake Screening</span>
+                          <span className="text-secondaryText block text-[10px]">{t('forensics.deepfakeScreening')}</span>
                           <strong className="text-primaryText text-sm">
-                            {screeningLabel(selectedEvidence.deepfake_analysis?.anomaly_detected)}
+                            {label(screeningLabel(selectedEvidence.deepfake_analysis?.anomaly_detected))}
                           </strong>
                         </div>
                       </div>
@@ -1304,7 +1309,7 @@ export const ForensicsPortal: React.FC = () => {
                   </div>
                 ) : (
                   <div className="p-8 text-center text-xs text-secondaryText font-mono bg-secondaryBg rounded-xl border border-shieldBorder">
-                    No evidence artifact selected. Ingest evidence in Stage 3 or select an artifact from the list above.
+                    {t('forensics.noEvidenceArtifactSelectedIngestEvidence')}
                   </div>
                 )}
 
@@ -1318,10 +1323,10 @@ export const ForensicsPortal: React.FC = () => {
               <div className="space-y-6">
                 <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-2 text-xs">
                   <span className="font-bold text-forestGreen uppercase tracking-wider block">
-                    Cross-Source Chronological Event Correlation
+                    {t('forensics.crossSourceChronologicalEventCorrelation')}
                   </span>
                   <p className="text-secondaryText">
-                    Events saved for this investigation, and the custody events recorded by the application.
+                    {t('forensics.eventsSavedForThisInvestigationAnd')}
                   </p>
                 </div>
 
@@ -1332,14 +1337,14 @@ export const ForensicsPortal: React.FC = () => {
                         <div key={i} className="pl-8 relative text-xs space-y-0.5 font-mono">
                           <span className="w-2.5 h-2.5 rounded-full bg-[#0F766E] absolute left-2 top-1" />
                           <span className="text-[#0F766E] dark:text-[#2DD4BF] text-[11px] font-bold block">
-                            {item.time || item.timestamp || NO_DATA} — {item.source || NO_DATA}
+                            {item.time || item.timestamp || noData} — {label(item.source) || noData}
                           </span>
-                          <span className="text-primaryText font-sans">{item.event || NO_DATA}</span>
+                          <span className="text-primaryText font-sans">{label(item.event) || noData}</span>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-secondaryText">{NO_DATA}</p>
+                    <p className="text-xs text-secondaryText">{noData}</p>
                   )}
                 </div>
 
@@ -1353,10 +1358,10 @@ export const ForensicsPortal: React.FC = () => {
               <div className="space-y-6">
                 <div className="p-4 rounded-xl bg-secondaryBg border border-shieldBorder space-y-2 text-xs">
                   <span className="font-bold text-forestGreen uppercase tracking-wider block">
-                    Analysis of Competing Hypotheses (ACH)
+                    {t('forensics.analysisOfCompetingHypothesesAch')}
                   </span>
                   <p className="text-secondaryText">
-                    Hypotheses saved for this investigation, with the examiner's verdict.
+                    {t('forensics.hypothesesSavedForThisInvestigationWith')}
                   </p>
                 </div>
 
@@ -1364,13 +1369,13 @@ export const ForensicsPortal: React.FC = () => {
                   {reportData?.hypotheses.length ? reportData.hypotheses.map((row, i) => (
                     <div key={i} className="p-4 bg-secondaryBg border border-shieldBorder rounded-xl text-xs space-y-2">
                       <div className="flex items-center justify-between gap-3">
-                        <strong className="text-primaryText font-bold">{row.hypothesis || row.statement || NO_DATA}</strong>
-                        <Badge variant="outline">{row.verdict || NO_DATA}</Badge>
+                        <strong className="text-primaryText font-bold">{row.hypothesis || row.statement || noData}</strong>
+                        <Badge variant="outline">{label(row.verdict) || noData}</Badge>
                       </div>
-                      <p className="text-secondaryText leading-relaxed">{row.reasoning || NO_DATA}</p>
+                      <p className="text-secondaryText leading-relaxed">{row.reasoning || noData}</p>
                     </div>
                   )) : (
-                    <p className="text-xs text-secondaryText">{NO_DATA}</p>
+                    <p className="text-xs text-secondaryText">{noData}</p>
                   )}
                 </div>
 
@@ -1384,13 +1389,13 @@ export const ForensicsPortal: React.FC = () => {
               <div className="space-y-6">
                 <div className="p-5 bg-secondaryBg border border-shieldBorder rounded-xl space-y-4 text-xs">
                   <span className="font-bold text-forestGreen uppercase tracking-wider block">
-                    Recorded Findings
+                    {t('forensics.recordedFindings')}
                   </span>
                   {findings.length ? (
                     <dl className="space-y-3 text-primaryText leading-relaxed">
                       {findings.map(([name, value]) => (
                         <div key={name}>
-                          <dt className="font-bold capitalize">{name.replace(/_/g, ' ')}</dt>
+                          <dt className="font-bold capitalize">{label(name)}</dt>
                           {(Array.isArray(value) ? value : [value]).map((line, i) => (
                             <dd key={i}>{typeof line === 'object' ? JSON.stringify(line) : String(line)}</dd>
                           ))}
@@ -1398,7 +1403,7 @@ export const ForensicsPortal: React.FC = () => {
                       ))}
                     </dl>
                   ) : (
-                    <p className="text-secondaryText">{NO_DATA}</p>
+                    <p className="text-secondaryText">{noData}</p>
                   )}
                 </div>
               </div>
@@ -1415,15 +1420,15 @@ export const ForensicsPortal: React.FC = () => {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-shieldBorder pb-4 gap-3">
                     <div>
                       <h4 className="text-base font-extrabold text-primaryText">
-                        DIGITAL FORENSIC EXAMINATION REPORT
+                        {t('forensics.digitalForensicExaminationReport')}
                       </h4>
                       <span className="text-secondaryText text-[11px]">
-                        {reportData ? `${reportData.report_id}. Only recorded data is shown.` : 'Loading the records...'}
+                        {reportData ? t('forensics.onlyRecordedDataIsShown', { report_id: reportData.report_id }) : t('forensics.loadingTheRecords')}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Button size="sm" variant="secondary" onClick={() => window.print()} className="text-xs">
-                        <Printer className="w-3.5 h-3.5 mr-1" /> Print Report
+                        <Printer className="w-3.5 h-3.5 mr-1" />{' '}{t('forensics.printReport')}
                       </Button>
                       <Button 
                         size="sm" 
@@ -1432,28 +1437,28 @@ export const ForensicsPortal: React.FC = () => {
                         isLoading={isDownloadingPdf}
                         className="text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white"
                       >
-                        <Download className="w-3.5 h-3.5 mr-1.5" /> Download PDF
+                        <Download className="w-3.5 h-3.5 mr-1.5" />{' '}{t('common.downloadPdf')}
                       </Button>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3 font-mono text-[11px]">
                     <div className="p-2.5 bg-cardBg rounded border border-shieldBorder">
-                      <span className="text-secondaryText block text-[10px]">CASE NUMBER</span>
-                      <strong className="text-forestGreen">{reportData?.case_number || NO_DATA}</strong>
+                      <span className="text-secondaryText block text-[10px]">{t('forensics.caseNumber')}</span>
+                      <strong className="text-forestGreen">{reportData?.case_number || noData}</strong>
                     </div>
                     <div className="p-2.5 bg-cardBg rounded border border-shieldBorder">
-                      <span className="text-secondaryText block text-[10px]">ASSIGNED INVESTIGATOR</span>
-                      <strong className="text-primaryText">{activeInvestigation.investigator_name || NO_DATA}</strong>
+                      <span className="text-secondaryText block text-[10px]">{t('forensics.assignedInvestigator')}</span>
+                      <strong className="text-primaryText">{activeInvestigation.investigator_name || noData}</strong>
                     </div>
                     <div className="p-2.5 bg-cardBg rounded border border-shieldBorder">
-                      <span className="text-secondaryText block text-[10px]">DATE OF REPORT</span>
-                      <strong className="text-primaryText">{reportData?.generated_at.slice(0, 10) || NO_DATA}</strong>
+                      <span className="text-secondaryText block text-[10px]">{t('forensics.dateOfReport')}</span>
+                      <strong className="text-primaryText">{reportData?.generated_at.slice(0, 10) || noData}</strong>
                     </div>
                     <div className="p-2.5 bg-cardBg rounded border border-shieldBorder">
-                      <span className="text-secondaryText block text-[10px]">HASH CHECK OF STORED FILES</span>
+                      <span className="text-secondaryText block text-[10px]">{t('forensics.hashCheckOfStoredFiles')}</span>
                       <strong className={reportData?.integrity.failed ? 'text-statusRedText' : 'text-primaryText'}>
-                        {reportData?.integrity.total ? `${reportData.integrity.matched} of ${reportData.integrity.total} matched` : NO_DATA}
+                        {reportData?.integrity.total ? t('forensics.ofMatched', { matched: reportData.integrity.matched, total: reportData.integrity.total }) : noData}
                       </strong>
                     </div>
                   </div>
@@ -1463,11 +1468,11 @@ export const ForensicsPortal: React.FC = () => {
                       <p key={ev.id}>
                         <strong>{ev.filename}</strong>:{' '}
                         <span className={ev.integrity.passed ? 'text-statusGreenText' : 'text-statusRedText'}>
-                          {ev.integrity.passed ? 'MATCHED' : 'FAILED'}. {ev.integrity.detail}
+                          {ev.integrity.passed ? t('common.matched') : t('forensics.failed')}. {ev.integrity.detail}
                         </span>
                       </p>
                     )) : (
-                      <p className="text-secondaryText">Evidence: {NO_DATA}</p>
+                      <p className="text-secondaryText">{t('forensics.evidenceNone', { noData })}</p>
                     )}
                   </div>
                 </div>
@@ -1478,14 +1483,14 @@ export const ForensicsPortal: React.FC = () => {
                     <div>
                       <div className="flex items-center gap-2">
                         <Clock className="w-4 h-4 text-forestGreen" />
-                        <h4 className="text-sm font-bold text-primaryText">Chain of Custody</h4>
+                        <h4 className="text-sm font-bold text-primaryText">{t('common.chainOfCustody')}</h4>
                       </div>
                       <p className="text-xs text-secondaryText mt-0.5">
-                        Recorded custody events for the evidence in this case.
+                        {t('forensics.recordedCustodyEventsForTheEvidence')}
                       </p>
                     </div>
                     <Button size="sm" variant="outline" onClick={openTransferModal} disabled={!caseEvidence.length} className="text-xs">
-                      <Plus className="w-3.5 h-3.5 mr-1" /> Record Custody Transfer
+                      <Plus className="w-3.5 h-3.5 mr-1" />{' '}{t('forensics.recordCustodyTransfer')}
                     </Button>
                   </div>
 
@@ -1493,38 +1498,38 @@ export const ForensicsPortal: React.FC = () => {
                     <table className="w-full text-left text-xs font-mono">
                       <thead className="bg-secondaryBg text-secondaryText border-b border-shieldBorder text-[11px]">
                         <tr>
-                          <th className="p-2.5">Timestamp</th>
-                          <th className="p-2.5">Evidence</th>
-                          <th className="p-2.5">Action Taken</th>
-                          <th className="p-2.5">Recorded By / Transferee</th>
-                          <th className="p-2.5">Location</th>
-                          <th className="p-2.5">Hash Check</th>
+                          <th className="p-2.5">{t('forensics.timestamp')}</th>
+                          <th className="p-2.5">{t('common.evidence')}</th>
+                          <th className="p-2.5">{t('forensics.actionTaken')}</th>
+                          <th className="p-2.5">{t('forensics.recordedByTransferee')}</th>
+                          <th className="p-2.5">{t('forensics.location')}</th>
+                          <th className="p-2.5">{t('forensics.hashCheck')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-shieldBorder">
                         {!reportData?.chain_of_custody.length ? (
                           <tr>
-                            <td colSpan={6} className="p-4 text-center text-secondaryText font-sans">{NO_DATA}</td>
+                            <td colSpan={6} className="p-4 text-center text-secondaryText font-sans">{noData}</td>
                           </tr>
                         ) : (
                           reportData.chain_of_custody.map((rec, i) => (
                             <tr key={rec.id || i} className="bg-cardBg">
                               <td className="p-2.5 text-secondaryText whitespace-nowrap">
-                                {new Date(rec.timestamp).toLocaleString()}
+                                {new Date(rec.timestamp).toLocaleString(dateLocale())}
                               </td>
                               <td className="p-2.5 text-primaryText font-sans">{rec.filename}</td>
-                              <td className="p-2.5 text-primaryText font-sans font-medium">{rec.action}</td>
+                              <td className="p-2.5 text-primaryText font-sans font-medium">{label(rec.action)}</td>
                               <td className="p-2.5 font-bold text-forestGreen">
                                 {rec.performed_by_name}{rec.transferee_name ? ` → ${rec.transferee_name}` : ''}
                               </td>
-                              <td className="p-2.5 text-secondaryText">{rec.dest_location || NO_DATA}</td>
+                              <td className="p-2.5 text-secondaryText">{rec.dest_location || noData}</td>
                               <td className="p-2.5">
                                 <span className={`px-2 py-0.5 rounded text-[10px] font-bold border whitespace-nowrap ${
                                   rec.integrity_check === 'matched' ? 'bg-statusGreenBg text-statusGreenText border-statusGreenBorder'
                                     : rec.integrity_check === 'failed' ? 'bg-statusRedBg text-statusRedText border-statusRedBorder'
                                     : 'bg-secondaryBg text-secondaryText border-shieldBorder'
                                 }`}>
-                                  {rec.integrity_check === 'matched' ? 'MATCHED' : rec.integrity_check === 'failed' ? 'FAILED' : 'NOT CHECKED'}
+                                  {rec.integrity_check === 'matched' ? t('common.matched') : rec.integrity_check === 'failed' ? t('forensics.failed') : t('common.notChecked')}
                                 </span>
                               </td>
                             </tr>
@@ -1550,14 +1555,14 @@ export const ForensicsPortal: React.FC = () => {
           <Card className="p-6 bg-cardBg shadow-card border-shieldBorder space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-shieldBorder pb-4 gap-4">
               <div>
-                <h3 className="text-base font-extrabold text-primaryText">Digital Evidence Vault Organiser</h3>
+                <h3 className="text-base font-extrabold text-primaryText">{t('forensics.digitalEvidenceVaultOrganiser')}</h3>
                 <p className="text-xs text-secondaryText mt-0.5">
-                  Browse seized digital evidence containers, run integrity audits, and verify custody signatures.
+                  {t('forensics.browseSeizedDigitalEvidenceContainersRun')}
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <Button size="sm" variant="primary" onClick={() => fileInputRef.current?.click()} className="text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white">
-                  <UploadCloud className="w-3.5 h-3.5 mr-1.5" /> Ingest New Evidence
+                  <UploadCloud className="w-3.5 h-3.5 mr-1.5" />{' '}{t('forensics.ingestNewEvidence')}
                 </Button>
               </div>
             </div>
@@ -1568,7 +1573,7 @@ export const ForensicsPortal: React.FC = () => {
                 <Search className="w-4 h-4 text-secondaryText absolute left-3 top-2.5" />
                 <input
                   type="text"
-                  placeholder="Search by filename, Evidence ID, or SHA-256 hash..."
+                  placeholder={t('forensics.searchByFilenameEvidenceIdOr')}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full pl-9 pr-4 py-2 bg-secondaryBg border border-shieldBorder rounded-xl text-xs text-primaryText focus:outline-none focus:border-[#0F766E]"
@@ -1579,10 +1584,10 @@ export const ForensicsPortal: React.FC = () => {
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className="bg-secondaryBg border border-shieldBorder rounded-xl px-3 py-2 text-xs text-primaryText"
               >
-                <option value="all">All Media Categories</option>
-                <option value="media_image">Media / Image Carriers</option>
-                <option value="document">Documents & Contracts</option>
-                <option value="chat_export">Chat & Telemetry Exports</option>
+                <option value="all">{t('forensics.allMediaCategories')}</option>
+                <option value="media_image">{t('forensics.mediaImageCarriers')}</option>
+                <option value="document">{t('forensics.documentsContracts')}</option>
+                <option value="chat_export">{t('forensics.chatTelemetryExports')}</option>
               </select>
             </div>
 
@@ -1601,17 +1606,17 @@ export const ForensicsPortal: React.FC = () => {
                     </div>
                     <div className="text-[11px] text-secondaryText flex justify-between">
                       <span>{ev.mime_type || 'binary'}</span>
-                      <span>{ev.file_size_bytes?.toLocaleString()} bytes</span>
+                      <span>{t('forensics.bytes', { file_size_bytes: ev.file_size_bytes?.toLocaleString() })}</span>
                     </div>
                     <div className="text-[11px] text-secondaryText truncate">
-                      SHA-256: <strong className="text-forestGreen">{ev.file_hash_sha256.slice(0, 20)}...</strong>
+                      {t('common.sha256')}{' '}<strong className="text-forestGreen">{ev.file_hash_sha256.slice(0, 20)}...</strong>
                     </div>
                     <div className="flex items-center justify-between pt-2 border-t border-shieldBorder/60">
                       <Button size="sm" variant="outline" onClick={() => handleVerifyIntegrity(ev)} disabled={isVerifyingIntegrity} className="text-[11px] py-1">
-                        Audit Integrity
+                        {t('forensics.auditIntegrity')}
                       </Button>
                       <Button size="sm" variant="secondary" onClick={() => { setSelectedEvidence(ev); setActiveTab('exif'); }} className="text-[11px] py-1">
-                        Inspect EXIF
+                        {t('forensics.inspectExif')}
                       </Button>
                     </div>
                   </div>
@@ -1630,17 +1635,17 @@ export const ForensicsPortal: React.FC = () => {
             <div className="border-b border-shieldBorder pb-4">
               <div className="flex items-center gap-2">
                 <FileSearch className="w-5 h-5 text-forestGreen" />
-                <h3 className="text-base font-extrabold text-primaryText">Metadata & Artifact Inspector</h3>
+                <h3 className="text-base font-extrabold text-primaryText">{t('forensics.metadataArtifactInspector')}</h3>
               </div>
               <p className="text-xs text-secondaryText mt-0.5">
-                Upload authentic files (JPG, PNG, PDF, Binaries) to inspect container markers, genuine EXIF tags, GPS geotags, and Shannon entropy.
+                {t('forensics.uploadAuthenticFilesJpgPngPdf')}
               </p>
             </div>
 
             {/* Live File Upload & Extraction */}
             <div className="p-5 rounded-2xl bg-secondaryBg border border-shieldBorder space-y-4">
               <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">
-                Live File Inspection
+                {t('forensics.liveFileInspection')}
               </span>
               <div className="flex flex-col sm:flex-row gap-3">
                 <input
@@ -1656,7 +1661,7 @@ export const ForensicsPortal: React.FC = () => {
               {isExtractingMetadata && (
                 <div className="text-xs text-[#0F766E] font-mono animate-pulse flex items-center gap-2">
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  <span>Parsing container markers, converting GPS DMS coordinates to DD, and extracting EXIF...</span>
+                  <span>{t('forensics.parsingContainerMarkersConvertingGpsDms')}</span>
                 </div>
               )}
 
@@ -1666,67 +1671,67 @@ export const ForensicsPortal: React.FC = () => {
                   {/* File & Hashes Header */}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div className="p-3 bg-secondaryBg rounded-lg border border-shieldBorder">
-                      <span className="text-secondaryText block text-[10px] uppercase">File Name</span>
+                      <span className="text-secondaryText block text-[10px] uppercase">{t('forensics.fileName')}</span>
                       <strong className="text-primaryText truncate block">{realMetadataResult.filename}</strong>
-                      <span className="text-secondaryText text-[10px]">{(realMetadataResult.file_size_bytes / 1024).toFixed(1)} KB</span>
+                      <span className="text-secondaryText text-[10px]">{t('forensics.kb', { file_size_bytes: (realMetadataResult.file_size_bytes / 1024).toFixed(1) })}</span>
                     </div>
                     <div className="p-3 bg-secondaryBg rounded-lg border border-shieldBorder">
-                      <span className="text-secondaryText block text-[10px] uppercase">MIME / Signature</span>
+                      <span className="text-secondaryText block text-[10px] uppercase">{t('forensics.mimeSignature')}</span>
                       <strong className="text-[#0F766E] truncate block">{realMetadataResult.mime_type}</strong>
-                      <span className="text-secondaryText text-[10px]">{realMetadataResult.detected_signature}</span>
+                      <span className="text-secondaryText text-[10px]">{label(realMetadataResult.detected_signature)}</span>
                     </div>
                     <div className="p-3 bg-secondaryBg rounded-lg border border-shieldBorder">
-                      <span className="text-secondaryText block text-[10px] uppercase">Extension Match</span>
+                      <span className="text-secondaryText block text-[10px] uppercase">{t('forensics.extensionMatch')}</span>
                       <Badge variant={realMetadataResult.extension_matches_signature ? 'success' : 'danger'}>
-                        {realMetadataResult.extension_matches_signature ? 'AUTHENTIC' : 'EXTENSION MISMATCH'}
+                        {realMetadataResult.extension_matches_signature ? t('forensics.authentic') : t('forensics.extensionMismatch')}
                       </Badge>
                     </div>
                     <div className="p-3 bg-secondaryBg rounded-lg border border-shieldBorder">
-                      <span className="text-secondaryText block text-[10px] uppercase">Shannon Entropy</span>
+                      <span className="text-secondaryText block text-[10px] uppercase">{t('forensics.shannonEntropy')}</span>
                       <strong className="text-forestGreen block">{realMetadataResult.entropy?.toFixed(3)} / 8.000</strong>
                       <span className="text-secondaryText text-[10px]">
-                        {realMetadataResult.entropy > 7.5 ? 'Elevated (High Randomness)' : 'Normal Data'}
+                        {realMetadataResult.entropy > 7.5 ? t('forensics.elevatedHighRandomness') : t('forensics.normalData')}
                       </span>
                     </div>
                   </div>
 
                   {/* Hashes */}
                   <div className="p-3.5 bg-secondaryBg rounded-lg border border-shieldBorder space-y-1">
-                    <div>SHA-256: <strong className="text-forestGreen select-all">{realMetadataResult.sha256}</strong></div>
-                    <div>MD5: <strong className="text-primaryText select-all">{realMetadataResult.md5}</strong></div>
+                    <div>{t('common.sha256')}{' '}<strong className="text-forestGreen select-all">{realMetadataResult.sha256}</strong></div>
+                    <div>{t('forensics.md5')}{' '}<strong className="text-primaryText select-all">{realMetadataResult.md5}</strong></div>
                   </div>
 
                   {/* EXIF Status */}
                   <div className="p-3.5 bg-secondaryBg rounded-lg border border-shieldBorder flex items-center justify-between gap-2">
                     <div>
-                      <span className="text-secondaryText text-[10px] uppercase block">EXIF Directory Status</span>
-                      <span className="text-primaryText">{realMetadataResult.exif_status}</span>
+                      <span className="text-secondaryText text-[10px] uppercase block">{t('forensics.exifDirectoryStatus')}</span>
+                      <span className="text-primaryText">{label(realMetadataResult.exif_status)}</span>
                     </div>
                     <Badge variant={realMetadataResult.has_exif ? 'success' : 'neutral'}>
-                      {realMetadataResult.has_exif ? 'EXIF TAGS DETECTED' : 'NO EXIF TAGS'}
+                      {realMetadataResult.has_exif ? t('forensics.exifTagsDetected') : t('forensics.noExifTags')}
                     </Badge>
                   </div>
 
                   {/* GPS Geolocation Coordinates Panel */}
                   <div className="p-3.5 bg-secondaryBg rounded-lg border border-shieldBorder space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-secondaryText text-[10px] uppercase font-bold">GPS Geolocation Coordinates</span>
+                      <span className="text-secondaryText text-[10px] uppercase font-bold">{t('forensics.gpsGeolocationCoordinates')}</span>
                       <Badge variant={realMetadataResult.gps?.has_gps ? 'warning' : 'neutral'}>
-                        {realMetadataResult.gps?.has_gps ? 'GEOTAG PRESENT' : 'NO GPS DATA'}
+                        {realMetadataResult.gps?.has_gps ? t('forensics.geotagPresent') : t('forensics.noGpsData')}
                       </Badge>
                     </div>
                     {realMetadataResult.gps?.has_gps ? (
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
                         <div className="p-2 rounded bg-cardBg border border-shieldBorder">
-                          <span className="text-secondaryText block text-[10px]">Decimal Latitude</span>
+                          <span className="text-secondaryText block text-[10px]">{t('forensics.decimalLatitude')}</span>
                           <strong className="text-forestGreen">{realMetadataResult.gps.latitude} ({realMetadataResult.gps.latitude_ref})</strong>
                         </div>
                         <div className="p-2 rounded bg-cardBg border border-shieldBorder">
-                          <span className="text-secondaryText block text-[10px]">Decimal Longitude</span>
+                          <span className="text-secondaryText block text-[10px]">{t('forensics.decimalLongitude')}</span>
                           <strong className="text-forestGreen">{realMetadataResult.gps.longitude} ({realMetadataResult.gps.longitude_ref})</strong>
                         </div>
                         <div className="p-2 rounded bg-cardBg border border-shieldBorder flex flex-col justify-between">
-                          <span className="text-secondaryText block text-[10px]">Coordinates / Map</span>
+                          <span className="text-secondaryText block text-[10px]">{t('forensics.coordinatesMap')}</span>
                           <div className="flex items-center justify-between gap-2">
                             <strong className="text-primaryText truncate">{realMetadataResult.gps.coordinates_str}</strong>
                             {realMetadataResult.gps.map_url && (
@@ -1736,7 +1741,7 @@ export const ForensicsPortal: React.FC = () => {
                                 rel="noopener noreferrer"
                                 className="text-electricCyan underline font-semibold shrink-0"
                               >
-                                Map
+                                {t('forensics.map')}
                               </a>
                             )}
                           </div>
@@ -1744,7 +1749,7 @@ export const ForensicsPortal: React.FC = () => {
                       </div>
                     ) : (
                       <p className="text-[11px] text-secondaryText">
-                        {realMetadataResult.gps?.message || 'No GPS geolocation metadata found in this evidence file.'}
+                        {realMetadataResult.gps?.message || t('forensics.noGpsGeolocationMetadataFoundIn')}
                       </p>
                     )}
                   </div>
@@ -1752,13 +1757,13 @@ export const ForensicsPortal: React.FC = () => {
                   {/* Extracted EXIF Table */}
                   {realMetadataResult.has_exif && Object.keys(realMetadataResult.exif || {}).length > 0 && (
                     <div className="space-y-2">
-                      <span className="text-secondaryText text-[10px] uppercase block font-bold">Extracted EXIF Tags</span>
+                      <span className="text-secondaryText text-[10px] uppercase block font-bold">{t('forensics.extractedExifTags')}</span>
                       <div className="max-h-56 overflow-y-auto border border-shieldBorder rounded-xl bg-secondaryBg p-2">
                         <table className="w-full text-left text-[11px]">
                           <thead className="text-secondaryText border-b border-shieldBorder">
                             <tr>
-                              <th className="p-1.5">Tag</th>
-                              <th className="p-1.5">Value</th>
+                              <th className="p-1.5">{t('forensics.tag')}</th>
+                              <th className="p-1.5">{t('forensics.value')}</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-shieldBorder">
@@ -1777,7 +1782,7 @@ export const ForensicsPortal: React.FC = () => {
                   {/* Forensic Notes */}
                   {realMetadataResult.forensic_notes && (
                     <div className="p-3.5 bg-secondaryBg border border-shieldBorder rounded-xl text-secondaryText space-y-1">
-                      <strong className="text-forestGreen block">Forensic Observations:</strong>
+                      <strong className="text-forestGreen block">{t('forensics.forensicObservations')}</strong>
                       {realMetadataResult.forensic_notes.map((note: string, idx: number) => (
                         <div key={idx} className="text-[11px]">• {note}</div>
                       ))}
@@ -1791,7 +1796,7 @@ export const ForensicsPortal: React.FC = () => {
             {/* Signature Diagnostics */}
             <div className="p-5 rounded-2xl bg-secondaryBg border border-shieldBorder space-y-4">
               <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">
-                Direct Magic Bytes & Header Diagnostics
+                {t('forensics.directMagicBytesHeaderDiagnostics')}
               </span>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
@@ -1800,17 +1805,17 @@ export const ForensicsPortal: React.FC = () => {
                   className="bg-cardBg border border-shieldBorder rounded-xl px-4 py-2 text-xs text-primaryText flex-1"
                 />
                 <Button size="sm" variant="primary" onClick={handleInspectFileSignature} disabled={!sigFile || isInspectingSig} className="text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white">
-                  {isInspectingSig ? 'Reading Magic Bytes...' : 'Diagnose Magic Bytes'}
+                  {isInspectingSig ? t('forensics.readingMagicBytes') : t('forensics.diagnoseMagicBytes')}
                 </Button>
               </div>
 
               {sigResult && (
                 <div className="p-4 bg-cardBg rounded-xl border border-shieldBorder text-xs space-y-2 font-mono">
-                  <div>Detected Format: <strong className="text-forestGreen">{sigResult.detected_type}</strong></div>
-                  <div>Detected MIME: <strong className="text-primaryText">{sigResult.detected_mime}</strong></div>
-                  <div>Magic Bytes Hex: <strong className="text-forestGreen">{sigResult.magic_bytes_hex}</strong></div>
-                  <div>Extension Match: <strong className={sigResult.extension_matches_signature ? 'text-statusGreenText' : 'text-statusRedText'}>
-                    {sigResult.extension_matches_signature ? 'AUTHENTIC' : 'FORMAT SPOOFING DETECTED'}
+                  <div>{t('forensics.detectedFormat')}{' '}<strong className="text-forestGreen">{sigResult.detected_type}</strong></div>
+                  <div>{t('forensics.detectedMime')}{' '}<strong className="text-primaryText">{sigResult.detected_mime}</strong></div>
+                  <div>{t('forensics.magicBytesHex')}{' '}<strong className="text-forestGreen">{sigResult.magic_bytes_hex}</strong></div>
+                  <div>{t('forensics.extensionMatch2')}{' '}<strong className={sigResult.extension_matches_signature ? 'text-statusGreenText' : 'text-statusRedText'}>
+                    {sigResult.extension_matches_signature ? t('forensics.authentic') : t('forensics.formatSpoofingDetected')}
                   </strong></div>
                 </div>
               )}
@@ -1833,16 +1838,16 @@ export const ForensicsPortal: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <Key className="w-5 h-5 text-forestGreen" />
                   <h3 className="text-base font-extrabold text-primaryText">
-                    Forensic Cryptographic Hashing & Verification Tool
+                    {t('forensics.forensicCryptographicHashingVerificationTool')}
                   </h3>
                 </div>
                 <p className="text-xs text-secondaryText mt-0.5">
-                  Compute authentic MD5, SHA-1, SHA-256, and SHA-512 cryptographic digests. Verify file integrity against expected hashes.
+                  {t('forensics.computeAuthenticMd5Sha1Sha')}
                 </p>
               </div>
               {hashResult && (
                 <Button size="sm" variant="secondary" onClick={handleDownloadHashReport} className="text-xs">
-                  <Download className="w-3.5 h-3.5 mr-1.5" /> Download Hash Report
+                  <Download className="w-3.5 h-3.5 mr-1.5" />{' '}{t('forensics.downloadHashReport')}
                 </Button>
               )}
             </div>
@@ -1857,7 +1862,7 @@ export const ForensicsPortal: React.FC = () => {
                     : 'bg-secondaryBg text-secondaryText hover:text-primaryText'
                 }`}
               >
-                Hash Text / Payload
+                {t('forensics.hashTextPayload')}
               </button>
               <button
                 onClick={() => setHashInputMode('file')}
@@ -1867,7 +1872,7 @@ export const ForensicsPortal: React.FC = () => {
                     : 'bg-secondaryBg text-secondaryText hover:text-primaryText'
                 }`}
               >
-                Hash Seized File
+                {t('forensics.hashSeizedFile')}
               </button>
             </div>
 
@@ -1877,20 +1882,20 @@ export const ForensicsPortal: React.FC = () => {
               {hashInputMode === 'text' ? (
                 <div>
                   <label className="text-xs font-bold text-forestGreen uppercase tracking-wider block mb-1">
-                    Input Text / Evidence String
+                    {t('forensics.inputTextEvidenceString')}
                   </label>
                   <textarea
                     rows={3}
                     value={hashInputText}
                     onChange={(e) => setHashInputText(e.target.value)}
-                    placeholder="Enter text or raw payload to compute hashes..."
+                    placeholder={t('forensics.enterTextOrRawPayloadTo')}
                     className="w-full bg-cardBg border border-shieldBorder rounded-xl p-3 text-xs text-primaryText font-mono focus:outline-none focus:border-[#0F766E]"
                   />
                 </div>
               ) : (
                 <div>
                   <label className="text-xs font-bold text-forestGreen uppercase tracking-wider block mb-1">
-                    Select File to Hash
+                    {t('forensics.selectFileToHash')}
                   </label>
                   <input
                     type="file"
@@ -1899,7 +1904,7 @@ export const ForensicsPortal: React.FC = () => {
                   />
                   {hashUploadedFile && (
                     <span className="text-[11px] text-secondaryText font-mono mt-1 block">
-                      Selected: {hashUploadedFile.name} ({(hashUploadedFile.size / 1024).toFixed(1)} KB)
+                      {t('forensics.selectedKb', { name: hashUploadedFile.name, size: (hashUploadedFile.size / 1024).toFixed(1) })}
                     </span>
                   )}
                 </div>
@@ -1908,13 +1913,13 @@ export const ForensicsPortal: React.FC = () => {
               {/* Optional Expected Hash for Verification */}
               <div>
                 <label className="text-xs font-bold text-forestGreen uppercase tracking-wider block mb-1">
-                  Expected Digest for Integrity Verification (Optional)
+                  {t('forensics.expectedDigestForIntegrityVerificationOptional')}
                 </label>
                 <input
                   type="text"
                   value={hashExpectedDigest}
                   onChange={(e) => setHashExpectedDigest(e.target.value)}
-                  placeholder="Paste expected MD5, SHA-1, SHA-256, or SHA-512 hash to verify against..."
+                  placeholder={t('forensics.pasteExpectedMd5Sha1Sha')}
                   className="w-full bg-cardBg border border-shieldBorder rounded-xl px-4 py-2 text-xs text-primaryText font-mono focus:outline-none focus:border-[#0F766E]"
                 />
               </div>
@@ -1927,7 +1932,7 @@ export const ForensicsPortal: React.FC = () => {
                   disabled={isCalculatingHash}
                   className="text-xs bg-[#0F766E] hover:bg-[#0D655E] text-white"
                 >
-                  {isCalculatingHash ? 'Computing Cryptographic Hashes...' : 'Calculate Hashes & Verify'}
+                  {isCalculatingHash ? t('forensics.computingCryptographicHashes') : t('forensics.calculateHashesVerify')}
                 </Button>
               </div>
 
@@ -1939,10 +1944,10 @@ export const ForensicsPortal: React.FC = () => {
                 
                 <div className="flex items-center justify-between border-b border-shieldBorder pb-3 font-sans">
                   <span className="font-bold text-forestGreen uppercase tracking-wider text-xs">
-                    Cryptographic Digest Output
+                    {t('forensics.cryptographicDigestOutput')}
                   </span>
                   <span className="text-secondaryText text-[11px]">
-                    Size: {hashResult.length_bytes} bytes • {new Date(hashResult.timestamp).toLocaleTimeString()}
+                    {t('forensics.sizeBytes2', { length_bytes: hashResult.length_bytes, toLocaleTimeString: new Date(hashResult.timestamp).toLocaleTimeString(dateLocale()) })}
                   </span>
                 </div>
 
@@ -1953,7 +1958,7 @@ export const ForensicsPortal: React.FC = () => {
                       ? 'bg-statusGreenBg text-statusGreenText border-statusGreenBorder'
                       : 'bg-statusRedBg text-statusRedText border-statusRedBorder'
                   }`}>
-                    <strong>Verification Result:</strong> {hashResult.verification_message}
+                    <strong>{t('forensics.verificationResult')}</strong> {hashResult.verification_message}
                   </div>
                 )}
 
@@ -1963,7 +1968,7 @@ export const ForensicsPortal: React.FC = () => {
                   {/* MD5 */}
                   <div className="p-3 bg-secondaryBg rounded-xl border border-shieldBorder flex items-center justify-between gap-3">
                     <div className="overflow-hidden">
-                      <span className="text-[10px] text-secondaryText uppercase block font-bold">MD5 (128-Bit)</span>
+                      <span className="text-[10px] text-secondaryText uppercase block font-bold">{t('forensics.md5128Bit')}</span>
                       <span className="text-primaryText font-bold text-xs select-all break-all">{hashResult.md5}</span>
                     </div>
                     <Button 
@@ -1979,7 +1984,7 @@ export const ForensicsPortal: React.FC = () => {
                   {/* SHA-1 */}
                   <div className="p-3 bg-secondaryBg rounded-xl border border-shieldBorder flex items-center justify-between gap-3">
                     <div className="overflow-hidden">
-                      <span className="text-[10px] text-secondaryText uppercase block font-bold">SHA-1 (160-Bit)</span>
+                      <span className="text-[10px] text-secondaryText uppercase block font-bold">{t('forensics.sha1160Bit')}</span>
                       <span className="text-primaryText font-bold text-xs select-all break-all">{hashResult.sha1}</span>
                     </div>
                     <Button 
@@ -1995,7 +2000,7 @@ export const ForensicsPortal: React.FC = () => {
                   {/* SHA-256 */}
                   <div className="p-3 bg-secondaryBg rounded-xl border border-shieldBorder flex items-center justify-between gap-3">
                     <div className="overflow-hidden">
-                      <span className="text-[10px] text-forestGreen uppercase block font-bold">SHA-256 (256-Bit — Recommended Forensic Standard)</span>
+                      <span className="text-[10px] text-forestGreen uppercase block font-bold">{t('forensics.sha256256BitRecommendedForensic')}</span>
                       <span className="text-forestGreen font-bold text-xs select-all break-all">{hashResult.sha256}</span>
                     </div>
                     <Button 
@@ -2011,7 +2016,7 @@ export const ForensicsPortal: React.FC = () => {
                   {/* SHA-512 */}
                   <div className="p-3 bg-secondaryBg rounded-xl border border-shieldBorder flex items-center justify-between gap-3">
                     <div className="overflow-hidden">
-                      <span className="text-[10px] text-primaryText uppercase block font-bold">SHA-512 (512-Bit Maximum Security)</span>
+                      <span className="text-[10px] text-primaryText uppercase block font-bold">{t('forensics.sha512512BitMaximumSecurity')}</span>
                       <span className="text-primaryText font-bold text-[11px] select-all break-all">{hashResult.sha512}</span>
                     </div>
                     <Button 
@@ -2032,30 +2037,30 @@ export const ForensicsPortal: React.FC = () => {
             {/* Legacy Base64 / Hex / Caesar Sub-Tool */}
             <div className="pt-4 border-t border-shieldBorder space-y-4">
               <span className="text-xs font-bold text-forestGreen uppercase tracking-wider block">
-                Quick Cipher & Encoding Utility (Base64 / Hex / Caesar)
+                {t('forensics.quickCipherEncodingUtilityBase64Hex')}
               </span>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <label className="text-secondaryText block mb-1">Encoding / Cipher Type</label>
+                  <label className="text-secondaryText block mb-1">{t('forensics.encodingCipherType')}</label>
                   <select
                     value={cipherType}
                     onChange={e => setCipherType(e.target.value as any)}
                     className="w-full bg-secondaryBg border border-shieldBorder rounded-xl px-3 py-2 text-primaryText"
                   >
-                    <option value="base64">Base64</option>
-                    <option value="hex">Hexadecimal</option>
-                    <option value="caesar">Caesar Rotation</option>
+                    <option value="base64">{t('forensics.base64')}</option>
+                    <option value="hex">{t('forensics.hexadecimal')}</option>
+                    <option value="caesar">{t('forensics.caesarRotation')}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="text-secondaryText block mb-1">Direction</label>
+                  <label className="text-secondaryText block mb-1">{t('forensics.direction')}</label>
                   <select
                     value={cipherAction}
                     onChange={e => setCipherAction(e.target.value as any)}
                     className="w-full bg-secondaryBg border border-shieldBorder rounded-xl px-3 py-2 text-primaryText"
                   >
-                    <option value="encode">Encode</option>
-                    <option value="decode">Decode</option>
+                    <option value="encode">{t('forensics.encode')}</option>
+                    <option value="decode">{t('forensics.decode')}</option>
                   </select>
                 </div>
               </div>
@@ -2065,20 +2070,20 @@ export const ForensicsPortal: React.FC = () => {
                   type="text"
                   value={cipherInput}
                   onChange={e => setCipherInput(e.target.value)}
-                  placeholder="Enter token to encode/decode..."
+                  placeholder={t('forensics.enterTokenToEncodeDecode')}
                   className="w-full bg-secondaryBg border border-shieldBorder rounded-xl px-4 py-2 text-xs text-primaryText font-mono"
                 />
               </div>
 
               <div className="flex justify-end">
                 <Button size="sm" variant="secondary" onClick={handleRunCipherTool} className="text-xs">
-                  Run Conversion
+                  {t('forensics.runConversion')}
                 </Button>
               </div>
 
               {cipherOutput && (
                 <div className="p-3.5 bg-secondaryBg rounded-xl border border-shieldBorder font-mono text-xs text-primaryText break-all">
-                  Result: <strong>{cipherOutput.output || cipherOutput.result}</strong>
+                  {t('forensics.result')}{' '}<strong>{cipherOutput.output || cipherOutput.result}</strong>
                 </div>
               )}
             </div>
@@ -2094,16 +2099,16 @@ export const ForensicsPortal: React.FC = () => {
         <div className="space-y-6">
           <Card className="p-6 bg-cardBg shadow-card border-shieldBorder space-y-4">
             <div className="border-b border-shieldBorder pb-3">
-              <h3 className="text-base font-extrabold text-primaryText">Forensic Case Docket Notes & Collaboration</h3>
+              <h3 className="text-base font-extrabold text-primaryText">{t('forensics.forensicCaseDocketNotesCollaboration')}</h3>
               <p className="text-xs text-secondaryText mt-0.5">
-                Secure internal case communications thread between examining forensic analysts and supervisory inspectors.
+                {t('forensics.secureInternalCaseCommunicationsThreadBetween')}
               </p>
             </div>
             {activeInvestigation.case_id ? (
               <CaseConversationThread identifier={activeInvestigation.case_id} isCaseView={true} />
             ) : (
               <div className="p-8 text-center text-xs text-secondaryText font-mono">
-                No case ID currently linked to this investigation docket.
+                {t('forensics.noCaseIdCurrentlyLinkedTo')}
               </div>
             )}
           </Card>
@@ -2114,28 +2119,28 @@ export const ForensicsPortal: React.FC = () => {
       <Modal
         isOpen={closureModalOpen}
         onClose={() => setClosureModalOpen(false)}
-        title="Close Investigation"
+        title={t('forensics.closeInvestigation')}
       >
         <div className="space-y-4 text-xs">
           <p className="text-secondaryText">
-            This marks the investigation as closed and records your reason.
+            {t('forensics.thisMarksTheInvestigationAsClosed')}
           </p>
           <div>
-            <label className="text-xs font-semibold text-primaryText block mb-1">Formal Reason for Closure</label>
+            <label className="text-xs font-semibold text-primaryText block mb-1">{t('forensics.formalReasonForClosure')}</label>
             <input
               type="text"
               value={closureReason}
               onChange={(e) => setClosureReason(e.target.value)}
-              placeholder="e.g. Examination complete"
+              placeholder={t('forensics.eGExaminationComplete')}
               className="w-full bg-secondaryBg border border-shieldBorder rounded-xl px-4 py-2.5 text-xs text-primaryText"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2 border-t border-shieldBorder">
             <Button size="sm" variant="outline" onClick={() => setClosureModalOpen(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button size="sm" variant="danger" onClick={handleCloseInvestigation} disabled={!closureReason.trim()}>
-              Confirm & Close Docket
+              {t('forensics.confirmCloseDocket')}
             </Button>
           </div>
         </div>
@@ -2145,11 +2150,11 @@ export const ForensicsPortal: React.FC = () => {
       <Modal
         isOpen={transferModalOpen}
         onClose={() => setTransferModalOpen(false)}
-        title="Record Evidence Custody Transfer Transaction"
+        title={t('forensics.recordEvidenceCustodyTransferTransaction')}
       >
         <div className="space-y-4 text-xs">
           <div>
-            <label className="text-xs font-semibold text-primaryText block mb-1">Evidence</label>
+            <label className="text-xs font-semibold text-primaryText block mb-1">{t('common.evidence')}</label>
             <select
               value={selectedEvidence?.id || ''}
               onChange={(e) => setSelectedEvidence(evidenceList.find(ev => ev.id === e.target.value) || null)}
@@ -2159,7 +2164,7 @@ export const ForensicsPortal: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="text-xs font-semibold text-primaryText block mb-1">Transfer Action / Purpose</label>
+            <label className="text-xs font-semibold text-primaryText block mb-1">{t('forensics.transferActionPurpose')}</label>
             <input
               type="text"
               value={transferAction}
@@ -2168,7 +2173,7 @@ export const ForensicsPortal: React.FC = () => {
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-primaryText block mb-1">Transferee / Receiving Custodian</label>
+            <label className="text-xs font-semibold text-primaryText block mb-1">{t('forensics.transfereeReceivingCustodian')}</label>
             <input
               type="text"
               value={transferTransferee}
@@ -2177,7 +2182,7 @@ export const ForensicsPortal: React.FC = () => {
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-primaryText block mb-1">Destination Storage Location</label>
+            <label className="text-xs font-semibold text-primaryText block mb-1">{t('forensics.destinationStorageLocation')}</label>
             <input
               type="text"
               value={transferLocation}
@@ -2186,7 +2191,7 @@ export const ForensicsPortal: React.FC = () => {
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-primaryText block mb-1">Reason</label>
+            <label className="text-xs font-semibold text-primaryText block mb-1">{t('forensics.reason')}</label>
             <input
               type="text"
               value={transferReason}
@@ -2196,10 +2201,10 @@ export const ForensicsPortal: React.FC = () => {
           </div>
           <div className="flex justify-end gap-2 pt-2 border-t border-shieldBorder">
             <Button size="sm" variant="outline" onClick={() => setTransferModalOpen(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button size="sm" variant="primary" onClick={handleAddCustodyTransfer} disabled={!transferTransferee.trim() || !transferAction.trim()} className="bg-[#0F766E] hover:bg-[#0D655E] text-white">
-              Commit to Ledger
+              {t('forensics.commitToLedger')}
             </Button>
           </div>
         </div>

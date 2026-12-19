@@ -120,10 +120,10 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
   const theme = roleThemes[user.role] || roleThemes.cyber_defense;
   const RoleIcon = theme.icon;
 
-  const designation = label(user.designation) || theme.defaultDesignation;
+  const designation = label(user.designation) || label(theme.defaultDesignation);
   const personnelId = user.badge_number || theme.defaultBadge;
-  const department = label(user.department) || theme.division;
-  const specialization = label(user.specialization) || theme.defaultSpecialization;
+  const department = label(user.department) || label(theme.division);
+  const specialization = label(user.specialization) || label(theme.defaultSpecialization);
   const assignedCount = user.assigned_cases_count !== undefined ? user.assigned_cases_count : (user.assigned_cases?.length || 0);
   const permissions = user.permissions && user.permissions.length > 0 ? user.permissions : [
     'cases:read_assigned',
@@ -135,40 +135,40 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
   // Friendly permission labels
   const formatPermissionLabel = (perm: string) => {
     const map: Record<string, string> = {
-      'cases:read_all': 'Full Department Caseload Read',
-      'cases:read_assigned': 'Assigned Case Management',
-      'cases:assign_specialist': 'Specialist Case Assignment',
-      'cases:assign': 'Caseload Allocation',
-      'cases:approve_closure': 'Dossier Closure Authorization',
-      'cases:update_stage': '12-Stage Workflow Progression',
-      'directives:issue': 'Official Directives Issuance',
-      'dossier:review': 'Judicial Dossier Review',
-      'audit:view': 'Tamper-Evident Audit Inspection',
-      'staff:manage': 'Personnel Command',
-      'evidence:intake': 'Simulated Write-Blocker Intake',
-      'evidence:chain_of_custody': 'Chain of Custody Certification',
-      'timeline:edit': 'Investigation Timeline Sequencing',
-      'report:synthesize': '15-Section Report Synthesis',
-      'containment:simulate': 'Simulated Firewall Containment',
-      'citizen:communicate': 'Private Complainant Channel',
-      'telemetry:read': 'Ingress Telemetry & Syslogs',
-      'alerts:triage': 'Alert Severity Triage (P1-P4)',
-      'ioc:blacklist': 'IOC Blacklisting & Defense Rules',
-      'syslog:correlate': 'Syslog Event Correlation',
-      'firewall:simulate': 'Firewall Policy Simulation',
-      'incident:escalate': 'Lead Investigator Escalation',
-      'hardware:write_block': 'Physical Write-Block Enforcement',
-      'hash:verify_sha256': 'SHA-256 Hash Seal Integrity',
-      'chain_of_custody:certify': 'Forensic Custody Certification',
-      'steganography:screen': 'Steganography & EXIF Screening',
-      'stego:upload_carrier': 'Carrier Evidence Ingestion',
-      'stego:detect_lsb': 'LSB & Statistical Steganalysis',
-      'stego:bitplane_analyze': '8-Bit Plane Decomposition',
-      'stego:extract_payload': 'Hidden Payload Carving',
-      'stego:ml_classify': 'ML Spatial Residual Classification',
-      'stego:audio_analyze': 'Acoustic WAV PCM Steganalysis',
-      'stego:report_generate': 'Forensic Stego Dossier Synthesis',
-      'crime_scene:reconstruct': 'Crime Scene Timeline Reconstruction',
+      'cases:read_all': t('profile.fullDepartmentCaseloadRead'),
+      'cases:read_assigned': t('profile.assignedCaseManagement'),
+      'cases:assign_specialist': t('profile.specialistCaseAssignment'),
+      'cases:assign': t('profile.caseloadAllocation'),
+      'cases:approve_closure': t('profile.dossierClosureAuthorization'),
+      'cases:update_stage': t('profile.workflowProgression'),
+      'directives:issue': t('profile.officialDirectivesIssuance'),
+      'dossier:review': t('profile.judicialDossierReview'),
+      'audit:view': t('profile.tamperEvidentAuditInspection'),
+      'staff:manage': t('profile.personnelCommand'),
+      'evidence:intake': t('profile.simulatedWriteBlockerIntake'),
+      'evidence:chain_of_custody': t('profile.chainOfCustodyCertification'),
+      'timeline:edit': t('profile.investigationTimelineSequencing'),
+      'report:synthesize': t('profile.reportSynthesis'),
+      'containment:simulate': t('profile.simulatedFirewallContainment'),
+      'citizen:communicate': t('profile.privateComplainantChannel'),
+      'telemetry:read': t('profile.ingressTelemetrySyslogs'),
+      'alerts:triage': t('profile.alertSeverityTriageP1P4'),
+      'ioc:blacklist': t('profile.iocBlacklistingDefenseRules'),
+      'syslog:correlate': t('profile.syslogEventCorrelation'),
+      'firewall:simulate': t('profile.firewallPolicySimulation'),
+      'incident:escalate': t('profile.leadInvestigatorEscalation'),
+      'hardware:write_block': t('profile.physicalWriteBlockEnforcement'),
+      'hash:verify_sha256': t('profile.sha256HashSealIntegrity'),
+      'chain_of_custody:certify': t('profile.forensicCustodyCertification'),
+      'steganography:screen': t('profile.steganographyExifScreening'),
+      'stego:upload_carrier': t('profile.carrierEvidenceIngestion'),
+      'stego:detect_lsb': t('profile.lsbStatisticalSteganalysis'),
+      'stego:bitplane_analyze': t('profile.bitPlaneDecomposition'),
+      'stego:extract_payload': t('profile.hiddenPayloadCarving'),
+      'stego:ml_classify': t('profile.mlSpatialResidualClassification'),
+      'stego:audio_analyze': t('profile.acousticWavPcmSteganalysis'),
+      'stego:report_generate': t('profile.forensicStegoDossierSynthesis'),
+      'crime_scene:reconstruct': t('profile.crimeSceneTimelineReconstruction'),
       'complaints:file': t('profile.complaintRegistration'),
       'complaints:track_own': t('profile.privateComplaintTracking'),
       'evidence:upload_supplementary': t('profile.supplementaryEvidenceIntake'),
@@ -200,7 +200,7 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
               </span>
             </div>
             <p className="text-xs font-semibold text-primaryText mt-0.5">
-              {designation}
+              {label(designation)}
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-[11px] text-secondaryText">
               <span className="flex items-center gap-1.5 py-0.5">
@@ -208,11 +208,11 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
               </span>
               <span className="flex items-center gap-1">
                 <Building2 className="w-3 h-3 text-secondaryText" />
-                <strong className="text-primaryText font-medium">{t('profile.department')}:</strong> {department}
+                <strong className="text-primaryText font-medium">{t('profile.department')}:</strong> {label(department)}
               </span>
               <span className="flex items-center gap-1">
                 <Crosshair className="w-3 h-3 text-secondaryText" />
-                <strong className="text-primaryText font-medium">{t('profile.specialization')}:</strong> {specialization}
+                <strong className="text-primaryText font-medium">{t('profile.specialization')}:</strong> {label(specialization)}
               </span>
             </div>
           </div>

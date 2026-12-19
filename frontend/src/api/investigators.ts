@@ -27,5 +27,5 @@ export function useInvestigators(version: unknown = 0) {
   return { investigators, error };
 }
 
-export const investigatorLabel = (i: Investigator) =>
-  `${i.full_name} (${i.badge_number})${i.specialization ? ` — ${i.specialization}` : ''}`;
+export const investigatorLabel = (i: Investigator, label: (value: string) => string) =>
+  `${i.full_name} (${i.badge_number})${i.specialization ? ` — ${label(i.specialization)}` : ''}`;

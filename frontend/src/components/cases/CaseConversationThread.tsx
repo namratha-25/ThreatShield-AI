@@ -101,15 +101,15 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
           </div>
           <div>
             <h4 className="text-sm font-bold text-primaryText flex items-center gap-2">
-              {isCaseView ? 'Investigator Case Docket Notes' : t('thread.investigationCitizenDialogue')}
+              {isCaseView ? t('thread.investigatorCaseDocketNotes') : t('thread.investigationCitizenDialogue')}
               {isInvestigatorView && (
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-statusAmberBg border border-statusAmberBorder text-shieldWarning flex items-center gap-1">
-                  <Lock className="w-3 h-3" /> Privileged View
+                  <Lock className="w-3 h-3" /> {t('thread.privilegedView')}
                 </span>
               )}
             </h4>
             <p className="text-[11px] text-secondaryText">
-              {isCaseView ? 'Case-scoped audit trail and collaboration thread between investigators and citizen updates' : t('thread.sharedCommunicationStreamConnectingCitizensWith')}
+              {isCaseView ? t('thread.caseScopedAuditTrailAndCollaboration') : t('thread.sharedCommunicationStreamConnectingCitizensWith')}
             </p>
           </div>
         </div>
@@ -145,7 +145,7 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
                     </span>
                     {isInternalNote && (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold text-shieldWarning px-1.5 py-0.2 rounded bg-statusAmberBg border border-statusAmberBorder">
-                        <Lock className="w-2.5 h-2.5" /> Internal Team Note
+                        <Lock className="w-2.5 h-2.5" /> {t('thread.internalTeamNote')}
                       </span>
                     )}
                   </div>
@@ -168,7 +168,7 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
           <div className="flex items-center justify-between p-2 rounded-lg bg-secondaryBg border border-shieldBorder text-xs">
             <span className="font-medium text-primaryText flex items-center gap-1.5">
               {isInternal ? <Lock className="w-3.5 h-3.5 text-shieldWarning" /> : <Globe className="w-3.5 h-3.5 text-electricCyan" />}
-              Post as: <strong className={isInternal ? 'text-shieldWarning' : 'text-electricCyan'}>{isInternal ? 'Internal SOC Note (Hidden from Citizen)' : 'Public Citizen Update'}</strong>
+              {t('thread.postAs')} <strong className={isInternal ? 'text-shieldWarning' : 'text-electricCyan'}>{isInternal ? t('thread.internalSocNoteHiddenFromCitizen') : t('thread.publicCitizenUpdate')}</strong>
             </span>
             <div className="inline-flex items-center rounded-lg border border-shieldBorder p-0.5 bg-cardBg">
               <button
@@ -178,7 +178,7 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
                   !isInternal ? 'bg-secondaryBg text-primaryText font-bold shadow-xs' : 'text-secondaryText hover:text-primaryText'
                 }`}
               >
-                Public Update
+                {t('thread.publicUpdate')}
               </button>
               <button
                 type="button"
@@ -187,7 +187,7 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
                   isInternal ? 'bg-statusAmberBg text-shieldWarning font-bold border border-statusAmberBorder' : 'text-secondaryText hover:text-primaryText'
                 }`}
               >
-                Internal Note
+                {t('thread.internalNote')}
               </button>
             </div>
           </div>
@@ -199,7 +199,7 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
               rows={2}
-              placeholder={isInternal ? 'Record internal investigative note (admissible in forensic ledger)...' : t('thread.typeReplyOrEvidenceUpdateFor')}
+              placeholder={isInternal ? t('thread.recordInternalInvestigativeNoteAdmissibleIn') : t('thread.typeReplyOrEvidenceUpdateFor')}
               className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan placeholder:text-secondaryText/60"
             />
           </div>

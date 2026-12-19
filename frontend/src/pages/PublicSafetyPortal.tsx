@@ -255,7 +255,7 @@ export const PublicSafetyPortal: React.FC = () => {
 
       const res = await fetch(`/api/complaints/${encodeURIComponent(trackedComplaint.reference_id)}/evidence`, {
         method: 'POST',
-        headers: { 'Accept-Language': currentLang(), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        headers: { 'Accept-Language': currentLang(), ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) },
         body: formData
       });
 

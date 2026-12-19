@@ -15,7 +15,7 @@ import './awarenessQuiz.css';
 async function downloadCertificate(attemptId: string, certificateId: string, lang: Lang) {
   const token = localStorage.getItem('threatshield_token');
   const res = await fetch(`${API_BASE}/safety/quiz/attempts/${attemptId}/certificate?lang=${lang}`, {
-    headers: { 'Accept-Language': lang, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { 'Accept-Language': lang, ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) },
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const url = URL.createObjectURL(await res.blob());

@@ -73,4 +73,16 @@ Please also read these files once from start to end, in the language you are che
 
 **Style we aimed for:** polite form (మీరు / आप), short sentences, and the common English words people already use (OTP, UPI, PIN, KYC, link).
 
-**English on purpose:** the block-request letter in the scam room, because it goes to the bank. Investigator and admin tools are not translated yet.
+**English on purpose:** the block-request letter in the scam room, because it goes to the bank. Investigator and admin screens are translated (R5 part 2). Sample data inside the simulators (log lines, IOC lists, mock nodes in the SOC workspace and the 12-stage form) stays English on purpose: it stands in for evidence, not for screen text.
+
+## Police and admin screens (R5 part 2): please check
+
+Job titles, divisions and forensic terms in the `values` section of `src/i18n/{te,hi}.json`:
+
+| Check | Key | English | Why unsure |
+| --- | --- | --- | --- |
+| ☐ | `values.deep_carrier_steganalysis_ml_feature_scoring_hidden_payload_extraction` | Deep Carrier Steganalysis, ML Feature Scoring & Hidden Payload Extraction | Te/Hi have no common word for steganalysis; transliterated |
+| ☐ | `values.chief_steganography_spectral_intelligence_analyst` | Chief Steganography & Spectral Intelligence Analyst | Rank and "spectral" wording |
+| ☐ | `values.inspector_general_investigation_commander` | Inspector General & Investigation Commander | Police rank names differ by state |
+| ☐ | `values.threat_intelligence_network_ingress_triage` | Threat Intelligence & Network Ingress Triage | Technical phrase, long |
+| ☐ | `values.anomaly_detected`, `values.no_anomaly_found` | ANOMALY DETECTED / NO ANOMALY FOUND | "Anomaly" as అసాధారణత / विसंगति |

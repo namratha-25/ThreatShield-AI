@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Network, Share2 } from 'lucide-react';
 
 import { apiRequest } from '../../api/client';
 import { Badge } from '../ui/Badge';
+import { useLabel } from '../../i18n';
 
 type EntityType = 'phone' | 'upi_id' | 'url' | 'file_hash';
 
@@ -38,6 +40,8 @@ const short = (text: string, max: number) => (text.length > max ? `${text.slice(
 function Graph({ nodes, edges, selected, onSelect }: {
   nodes: GraphNode[]; edges: GraphEdge[]; selected: string | null; onSelect: (id: string) => void;
 }) {
+  const label = useLabel();
+  const { t } = useTranslation();
   const cases = nodes.filter(n => n.type === 'case');
   const entities = nodes.filter(n => n.type !== 'case');
   const height = Math.max(cases.length, entities.length) * ROW + 16;
@@ -47,7 +51,7 @@ function Graph({ nodes, edges, selected, onSelect }: {
 
   return (
     <div className="overflow-auto max-h-[32rem] rounded-lg bg-secondaryBg/40 border border-shieldBorder">
-      <svg width="100%" viewBox={`0 0 ${WIDTH} ${height}`} className="min-w-[560px]" role="group" aria-label="Cases on the left, what they share on the right">
+      <svg width="100%" viewBox={`0 0 ${WIDTH} ${height}`} className="min-w-[560px]" role="group" aria-label={t('cross.casesOnTheLeftWhatThey')}>
         {edges.map(e => {
           const from = at.get(e.target), to = at.get(e.source);
           if (!from || !to) return null;
@@ -62,13 +66,13 @@ function Graph({ nodes, edges, selected, onSelect }: {
           return (
             <g key={n.id} transform={`translate(${p.x}, ${p.y})`} className="cursor-pointer" role="button" tabIndex={0}
               aria-pressed={selected === n.id}
-              aria-label={`${n.type === 'case' ? 'Case' : TYPE_NAMES[n.type]} ${n.label}`}
+              aria-label={`${n.type === 'case' ? t('cross.case') : TYPE_NAMES[n.type]} ${n.label}`}
               onClick={() => onSelect(n.id)}
               onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onSelect(n.id); } }}>
               <rect x={-half} y={-19} width={half * 2} height={38} rx={8} strokeWidth={selected === n.id ? 3 : 1.5}
                 stroke="#526D50" fill={isCase ? '#344C38' : '#DCE5D4'} />
               <text textAnchor="middle" dy={isCase ? 4 : -3} fontSize={isCase ? 12 : 10} fontWeight="bold" fill={isCase ? '#FFFFFF' : '#3D5A45'}>
-                {n.type === 'case' ? short(n.label, 22) : TYPE_NAMES[n.type]}
+                {n.type === 'case' ? short(n.label, 22) : label(TYPE_NAMES[n.type])}
               </text>
               {!isCase && <text textAnchor="middle" dy={11} fontSize={12} fontWeight="600" fill="#26392D">{short(n.label, 34)}</text>}
             </g>
@@ -80,6 +84,8 @@ function Graph({ nodes, edges, selected, onSelect }: {
 }
 
 export const CrossCaseIntelligenceView: React.FC<{ activeCaseId?: string }> = ({ activeCaseId }) => {
+  const label = useLabel();
+  const { t } = useTranslation();
   const [data, setData] = useState<LinkAnalysis | null>(null);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all');
@@ -93,7 +99,7 @@ export const CrossCaseIntelligenceView: React.FC<{ activeCaseId?: string }> = ({
     const query = activeCaseId ? `?case_id=${encodeURIComponent(activeCaseId)}` : '';
     apiRequest<LinkAnalysis>(`/intelligence/correlations${query}`)
       .then(answer => { if (current) setData(answer); })
-      .catch(err => { if (current) setError(err instanceof Error ? err.message : 'The links could not be loaded.'); });
+      .catch(err => { if (current) setError(err instanceof Error ? err.message : t('cross.theLinksCouldNotBeLoaded')); });
     return () => { current = false; };
   }, [activeCaseId]);
 
@@ -104,7 +110,7 @@ export const CrossCaseIntelligenceView: React.FC<{ activeCaseId?: string }> = ({
     return (
       <div className="p-8 text-center bg-cardBg border border-shieldBorder rounded-xl space-y-3" role="status">
         <div className="w-8 h-8 mx-auto border-2 border-electricCyan/30 border-t-electricCyan rounded-full animate-spin" />
-        <p className="text-sm text-secondaryText">Looking for links between cases...</p>
+        <p className="text-sm text-secondaryText">{t('cross.lookingForLinksBetweenCases')}</p>
       </div>
     );
   }
@@ -125,24 +131,24 @@ export const CrossCaseIntelligenceView: React.FC<{ activeCaseId?: string }> = ({
             <Network className="w-6 h-6" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-primaryText">Cross-Case Links</h3>
+            <h3 className="text-base font-bold text-primaryText">{t('cross.crossCaseLinks')}</h3>
             <p className="text-sm text-secondaryText mt-0.5">
               {data.case_number
-                ? `${data.total_shared_entities} item(s) in ${data.case_number} also appear in other cases.`
-                : `${data.total_shared_entities} item(s) appear in more than one case.`}
-              {data.total_shared_entities > data.correlations.length && ` The ${data.correlations.length} most shared are shown.`}
+                ? t('cross.itemSInAlsoAppearIn', { total_shared_entities: data.total_shared_entities, case_number: data.case_number })
+                : t('cross.itemSAppearInMoreThan', { total_shared_entities: data.total_shared_entities })}
+              {data.total_shared_entities > data.correlations.length && t('cross.theMostSharedAreShown', { count: data.correlations.length })}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2 flex-wrap" role="group" aria-label="Filter by type">
-          {FILTERS.map(t => (
-            <button key={t} type="button" aria-pressed={filter === t} onClick={() => { setFilter(t); setSelected(null); }}
+        <div className="flex items-center gap-2 flex-wrap" role="group" aria-label={t('cross.filterByType')}>
+          {FILTERS.map(type => (
+            <button key={type} type="button" aria-pressed={filter === type} onClick={() => { setFilter(type); setSelected(null); }}
               className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition ${
-                filter === t
+                filter === type
                   ? 'bg-[#344C38] dark:bg-[#415746] text-white'
                   : 'bg-secondaryBg text-secondaryText hover:text-primaryText border border-shieldBorder'
               }`}>
-              {t === 'all' ? 'All' : TYPE_NAMES[t]}
+              {type === 'all' ? t('cross.all') : label(TYPE_NAMES[type])}
             </button>
           ))}
         </div>
@@ -151,15 +157,15 @@ export const CrossCaseIntelligenceView: React.FC<{ activeCaseId?: string }> = ({
       {correlations.length === 0 ? (
         <p className="p-8 text-center bg-cardBg border border-shieldBorder rounded-xl text-sm text-secondaryText">
           {filter === 'all'
-            ? 'No shared phone numbers, UPI IDs, links or files were found.'
-            : `No shared items of type "${TYPE_NAMES[filter]}" were found.`}
+            ? t('cross.noSharedPhoneNumbersUpiIds')
+            : t('cross.noSharedItemsOfTypeWere', { filter: label(TYPE_NAMES[filter]) })}
         </p>
       ) : (
         <>
           <div className="bg-cardBg border border-shieldBorder rounded-xl p-5 shadow-sm space-y-3">
             <div className="flex items-center gap-2">
               <Share2 className="w-4 h-4 text-electricCyan" aria-hidden="true" />
-              <h4 className="text-sm font-bold text-primaryText">Link graph</h4>
+              <h4 className="text-sm font-bold text-primaryText">{t('cross.linkGraph')}</h4>
             </div>
             <Graph nodes={nodes} edges={edges} selected={selected} onSelect={id => setSelected(id === selected ? null : id)} />
             <div aria-live="polite">
@@ -169,23 +175,23 @@ export const CrossCaseIntelligenceView: React.FC<{ activeCaseId?: string }> = ({
                   <ul className="text-secondaryText space-y-0.5">
                     {edges.filter(e => e.source === node.id || e.target === node.id).map(e => (
                       <li key={`${e.source} ${e.target}`} className="break-all">
-                        {labels.get(e.source === node.id ? e.target : e.source)} (found in: {e.found_in.join(', ')})
+                        {t('cross.foundIn', { source: labels.get(e.source === node.id ? e.target : e.source), found_in: e.found_in.join(', ') })}
                       </li>
                     ))}
                   </ul>
                 </div>
               )}
             </div>
-            <p className="text-xs text-secondaryText">A shared item is a lead, not proof that the same person is behind both cases.</p>
+            <p className="text-xs text-secondaryText">{t('cross.aSharedItemIsALead')}</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {correlations.map(c => (
               <div key={`${c.type}:${c.value}`} className="bg-cardBg border border-shieldBorder rounded-xl p-4 shadow-sm space-y-2">
-                <Badge variant="cyan">{TYPE_NAMES[c.type]}</Badge>
+                <Badge variant="cyan">{label(TYPE_NAMES[c.type])}</Badge>
                 <p className="text-sm font-bold text-primaryText font-mono break-all">{c.value}</p>
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-xs text-secondaryText">In {c.linked_cases.length} cases:</span>
+                  <span className="text-xs text-secondaryText">{t('cross.inCases', { count: c.linked_cases.length })}</span>
                   {c.linked_cases.map(number => (
                     <span key={number} className="text-xs font-mono font-semibold px-1.5 py-0.5 rounded bg-secondaryBg text-primaryText border border-shieldBorder">{number}</span>
                   ))}

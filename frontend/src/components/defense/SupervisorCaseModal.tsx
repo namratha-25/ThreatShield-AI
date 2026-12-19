@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { useLabel, currentLang } from '../../i18n';
+import { useTranslation } from 'react-i18next';
 import { ShieldAlert, X, AlertCircle } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { investigatorLabel, useInvestigators } from '../../api/investigators';
@@ -15,6 +17,8 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
   onClose,
   onCaseCreated
 }) => {
+  const { t } = useTranslation();
+  const label = useLabel();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('financial_cybercrime');
@@ -35,7 +39,7 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !description.trim()) {
-      setError('Case title and incident description are required.');
+      setError(t('supcase.caseTitleAndIncidentDescriptionAre'));
       return;
     }
 
@@ -52,7 +56,7 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
           title: title.trim(),
@@ -74,15 +78,15 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
       });
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ detail: 'Failed to create case' }));
-        throw new Error(errorText(err.detail, 'Failed to create case'));
+        const err = await res.json().catch(() => ({ detail: t('common.failedToCreateCase') }));
+        throw new Error(errorText(err.detail, t('common.failedToCreateCase')));
       }
 
       const data = await res.json();
       onCaseCreated(data.case);
       onClose();
     } catch (err: any) {
-      setError(err.message || 'Error registering case');
+      setError(err.message || t('supcase.errorRegisteringCase'));
     } finally {
       setIsSubmitting(false);
     }
@@ -98,8 +102,8 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
               <ShieldAlert className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-primaryText">Register & Assign New Investigation Case</h3>
-              <p className="text-xs text-secondaryText">Supervisory Directive & Case Assignment Console</p>
+              <h3 className="text-base font-bold text-primaryText">{t('supcase.registerAssignNewInvestigationCase')}</h3>
+              <p className="text-xs text-secondaryText">{t('supcase.supervisoryDirectiveCaseAssignmentConsole')}</p>
             </div>
           </div>
           <button
@@ -121,13 +125,13 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-primaryText mb-1">
-              Case Title <span className="text-shieldCritical">*</span>
+              {t('common.caseTitle')}{' '}<span className="text-shieldCritical">*</span>
             </label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Operation DarkTide: Ransomware & Cross-Border Extortion"
+              placeholder={t('supcase.eGOperationDarktideRansomwareCross')}
               className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan"
               required
             />
@@ -135,12 +139,12 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-primaryText mb-1">
-              Incident Narrative / Allegation Summary <span className="text-shieldCritical">*</span>
+              {t('supcase.incidentNarrativeAllegationSummary')}{' '}<span className="text-shieldCritical">*</span>
             </label>
             <textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Detailed description of initial victim report, observed indicators, breached infrastructure, and loss metrics..."
+              placeholder={t('supcase.detailedDescriptionOfInitialVictimReport')}
               rows={3}
               className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan resize-none"
               required
@@ -149,55 +153,55 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-primaryText mb-1">Crime Category</label>
+              <label className="block text-xs font-semibold text-primaryText mb-1">{t('supcase.crimeCategory')}</label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan"
               >
-                <option value="financial_cybercrime">Financial Cybercrime & Phishing</option>
-                <option value="state_sponsored_espionage">State-Sponsored Espionage</option>
-                <option value="ransomware_extortion">Ransomware & Extortion</option>
-                <option value="data_exfiltration">Data Exfiltration & Insider Threat</option>
-                <option value="wire_fraud">Wire Fraud & Payment Gateway Breach</option>
-                <option value="identity_theft">Executive Impersonation / Deepfake</option>
+                <option value="financial_cybercrime">{t('common.financialCybercrimePhishing')}</option>
+                <option value="state_sponsored_espionage">{t('supcase.stateSponsoredEspionage')}</option>
+                <option value="ransomware_extortion">{t('supcase.ransomwareExtortion')}</option>
+                <option value="data_exfiltration">{t('supcase.dataExfiltrationInsiderThreat')}</option>
+                <option value="wire_fraud">{t('supcase.wireFraudPaymentGatewayBreach')}</option>
+                <option value="identity_theft">{t('supcase.executiveImpersonationDeepfake')}</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-primaryText mb-1">Priority Severity</label>
+              <label className="block text-xs font-semibold text-primaryText mb-1">{t('common.prioritySeverity')}</label>
               <select
                 value={severity}
                 onChange={(e) => setSeverity(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan"
               >
-                <option value="critical">Critical (Immediate Response)</option>
-                <option value="high">High (Statutory Escalation)</option>
-                <option value="medium">Medium (Standard Triage)</option>
-                <option value="low">Low (Routine Monitoring)</option>
+                <option value="critical">{t('supcase.criticalImmediateResponse')}</option>
+                <option value="high">{t('supcase.highStatutoryEscalation')}</option>
+                <option value="medium">{t('supcase.mediumStandardTriage')}</option>
+                <option value="low">{t('supcase.lowRoutineMonitoring')}</option>
               </select>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-primaryText mb-1">Impacted / Affected Assets</label>
+              <label className="block text-xs font-semibold text-primaryText mb-1">{t('supcase.impactedAffectedAssets')}</label>
               <input
                 type="text"
                 value={affectedAssets}
                 onChange={(e) => setAffectedAssets(e.target.value)}
-                placeholder="e.g., Core Payroll DB, AWS VPC Peering Bastion"
+                placeholder={t('supcase.eGCorePayrollDbAws')}
                 className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-primaryText mb-1">Primary Suspect / Actor</label>
+              <label className="block text-xs font-semibold text-primaryText mb-1">{t('supcase.primarySuspectActor')}</label>
               <input
                 type="text"
                 value={primarySuspect}
                 onChange={(e) => setPrimarySuspect(e.target.value)}
-                placeholder="e.g., Threat Syndicate APT-44 (Viper Group)"
+                placeholder={t('supcase.eGThreatSyndicateApt44')}
                 className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan"
               />
             </div>
@@ -206,11 +210,11 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
           {/* Suspect Identifiers */}
           <div className="p-3 rounded-xl bg-secondaryBg/40 border border-shieldBorder space-y-3">
             <span className="text-[11px] font-bold text-primaryText uppercase tracking-wider block">
-              Suspect Identifiers (Comma-separated)
+              {t('supcase.suspectIdentifiersCommaSeparated')}
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[10px] text-secondaryText mb-1">C2 IP Addresses</label>
+                <label className="block text-[10px] text-secondaryText mb-1">{t('supcase.c2IpAddresses')}</label>
                 <input
                   type="text"
                   value={suspectIps}
@@ -220,22 +224,22 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[10px] text-secondaryText mb-1">Malicious Domains</label>
+                <label className="block text-[10px] text-secondaryText mb-1">{t('supcase.maliciousDomains')}</label>
                 <input
                   type="text"
                   value={suspectDomains}
                   onChange={(e) => setSuspectDomains(e.target.value)}
-                  placeholder="update-syncer-corp.net"
+                  placeholder={t('common.updateSyncerCorpNet')}
                   className="w-full px-2.5 py-1.5 rounded-lg bg-inputBg border border-shieldBorder text-[11px] font-mono text-primaryText focus:outline-none focus:border-electricCyan"
                 />
               </div>
               <div>
-                <label className="block text-[10px] text-secondaryText mb-1">Known Malware Hashes</label>
+                <label className="block text-[10px] text-secondaryText mb-1">{t('supcase.knownMalwareHashes')}</label>
                 <input
                   type="text"
                   value={suspectHashes}
                   onChange={(e) => setSuspectHashes(e.target.value)}
-                  placeholder="e3b0c44298fc..."
+                  placeholder={t('supcase.e3b0c44298fc')}
                   className="w-full px-2.5 py-1.5 rounded-lg bg-inputBg border border-shieldBorder text-[11px] font-mono text-primaryText focus:outline-none focus:border-electricCyan"
                 />
               </div>
@@ -244,20 +248,20 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-primaryText mb-1">Assign Lead Investigator</label>
+              <label className="block text-xs font-semibold text-primaryText mb-1">{t('supcase.assignLeadInvestigator')}</label>
               <select
                 value={selectedBadge}
                 onChange={(e) => setSelectedBadge(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan"
               >
                 {investigators.map((i) => (
-                  <option key={i.badge_number} value={i.badge_number}>{investigatorLabel(i)}</option>
+                  <option key={i.badge_number} value={i.badge_number}>{investigatorLabel(i, label)}</option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-primaryText mb-1">Statutory Due Date</label>
+              <label className="block text-xs font-semibold text-primaryText mb-1">{t('common.statutoryDueDate')}</label>
               <input
                 type="date"
                 value={dueDate}
@@ -274,7 +278,7 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
               size="sm"
               onClick={onClose}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
@@ -282,7 +286,7 @@ export const SupervisorCaseModal: React.FC<SupervisorCaseModalProps> = ({
               size="sm"
               isLoading={isSubmitting}
             >
-              Register & Dispatch Assignment
+              {t('supcase.registerDispatchAssignment')}
             </Button>
           </div>
         </form>

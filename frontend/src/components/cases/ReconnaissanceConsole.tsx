@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { Rich } from '../ui/Rich';
+import { useTranslation } from 'react-i18next';
 import { 
   Terminal, 
   Info, 
@@ -7,6 +9,7 @@ import {
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { errorText } from '../../api/client';
+import { dateLocale, currentLang } from '../../i18n';
 
 interface ReconnaissanceConsoleProps {
   caseData: any;
@@ -17,6 +20,7 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
   caseData,
   onReconUpdated
 }) => {
+  const { t } = useTranslation();
   const suspectIds = caseData.suspect_identifiers && typeof caseData.suspect_identifiers === 'object'
     ? caseData.suspect_identifiers
     : {};
@@ -36,11 +40,11 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
   const handleExecuteRecon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!target.trim()) {
-      setError('Target IP, domain, or hostname is required.');
+      setError(t('recon.targetIpDomainOrHostnameIs'));
       return;
     }
     if (!scopeConfirmed) {
-      setError('You must confirm that the target falls within authorized incident response scope.');
+      setError(t('recon.youMustConfirmThatTheTarget'));
       return;
     }
 
@@ -53,7 +57,7 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
           target: target.trim(),
@@ -64,13 +68,13 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
       });
 
       if (!res.ok) {
-        const errData = await res.json().catch(() => ({ detail: 'Failed to record reconnaissance' }));
-        throw new Error(errorText(errData.detail, 'Failed to record reconnaissance'));
+        const errData = await res.json().catch(() => ({ detail: t('recon.failedToRecordReconnaissance') }));
+        throw new Error(errorText(errData.detail, t('recon.failedToRecordReconnaissance')));
       }
 
       // Refresh case data
       const resCase = await fetch(`/api/cases/${caseData.id}`, {
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (resCase.ok) {
         const updated = await resCase.json();
@@ -78,7 +82,7 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
       }
       setInvestigatorNotes('');
     } catch (err: any) {
-      setError(err.message || 'Error executing reconnaissance');
+      setError(err.message || t('recon.errorExecutingReconnaissance'));
     } finally {
       setIsExecuting(false);
     }
@@ -95,16 +99,16 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-primaryText flex items-center gap-2">
-                Authorized Reconnaissance, Scanning & Enumeration
-                <Badge variant="cyan">Safe Simulation</Badge>
+                {t('recon.authorizedReconnaissanceScanningEnumeration')}
+                <Badge variant="cyan">{t('recon.safeSimulation')}</Badge>
               </h3>
               <p className="text-xs text-secondaryText">
-                Passive network enumeration, domain attribution, and certificate analysis for Case {caseData.case_number}
+                {t('recon.passiveNetworkEnumerationDomainAttributionAnd', { case_number: caseData.case_number })}
               </p>
             </div>
           </div>
           <span className="text-xs text-secondaryText font-mono">
-            Records logged: <strong className="text-primaryText">{reconRecords.length}</strong>
+            {t('recon.recordsLogged')}{' '}<strong className="text-primaryText">{reconRecords.length}</strong>
           </span>
         </div>
 
@@ -112,9 +116,8 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
         <div className="p-3.5 rounded-lg bg-secondaryBg/40 border border-shieldBorder text-xs text-secondaryText flex items-start gap-3 leading-relaxed">
           <Info className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
           <div>
-            <strong className="text-primaryText font-semibold">Investigative Evidentiary Principle:</strong>{' '}
-            Observations obtained via network probing or certificate parsing confirm current service reachability only. 
-            An open port, valid certificate, or ping response does <em>NOT</em> prove a system intrusion, compromise, or malicious payload execution without correlated process logs.
+            <strong className="text-primaryText font-semibold">{t('recon.investigativeEvidentiaryPrinciple')}</strong>{' '}
+            <Rich text={t('recon.observationsDoNotProveAnIntrusion')} />
           </div>
         </div>
       </div>
@@ -130,13 +133,13 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="block text-xs font-semibold text-primaryText mb-1">
-              Target Identifier (Host / IP / Domain) <span className="text-shieldCritical">*</span>
+              {t('recon.targetIdentifierHostIpDomain')}{' '}<span className="text-shieldCritical">*</span>
             </label>
             <input
               type="text"
               value={target}
               onChange={(e) => setTarget(e.target.value)}
-              placeholder="e.g., secure-apex-login.com or 198.51.100.24"
+              placeholder={t('recon.eGSecureApexLoginCom')}
               className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText font-mono focus:outline-none focus:border-electricCyan"
               required
             />
@@ -144,30 +147,30 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-primaryText mb-1">
-              Reconnaissance / Enumeration Operation
+              {t('recon.reconnaissanceEnumerationOperation')}
             </label>
             <select
               value={selectedOperation}
               onChange={(e) => setSelectedOperation(e.target.value)}
               className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText font-mono focus:outline-none focus:border-electricCyan"
             >
-              <option value="DNS Resolution (dig +short A)">DNS Resolution (dig +short A)</option>
-              <option value="WHOIS Registry Lookup (whois)">WHOIS Registry Lookup (whois)</option>
-              <option value="TLS/SSL Certificate Inspection (openssl)">TLS/SSL Certificate Inspection (openssl)</option>
-              <option value="Service Port Probe (nmap -sS -p 80,443,22)">Service Port Probe (nmap -sS -p 80,443,22)</option>
-              <option value="HTTP Security Headers Analysis (curl -I)">HTTP Security Headers Analysis (curl -I)</option>
+              <option value="DNS Resolution (dig +short A)">{t('recon.dnsResolutionDigShortA')}</option>
+              <option value="WHOIS Registry Lookup (whois)">{t('recon.whoisRegistryLookupWhois')}</option>
+              <option value="TLS/SSL Certificate Inspection (openssl)">{t('recon.tlsSslCertificateInspectionOpenssl')}</option>
+              <option value="Service Port Probe (nmap -sS -p 80,443,22)">{t('recon.servicePortProbeNmapSsP')}</option>
+              <option value="HTTP Security Headers Analysis (curl -I)">{t('recon.httpSecurityHeadersAnalysisCurlI')}</option>
             </select>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-primaryText mb-1">
-              Investigator Context Notes
+              {t('recon.investigatorContextNotes')}
             </label>
             <input
               type="text"
               value={investigatorNotes}
               onChange={(e) => setInvestigatorNotes(e.target.value)}
-              placeholder="e.g., Cross-referencing phishing SMS URL"
+              placeholder={t('recon.eGCrossReferencingPhishingSms')}
               className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan"
             />
           </div>
@@ -182,7 +185,7 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
               className="rounded bg-inputBg border-shieldBorder text-electricCyan focus:ring-0"
             />
             <span>
-              I confirm this target is strictly within the authorized scope of Case {caseData.case_number}.
+              {t('recon.iConfirmThisTargetIsStrictly', { case_number: caseData.case_number })}
             </span>
           </label>
 
@@ -194,7 +197,7 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
             className="gap-1.5 shrink-0"
           >
             <Play className={`w-3.5 h-3.5 ${isExecuting ? 'animate-spin' : ''}`} />
-            {isExecuting ? 'Probing...' : 'Execute Authorized Recon'}
+            {isExecuting ? t('recon.probing') : t('recon.executeAuthorizedRecon')}
           </Button>
         </div>
       </form>
@@ -202,23 +205,23 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
       {/* Structured Table: Target | Command / Operation | Time | Output | Result */}
       <div className="space-y-2">
         <h4 className="text-xs font-bold text-primaryText uppercase tracking-wider">
-          Reconnaissance & Enumeration Audit Log ({reconRecords.length} entries)
+          {t('recon.reconnaissanceEnumerationAuditLogEntries', { count: reconRecords.length })}
         </h4>
 
         {reconRecords.length === 0 ? (
           <div className="p-8 text-center text-xs text-secondaryText border border-dashed border-shieldBorder rounded-lg">
-            No reconnaissance records logged yet. Enter a target domain or IP above to execute safe passive analysis.
+            {t('recon.noReconnaissanceRecordsLoggedYetEnter')}
           </div>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-shieldBorder">
             <table className="w-full text-left text-xs font-mono">
               <thead>
                 <tr className="border-b border-shieldBorder bg-secondaryBg text-secondaryText uppercase tracking-wider text-[10px]">
-                  <th className="py-2.5 px-3">Target</th>
-                  <th className="py-2.5 px-3">Command / Operation</th>
-                  <th className="py-2.5 px-3">Time (UTC)</th>
-                  <th className="py-2.5 px-3">Raw Output Summary</th>
-                  <th className="py-2.5 px-3">Investigative Interpretation</th>
+                  <th className="py-2.5 px-3">{t('common.target')}</th>
+                  <th className="py-2.5 px-3">{t('recon.commandOperation')}</th>
+                  <th className="py-2.5 px-3">{t('recon.timeUtc')}</th>
+                  <th className="py-2.5 px-3">{t('recon.rawOutputSummary')}</th>
+                  <th className="py-2.5 px-3">{t('recon.investigativeInterpretation')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-shieldBorder/50 bg-cardBg">
@@ -231,7 +234,7 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
                       {item.command}
                     </td>
                     <td className="py-2.5 px-3 text-secondaryText whitespace-nowrap text-[11px]">
-                      {new Date(item.timestamp).toLocaleTimeString()}
+                      {new Date(item.timestamp).toLocaleTimeString(dateLocale())}
                     </td>
                     <td className="py-2.5 px-3 max-w-xs">
                       <pre className="p-1.5 rounded bg-secondaryBg/60 text-[10px] text-primaryText overflow-x-auto whitespace-pre-wrap font-mono">
@@ -247,7 +250,7 @@ export const ReconnaissanceConsole: React.FC<ReconnaissanceConsoleProps> = ({
                       </div>
                       {item.investigator_notes && (
                         <div className="text-[10px] text-secondaryText font-sans">
-                          Notes: {item.investigator_notes}
+                          {t('recon.notes', { investigator_notes: item.investigator_notes })}
                         </div>
                       )}
                     </td>

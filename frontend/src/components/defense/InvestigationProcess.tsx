@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { Rich } from '../ui/Rich';
+import { useTranslation } from 'react-i18next';
 import { 
   CheckCircle2, 
   Circle, 
@@ -22,6 +24,7 @@ import { CrossCaseIntelligenceView } from '../cases/CrossCaseIntelligenceView';
 import { Badge } from '../ui/Badge';
 import { SimulatedBadge } from '../ui/SimulatedBadge';
 import { Button } from '../ui/Button';
+import { useLabel, currentLang } from '../../i18n';
 
 interface InvestigationProcessProps {
   caseData: Case;
@@ -54,11 +57,19 @@ const STAGES: StageMeta[] = [
 // Stages whose content below is invented
 const SAMPLE_STAGES = [2, 3, 4, 5, 6, 9, 10, 11, 12];
 
+/** Cuts on whole letters, so a Telugu or Hindi letter never loses its vowel sign. */
+const shorten = (text: string, max: number) => {
+  const letters = text.match(/\P{M}\p{M}*/gu) ?? [];
+  return letters.length > max ? `${letters.slice(0, max - 1).join('')}…` : text;
+};
+
 export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
   caseData,
   onCaseUpdated,
   onNavigateToTab
 }) => {
+  const label = useLabel();
+  const { t } = useTranslation();
   const [activeStageId, setActiveStageId] = useState<number>(1);
   const [stagesState, setStagesState] = useState<Record<string, any>>(
     caseData.investigation_process_stages || {}
@@ -121,7 +132,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({ status })
       });
@@ -130,14 +141,14 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
         const json = await res.json();
         const stages = { ...stagesState, [json.stage_key]: json.stage };
         setStagesState(stages);
-        setFeedback(`Stage ${stageId} marked as ${status.toUpperCase().replace('_', ' ')}.`);
+        setFeedback(t('process.stageMarkedAs', { stageId, status: label(status) }));
         onCaseUpdated({ ...caseData, investigation_process_stages: stages });
       } else {
-        const err = await res.json().catch(() => ({ detail: 'Failed to update stage' }));
-        setFeedback(`Error updating stage: ${err.detail}`);
+        const err = await res.json().catch(() => ({ detail: t('process.failedToUpdateStage') }));
+        setFeedback(t('process.errorUpdatingStage', { detail: err.detail }));
       }
     } catch (e: any) {
-      setFeedback(`Network error: ${e.message}`);
+      setFeedback(t('process.networkError', { message: e.message }));
     } finally {
       setIsUpdating(false);
     }
@@ -156,7 +167,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
         { port: 8080, protocol: 'TCP', state: 'open', service: 'HTTP-Alt', banner: 'CobaltStrike / Custom C2 Listener' },
       ];
       setScanResults(simulatedScan);
-      setFeedback('Simulated probe: the results below are sample data. No host was contacted and nothing was saved to the case.');
+      setFeedback(t('process.simulatedProbeNote'));
     } finally {
       setIsScanning(false);
     }
@@ -195,10 +206,10 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
             </span>
             <div>
               <h2 className="text-base sm:text-lg font-bold text-forestGreen">
-                12-Stage Cybercrime Investigation Process
+                {t('process.12StageCybercrimeInvestigationProcess')}
               </h2>
               <p className="text-xs text-secondaryText">
-                Guided training workflow for Case #{caseData.case_number}
+                {t('process.guidedTrainingWorkflowForCase', { case_number: caseData.case_number })}
               </p>
             </div>
           </div>
@@ -207,7 +218,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
         {/* Progress meter */}
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <span className="text-[10px] text-secondaryText font-mono uppercase tracking-wider block">Completed Stages</span>
+            <span className="text-[10px] text-secondaryText font-mono uppercase tracking-wider block">{t('process.completedStages')}</span>
             <span className="text-sm font-extrabold text-forestGreen font-mono">
               {STAGES.filter(s => getStageStatus(s.id) === 'completed').length} / 12
             </span>
@@ -239,7 +250,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
         {/* Left Column: 12-Stage Step Navigator */}
         <div className="lg:col-span-4 p-4 rounded-2xl bg-cardBg border border-shieldBorder shadow-card space-y-2">
           <div className="pb-2 border-b border-shieldBorder text-xs font-bold text-secondaryText uppercase tracking-wider">
-            Investigation Stages
+            {t('process.investigationStages')}
           </div>
           <div className="space-y-1 max-h-[680px] overflow-y-auto pr-1">
             {STAGES.map((s) => {
@@ -269,10 +280,10 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                     </span>
                     <div className="truncate">
                       <div className="font-semibold truncate flex items-center gap-1.5">
-                        <span className="font-mono text-[11px] text-secondaryText">S{s.id}.</span>
-                        <span className="truncate">{s.title}</span>
+                        <span className="font-mono text-[11px] text-secondaryText">{`S${s.id}.`}</span>
+                        <span className="truncate">{label(s.title)}</span>
                       </div>
-                      <div className="text-[10px] text-secondaryText truncate">{s.shortDesc}</div>
+                      <div className="text-[10px] text-secondaryText truncate">{label(s.shortDesc)}</div>
                     </div>
                   </div>
 
@@ -302,14 +313,14 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
               </span>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-mono font-bold text-forestGreen">STAGE {activeStage.id} OF 12</span>
+                  <span className="text-xs font-mono font-bold text-forestGreen">{t('process.stageOf12', { id: activeStage.id })}</span>
                   <Badge variant={activeStatus === 'completed' ? 'success' : activeStatus === 'in_progress' ? 'cyan' : 'neutral'}>
-                    {activeStatus.toUpperCase().replace('_', ' ')}
+                    {label(activeStatus)}
                   </Badge>
                   {isSampleStage && <SimulatedBadge />}
                 </div>
                 <h3 className="text-lg font-extrabold text-primaryText mt-0.5">
-                  {activeStage.title}
+                  {label(activeStage.title)}
                 </h3>
               </div>
             </div>
@@ -324,7 +335,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                   onClick={() => updateStageOnServer(activeStage.id, 'completed')}
                   className="text-xs font-semibold"
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Mark Stage Completed
+                  <CheckCircle2 className="w-3.5 h-3.5 mr-1" />{' '}{t('process.markStageCompleted')}
                 </Button>
               ) : (
                 <Button
@@ -334,7 +345,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                   onClick={() => updateStageOnServer(activeStage.id, 'in_progress')}
                   className="text-xs"
                 >
-                  Reopen Stage
+                  {t('process.reopenStage')}
                 </Button>
               )}
             </div>
@@ -342,7 +353,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
 
           {isSampleStage && (
             <p className="p-3 rounded-xl bg-statusYellowBg border border-statusYellowBorder text-xs text-statusYellowText">
-              The details in this stage are sample data for training. They are not findings from this case, and no outside system is contacted.
+              {t('process.theDetailsInThisStageAre')}
             </p>
           )}
 
@@ -350,31 +361,31 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 1 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                Verify jurisdiction, formal intake classification, affected technical perimeter, and establish initial evidentiary scope.
+                {t('process.verifyJurisdictionFormalIntakeClassificationAffected')}
               </p>
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-2">
-                  <span className="font-bold text-primaryText block uppercase text-[11px]">Primary Victim Entity</span>
+                  <span className="font-bold text-primaryText block uppercase text-[11px]">{t('process.primaryVictimEntity')}</span>
                   <p className="text-secondaryText font-mono">
-                    {caseData.complaint_reference_id ? `Citizen Complainant (Ref: ${caseData.complaint_reference_id})` : 'No data recorded'}
+                    {caseData.complaint_reference_id ? t('process.citizenComplainantRef', { complaint_reference_id: caseData.complaint_reference_id }) : t('common.noDataRecorded')}
                   </p>
                 </div>
                 <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-2">
-                  <span className="font-bold text-primaryText block uppercase text-[11px]">Statutory Category</span>
+                  <span className="font-bold text-primaryText block uppercase text-[11px]">{t('process.statutoryCategory')}</span>
                   <p className="text-secondaryText font-mono">
-                    {caseData.category?.replace(/_/g, ' ') || 'No data recorded'} (Priority: {caseData.severity})
+                    {t('process.categoryWithPriority', { category: label(caseData.category) || t('common.noDataRecorded'), severity: label(caseData.severity) })}
                   </p>
                 </div>
               </div>
 
               <div className="p-4 rounded-xl bg-secondaryBg/20 border border-shieldBorder space-y-3">
-                <span className="font-bold text-primaryText block uppercase text-[11px]">Triage Action Plan</span>
+                <span className="font-bold text-primaryText block uppercase text-[11px]">{t('process.triageActionPlan')}</span>
                 <ul className="list-disc list-inside space-y-1.5 text-secondaryText leading-relaxed">
-                  <li>Isolate perimeter segments associated with known C2 infrastructure.</li>
-                  <li>Verify write-block integrity of all digital evidence and physical storage devices.</li>
-                  <li>Extract network indicators (IPs, domains, hashes) for cross-correlation and defensive sinkholing.</li>
-                  <li>File statutory compliance disclosures with regulatory authorities within 24 hours.</li>
+                  <li>{t('process.isolatePerimeterSegmentsAssociatedWithKnown')}</li>
+                  <li>{t('process.verifyWriteBlockIntegrityOfAll')}</li>
+                  <li>{t('process.extractNetworkIndicatorsIpsDomainsHashes')}</li>
+                  <li>{t('process.fileStatutoryComplianceDisclosuresWithRegulatory')}</li>
                 </ul>
               </div>
             </div>
@@ -384,37 +395,37 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 2 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                What open-source research on a suspect could show. No lookup was made.
+                {t('process.whatOpenSourceResearchOnA')}
               </p>
 
               <div className="border border-shieldBorder rounded-xl overflow-hidden">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-secondaryBg text-secondaryText border-b border-shieldBorder text-[11px]">
                     <tr>
-                      <th className="p-3">Indicator</th>
-                      <th className="p-3">Type</th>
-                      <th className="p-3">Source / Intelligence Finding</th>
-                      <th className="p-3">Risk Level</th>
+                      <th className="p-3">{t('common.indicator')}</th>
+                      <th className="p-3">{t('process.type')}</th>
+                      <th className="p-3">{t('process.sourceIntelligenceFinding')}</th>
+                      <th className="p-3">{t('process.riskLevel')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-shieldBorder font-mono">
                     <tr>
                       <td className="p-3 text-primaryText font-bold">198.51.100.22</td>
-                      <td className="p-3 text-secondaryText">IPv4 (C2)</td>
-                      <td className="p-3 text-secondaryText">AS44122 (Bulletproof Hosting, St. Petersburg)</td>
-                      <td className="p-3"><Badge variant="critical">CRITICAL</Badge></td>
+                      <td className="p-3 text-secondaryText">{t('process.ipv4C2')}</td>
+                      <td className="p-3 text-secondaryText">{t('process.as44122BulletproofHostingStPetersburg')}</td>
+                      <td className="p-3"><Badge variant="critical">{t('process.critical')}</Badge></td>
                     </tr>
                     <tr>
-                      <td className="p-3 text-primaryText font-bold">update-syncer-corp.net</td>
-                      <td className="p-3 text-secondaryText">Domain</td>
-                      <td className="p-3 text-secondaryText">Registered 3 days before incident via PrivacyGuard</td>
-                      <td className="p-3"><Badge variant="critical">CRITICAL</Badge></td>
+                      <td className="p-3 text-primaryText font-bold">{t('common.updateSyncerCorpNet')}</td>
+                      <td className="p-3 text-secondaryText">{t('process.domain')}</td>
+                      <td className="p-3 text-secondaryText">{t('process.registered3DaysBeforeIncidentVia')}</td>
+                      <td className="p-3"><Badge variant="critical">{t('process.critical')}</Badge></td>
                     </tr>
                     <tr>
-                      <td className="p-3 text-primaryText font-bold">quickrefunder99@okaxis</td>
-                      <td className="p-3 text-secondaryText">UPI VPA</td>
-                      <td className="p-3 text-secondaryText">Beneficiary wallet linked to multiple cyber complaints</td>
-                      <td className="p-3"><Badge variant="warning">HIGH</Badge></td>
+                      <td className="p-3 text-primaryText font-bold">{t('common.quickrefunder99Okaxis')}</td>
+                      <td className="p-3 text-secondaryText">{t('process.upiVpa')}</td>
+                      <td className="p-3 text-secondaryText">{t('process.beneficiaryWalletLinkedToMultipleCyber')}</td>
+                      <td className="p-3"><Badge variant="warning">{t('common.high2')}</Badge></td>
                     </tr>
                   </tbody>
                 </table>
@@ -426,18 +437,18 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 3 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                Practise reading a port scan. No host is contacted: the results are sample data.
+                {t('process.practiseReadingAPortScanNo')}
               </p>
 
               {/* Scope control */}
               <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-3">
                 <div className="flex items-center gap-2 text-statusYellowText font-semibold text-[11px] uppercase">
                   <AlertTriangle className="w-4 h-4" />
-                  Simulation only: the target is not contacted
+                  {t('process.simulationOnlyTheTargetIsNot')}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] text-secondaryText mb-1">Target Host / IP</label>
+                    <label className="block text-[11px] text-secondaryText mb-1">{t('process.targetHostIp')}</label>
                     <input
                       type="text"
                       value={scanTarget}
@@ -446,7 +457,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-secondaryText mb-1">Port Range</label>
+                    <label className="block text-[11px] text-secondaryText mb-1">{t('process.portRange')}</label>
                     <input
                       type="text"
                       value={portRange}
@@ -462,7 +473,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                       onClick={handleRunPortScan}
                       className="w-full text-xs font-semibold gap-1.5"
                     >
-                      <Play className="w-3.5 h-3.5" /> Run Simulated Probe
+                      <Play className="w-3.5 h-3.5" />{' '}{t('process.runSimulatedProbe')}
                     </Button>
                   </div>
                 </div>
@@ -471,17 +482,17 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
               {/* Port scan results table */}
               <div className="border border-shieldBorder rounded-xl overflow-hidden">
                 <div className="p-3 bg-secondaryBg border-b border-shieldBorder flex items-center justify-between">
-                  <span className="font-bold text-primaryText text-[11px] uppercase flex flex-wrap items-center gap-2">Sample Probe Results ({scanResults.length}) <SimulatedBadge /></span>
-                  <span className="text-[10px] text-secondaryText font-mono">Target: {scanTarget}</span>
+                  <span className="font-bold text-primaryText text-[11px] uppercase flex flex-wrap items-center gap-2">{t('process.sampleProbeResults', { count: scanResults.length })}{' '}<SimulatedBadge /></span>
+                  <span className="text-[10px] text-secondaryText font-mono">{t('process.target', { scanTarget })}</span>
                 </div>
                 <table className="w-full text-left text-xs">
                   <thead className="bg-secondaryBg/40 text-secondaryText border-b border-shieldBorder text-[10px] font-mono uppercase">
                     <tr>
-                      <th className="p-2.5">Port</th>
-                      <th className="p-2.5">Proto</th>
-                      <th className="p-2.5">State</th>
-                      <th className="p-2.5">Service</th>
-                      <th className="p-2.5">Banner / Footprint</th>
+                      <th className="p-2.5">{t('process.port')}</th>
+                      <th className="p-2.5">{t('process.proto')}</th>
+                      <th className="p-2.5">{t('process.state')}</th>
+                      <th className="p-2.5">{t('process.service')}</th>
+                      <th className="p-2.5">{t('process.bannerFootprint')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-shieldBorder font-mono">
@@ -493,11 +504,11 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                             r.state === 'open' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-secondaryBg text-secondaryText'
                           }`}>
-                            {r.state.toUpperCase()}
+                            {label(r.state)}
                           </span>
                         </td>
                         <td className="p-2.5 text-primaryText">{r.service}</td>
-                        <td className="p-2.5 text-secondaryText text-[11px] truncate max-w-xs">{r.banner}</td>
+                        <td className="p-2.5 text-secondaryText text-[11px] truncate max-w-xs">{label(r.banner)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -510,26 +521,26 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 4 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                What a closer look at a suspect's services could show.
+                {t('process.whatACloserLookAtA')}
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-2">
-                  <span className="font-bold text-primaryText block uppercase text-[11px]">HTTP/HTTPS Endpoints</span>
+                  <span className="font-bold text-primaryText block uppercase text-[11px]">{t('process.httpHttpsEndpoints')}</span>
                   <ul className="space-y-1 font-mono text-[11px] text-secondaryText">
-                    <li>• GET /auth/login (Phishing Credential Collector)</li>
-                    <li>• POST /api/v1/heartbeat (C2 Beacon Endpoint)</li>
-                    <li>• GET /download/dropper.bin (Stage 2 Payload)</li>
+                    <li>{t('process.getAuthLoginPhishingCredentialCollector')}</li>
+                    <li>{t('process.postApiV1HeartbeatC2Beacon')}</li>
+                    <li>{t('process.getDownloadDropperBinStage2')}</li>
                   </ul>
                 </div>
 
                 <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-2">
-                  <span className="font-bold text-primaryText block uppercase text-[11px]">TLS / SSL Certificate Data</span>
+                  <span className="font-bold text-primaryText block uppercase text-[11px]">{t('process.tlsSslCertificateData')}</span>
                   <p className="font-mono text-[11px] text-secondaryText">
-                    CN: update-syncer-corp.net<br />
-                    Issuer: Let's Encrypt R3<br />
-                    SANs: update-syncer-corp.net, c2.update-syncer-corp.net<br />
-                    Serial: 04:A2:18:99:FF:31:0C
+                    {t('process.cnUpdateSyncerCorpNet')}<br />
+                    {t('process.issuerLetsEncryptR3')}<br />
+                    {t('process.sansUpdateSyncerCorpNetC2')}<br />
+                    {t('process.serial04A21899Ff')}
                   </p>
                 </div>
               </div>
@@ -540,36 +551,36 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 5 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                Two publicly known vulnerabilities, shown as examples. They were not found in this case.
+                {t('process.twoPubliclyKnownVulnerabilitiesShownAs')}
               </p>
 
               <div className="space-y-3">
                 <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-electricCyan text-xs">CVE-2024-21413</span>
-                      <Badge variant="critical">CVSS 9.8</Badge>
-                      <span className="text-secondaryText text-[11px]">Microsoft Outlook Moniker Vulnerability</span>
+                      <span className="font-mono font-bold text-electricCyan text-xs">{t('process.cve202421413')}</span>
+                      <Badge variant="critical">{t('process.cvss98')}</Badge>
+                      <span className="text-secondaryText text-[11px]">{t('process.microsoftOutlookMonikerVulnerability')}</span>
                     </div>
                     <p className="text-secondaryText text-[11px] mt-1">
-                      Enables remote code execution via preview of crafted URL monikers bypassing Protected View.
+                      {t('process.enablesRemoteCodeExecutionViaPreview')}
                     </p>
                   </div>
-                  <Button size="sm" variant="secondary" className="text-xs shrink-0">Remediation Patch</Button>
+                  <Button size="sm" variant="secondary" className="text-xs shrink-0">{t('process.remediationPatch')}</Button>
                 </div>
 
                 <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-electricCyan text-xs">CVE-2023-38831</span>
-                      <Badge variant="critical">CVSS 7.8</Badge>
-                      <span className="text-secondaryText text-[11px]">WinRAR File Extension Spoofing</span>
+                      <span className="font-mono font-bold text-electricCyan text-xs">{t('process.cve202338831')}</span>
+                      <Badge variant="critical">{t('process.cvss78')}</Badge>
+                      <span className="text-secondaryText text-[11px]">{t('process.winrarFileExtensionSpoofing')}</span>
                     </div>
                     <p className="text-secondaryText text-[11px] mt-1">
-                      Exploits file extension parsing inside ZIP/RAR archives to execute decoy payload.
+                      {t('process.exploitsFileExtensionParsingInsideZip')}
                     </p>
                   </div>
-                  <Button size="sm" variant="secondary" className="text-xs shrink-0">Remediation Patch</Button>
+                  <Button size="sm" variant="secondary" className="text-xs shrink-0">{t('process.remediationPatch')}</Button>
                 </div>
               </div>
             </div>
@@ -580,14 +591,14 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
             <div className="space-y-4 text-xs">
               <div className="flex items-center justify-between">
                 <p className="text-secondaryText">
-                  Sample attack chain. Click a node to see its details.
+                  {t('process.sampleAttackChainClickANode')}
                 </p>
                 <div className="flex items-center gap-3 text-[10px] font-mono">
                   <span className="flex items-center gap-1.5 text-secondaryText">
-                    <span className="w-3 h-1 bg-[#3D5A45] dark:bg-[#789A80] rounded inline-block" /> Direct step
+                    <span className="w-3 h-1 bg-[#3D5A45] dark:bg-[#789A80] rounded inline-block" />{' '}{t('process.directStep')}
                   </span>
                   <span className="flex items-center gap-1.5 text-secondaryText">
-                    <span className="w-3 h-1 bg-[#8A5609] dark:bg-[#E2B65F] rounded inline-block" /> Assumed step
+                    <span className="w-3 h-1 bg-[#8A5609] dark:bg-[#E2B65F] rounded inline-block" />{' '}{t('process.assumedStep')}
                   </span>
                 </div>
               </div>
@@ -640,7 +651,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                           className="text-secondaryText font-mono"
                           fontSize="9"
                         >
-                          {n.label.slice(0, 16)}
+                          {shorten(label(n.label), 18)}
                         </text>
                       </g>
                     );
@@ -652,15 +663,15 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                   <div className="mt-4 p-4 rounded-xl bg-cardBg border border-shieldBorder space-y-2 animate-in fade-in">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-forestGreen text-xs">{selectedNode.id.toUpperCase()}: {selectedNode.label}</span>
-                        <Badge variant="cyan">{selectedNode.risk}</Badge>
+                        <span className="font-mono font-bold text-forestGreen text-xs">{selectedNode.id.toUpperCase()}: {label(selectedNode.label)}</span>
+                        <Badge variant="cyan">{label(selectedNode.risk)}</Badge>
                       </div>
-                      <span className="text-[10px] text-secondaryText font-mono">Node Type: {selectedNode.type}</span>
+                      <span className="text-[10px] text-secondaryText font-mono">{t('process.nodeType', { type: label(selectedNode.type) })}</span>
                     </div>
-                    <p className="text-secondaryText text-xs leading-relaxed">{selectedNode.details}</p>
+                    <p className="text-secondaryText text-xs leading-relaxed">{label(selectedNode.details)}</p>
                     <div className="flex flex-wrap gap-4 pt-1 text-[11px] font-mono text-secondaryText border-t border-shieldBorder/60">
-                      <span><strong>Network IP:</strong> {selectedNode.ip}</span>
-                      {selectedNode.firstSeen && <span><strong>First seen (sample):</strong> {selectedNode.firstSeen}</span>}
+                      <span><strong>{t('process.networkIp')}</strong> {selectedNode.ip}</span>
+                      {selectedNode.firstSeen && <span><strong>{t('process.firstSeenSample')}</strong> {label(selectedNode.firstSeen)}</span>}
                     </div>
                   </div>
                 )}
@@ -675,30 +686,30 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 8 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                Order of events in the incident.
+                {t('process.orderOfEventsInTheIncident')}
               </p>
 
               <div className="border border-shieldBorder rounded-xl overflow-hidden">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-secondaryBg text-secondaryText border-b border-shieldBorder text-[10px] font-mono uppercase">
                     <tr>
-                      <th className="p-3">Timestamp (UTC)</th>
-                      <th className="p-3">Observed Event</th>
-                      <th className="p-3">Source Evidence</th>
-                      <th className="p-3">Status</th>
+                      <th className="p-3">{t('process.timestampUtc')}</th>
+                      <th className="p-3">{t('process.observedEvent')}</th>
+                      <th className="p-3">{t('process.sourceEvidence')}</th>
+                      <th className="p-3">{t('common.status')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-shieldBorder font-mono">
                     {timelineItems.map((item) => (
                       <tr key={item.id} className="hover:bg-secondaryBg/20">
                         <td className="p-3 text-secondaryText font-bold">{item.time}</td>
-                        <td className="p-3 text-primaryText font-sans">{item.event}</td>
-                        <td className="p-3 text-secondaryText">{item.source}</td>
+                        <td className="p-3 text-primaryText font-sans">{label(item.event)}</td>
+                        <td className="p-3 text-secondaryText">{label(item.source)}</td>
                         <td className="p-3">
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                             item.status === 'Verified' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-300'
                           }`}>
-                            {item.status}
+                            {label(item.status)}
                           </span>
                         </td>
                       </tr>
@@ -713,23 +724,23 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 9 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                How findings could be written up.
+                {t('process.howFindingsCouldBeWrittenUp')}
               </p>
 
               <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-3">
-                <span className="font-bold text-primaryText block uppercase text-[11px]">Sample Findings</span>
+                <span className="font-bold text-primaryText block uppercase text-[11px]">{t('process.sampleFindings')}</span>
                 <ul className="space-y-2 text-secondaryText leading-relaxed">
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                    <span>Spearphishing delivery executed via decoy PDF invoice communicating with unauthorized C2 infrastructure.</span>
+                    <span>{t('process.spearphishingDeliveryExecutedViaDecoyPdf')}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                    <span>The evidence files still match the hashes recorded when they were added.</span>
+                    <span>{t('process.theEvidenceFilesStillMatchThe')}</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                    <span>Adversary infrastructure identified on bulletproof hosting provider ASN 44122 without legitimate business purpose.</span>
+                    <span>{t('process.adversaryInfrastructureIdentifiedOnBulletproofHosting')}</span>
                   </li>
                 </ul>
               </div>
@@ -740,28 +751,28 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 10 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                Steps a team could take. ThreatShield does not carry them out.
+                {t('process.stepsATeamCouldTakeThreatshield')}
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-2">
-                  <span className="font-bold text-primaryText block uppercase text-[11px]">Example Countermeasures</span>
+                  <span className="font-bold text-primaryText block uppercase text-[11px]">{t('process.exampleCountermeasures')}</span>
                   <div className="space-y-1.5 font-mono text-[11px]">
                     <div className="p-2 rounded bg-cardBg border border-shieldBorder text-emerald-400 flex items-center justify-between">
-                      <span>DROP IP 198.51.100.22/32</span>
-                      <span className="text-[10px] text-secondaryText">Example</span>
+                      <span>{t('process.dropIp1985110022')}</span>
+                      <span className="text-[10px] text-secondaryText">{t('process.example')}</span>
                     </div>
                     <div className="p-2 rounded bg-cardBg border border-shieldBorder text-emerald-400 flex items-center justify-between">
-                      <span>SINKHOLE update-syncer-corp.net</span>
-                      <span className="text-[10px] text-secondaryText">Example</span>
+                      <span>{t('process.sinkholeUpdateSyncerCorpNet')}</span>
+                      <span className="text-[10px] text-secondaryText">{t('process.example')}</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-2">
-                  <span className="font-bold text-primaryText block uppercase text-[11px]">Contacting the Bank</span>
+                  <span className="font-bold text-primaryText block uppercase text-[11px]">{t('process.contactingTheBank')}</span>
                   <p className="text-secondaryText leading-relaxed">
-                    An investigator could ask the bank to freeze <code>quickrefunder99@okaxis</code>. ThreatShield has not sent any request.
+                    <Rich text={t('process.askTheBankToFreeze', { upi: 'quickrefunder99@okaxis' })} />
                   </p>
                 </div>
               </div>
@@ -772,19 +783,19 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 11 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                What a supervisor's review note could look like. It is not a sign-off of this case.
+                {t('process.whatASupervisorsReviewNoteCould')}
               </p>
 
               <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-primaryText block uppercase text-[11px]">Sample Review Note</span>
-                  <Badge variant="neutral">Not a sign-off</Badge>
+                  <span className="font-bold text-primaryText block uppercase text-[11px]">{t('process.sampleReviewNote')}</span>
+                  <Badge variant="neutral">{t('process.notASignOff')}</Badge>
                 </div>
                 <div className="p-3 rounded-lg bg-cardBg border border-shieldBorder text-secondaryText leading-relaxed italic">
-                  “Please check the indicators against the original logs before you finish the report.”
+                  {t('process.pleaseCheckTheIndicatorsAgainstThe')}
                 </div>
                 <div className="flex justify-between items-center text-[10px] text-secondaryText font-mono">
-                  <span>Example text, not written by a supervisor</span>
+                  <span>{t('process.exampleTextNotWrittenByA')}</span>
                 </div>
               </div>
             </div>
@@ -794,27 +805,27 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 12 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                Things to check before closing a case. Ticks are not saved.
+                {t('process.thingsToCheckBeforeClosingA')}
               </p>
 
               <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-3">
-                <span className="font-bold text-primaryText block uppercase text-[11px]">Practice Closure Checklist</span>
+                <span className="font-bold text-primaryText block uppercase text-[11px]">{t('process.practiceClosureChecklist')}</span>
                 <div className="space-y-2">
                   <label className="flex items-center gap-2 text-primaryText">
                     <input type="checkbox" className="rounded border-shieldBorder text-electricCyan" />
-                    <span>Check that every evidence file still matches its recorded hash</span>
+                    <span>{t('process.checkThatEveryEvidenceFileStill')}</span>
                   </label>
                   <label className="flex items-center gap-2 text-primaryText">
                     <input type="checkbox" className="rounded border-shieldBorder text-electricCyan" />
-                    <span>Check the attack path and indicators against the evidence</span>
+                    <span>{t('process.checkTheAttackPathAndIndicators')}</span>
                   </label>
                   <label className="flex items-center gap-2 text-primaryText">
                     <input type="checkbox" className="rounded border-shieldBorder text-electricCyan" />
-                    <span>Check that containment and bank requests were made outside ThreatShield</span>
+                    <span>{t('process.checkThatContainmentAndBankRequests')}</span>
                   </label>
                   <label className="flex items-center gap-2 text-primaryText">
                     <input type="checkbox" className="rounded border-shieldBorder text-electricCyan" />
-                    <span>Get the supervisor's approval</span>
+                    <span>{t('process.getTheSupervisorsApproval')}</span>
                   </label>
                 </div>
               </div>
@@ -822,9 +833,9 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
               {onNavigateToTab && (
                 <div className="p-4 rounded-xl bg-[#EBF0E7] dark:bg-[#222C25] border border-shieldBorder flex items-center justify-between gap-3">
                   <div>
-                    <h4 className="font-bold text-forestGreen">Proceed to Final Judicial Report</h4>
+                    <h4 className="font-bold text-forestGreen">{t('process.proceedToFinalJudicialReport')}</h4>
                     <p className="text-secondaryText text-[11px]">
-                      Access the full 15-section judicial report generator and export standards-compliant PDF dossier.
+                      {t('process.accessTheFull15SectionJudicial')}
                     </p>
                   </div>
                   <Button
@@ -833,7 +844,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                     onClick={() => onNavigateToTab('reports')}
                     className="shrink-0 text-xs font-semibold gap-1.5"
                   >
-                    Open Tab 10: Reports <ChevronRight className="w-3.5 h-3.5" />
+                    {t('process.openTab10Reports')}{' '}<ChevronRight className="w-3.5 h-3.5" />
                   </Button>
                 </div>
               )}
@@ -849,10 +860,10 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
               onClick={() => setActiveStageId(prev => Math.max(1, prev - 1))}
               className="text-xs"
             >
-              Previous Stage
+              {t('process.previousStage')}
             </Button>
             <div className="text-[11px] text-secondaryText font-mono">
-              Stage {activeStageId} of 12
+              {t('process.stageOf122', { activeStageId })}
             </div>
             <Button
               size="sm"
@@ -861,7 +872,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
               onClick={() => setActiveStageId(prev => Math.min(12, prev + 1))}
               className="text-xs"
             >
-              Next Stage
+              {t('process.nextStage')}
             </Button>
           </div>
 

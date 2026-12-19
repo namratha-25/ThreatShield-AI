@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   Clock, 
   Calendar, 
@@ -9,6 +10,7 @@ import { Case } from '../../types';
 import { Card } from '../ui/Card';
 import { SimulatedBadge } from '../ui/SimulatedBadge';
 import { Badge } from '../ui/Badge';
+import { useLabel, dateLocale } from '../../i18n';
 
 interface TimelineEvent {
   id: string;
@@ -21,6 +23,8 @@ interface TimelineEvent {
 }
 
 export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseData }) => {
+  const label = useLabel();
+  const { t } = useTranslation();
   const [phaseFilter, setPhaseFilter] = useState<string>('all');
 
   // Only the registration comes from the case. The rest shows how an investigation can run.
@@ -31,8 +35,8 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
       id: 'evt-01',
       timestamp: new Date(baseDate.getTime() - 86400000 * 2).toISOString(),
       phase: 'Intake',
-      title: 'Incident happens',
-      description: 'The victim is contacted by the scammer.',
+      title: t('tline.incidentHappens'),
+      description: t('tline.theVictimIsContactedByThe'),
       actor: 'Victim',
       simulated: true
     },
@@ -40,8 +44,8 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
       id: 'evt-02',
       timestamp: baseDate.toISOString(),
       phase: 'Intake',
-      title: 'Case registered',
-      description: `Case ${caseData.case_number} was registered in ThreatShield. Severity: ${caseData.severity.toUpperCase()}. Category: ${caseData.category || 'not recorded'}.`,
+      title: t('tline.caseRegistered'),
+      description: t('tline.caseWasRegisteredInThreatshieldSeverity', { case_number: caseData.case_number, severity: label(caseData.severity), category: label(caseData.category || 'not recorded') }),
       actor: 'ThreatShield',
       simulated: false
     },
@@ -49,8 +53,8 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
       id: 'evt-03',
       timestamp: new Date(baseDate.getTime() + 3600000 * 2).toISOString(),
       phase: 'Command',
-      title: 'Case assigned',
-      description: 'A supervisor assigns the case to an investigator.',
+      title: t('tline.caseAssigned'),
+      description: t('tline.aSupervisorAssignsTheCaseTo'),
       actor: 'Supervisor',
       simulated: true
     },
@@ -58,8 +62,8 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
       id: 'evt-04',
       timestamp: new Date(baseDate.getTime() + 3600000 * 5).toISOString(),
       phase: 'Evidence',
-      title: 'Evidence added and hashed',
-      description: 'Evidence is copied, and its SHA-256 hash is recorded so that later changes can be noticed.',
+      title: t('tline.evidenceAddedAndHashed'),
+      description: t('tline.evidenceIsCopiedAndItsSha'),
       actor: 'Investigator',
       simulated: true
     },
@@ -67,8 +71,8 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
       id: 'evt-05',
       timestamp: new Date(baseDate.getTime() + 3600000 * 12).toISOString(),
       phase: 'Analysis',
-      title: 'Suspect details researched',
-      description: 'The investigator looks up the suspect addresses, links and accounts.',
+      title: t('tline.suspectDetailsResearched'),
+      description: t('tline.theInvestigatorLooksUpTheSuspect'),
       actor: 'Investigator',
       simulated: true
     },
@@ -76,8 +80,8 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
       id: 'evt-06',
       timestamp: new Date(baseDate.getTime() + 3600000 * 24).toISOString(),
       phase: 'Analysis',
-      title: 'Attack path drawn up',
-      description: 'The steps of the attack are put in order, from the first message to the payment.',
+      title: t('tline.attackPathDrawnUp'),
+      description: t('tline.theStepsOfTheAttackAre'),
       actor: 'Investigator',
       simulated: true
     },
@@ -85,17 +89,17 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
       id: 'evt-07',
       timestamp: new Date(baseDate.getTime() + 3600000 * 30).toISOString(),
       phase: 'Containment',
-      title: 'Containment requested',
-      description: 'The team asks for links to be blocked and for the bank to be informed. ThreatShield does not do this itself.',
-      actor: 'SOC team',
+      title: t('tline.containmentRequested'),
+      description: t('tline.theTeamAsksForLinksTo'),
+      actor: t('tline.socTeam'),
       simulated: true
     },
     {
       id: 'evt-08',
       timestamp: new Date(baseDate.getTime() + 3600000 * 48).toISOString(),
       phase: 'Reporting',
-      title: 'Report prepared',
-      description: 'The investigator prepares the case report for review.',
+      title: t('tline.reportPrepared'),
+      description: t('tline.theInvestigatorPreparesTheCaseReport'),
       actor: 'Investigator',
       simulated: true
     }
@@ -131,15 +135,15 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-base font-extrabold text-forestGreen tracking-tight">
-                Example Investigation Timeline
+                {t('tline.exampleInvestigationTimeline')}
               </h3>
               <Badge variant="cyan" className="font-mono text-[10px]">
-                {filteredEvents.length} Events
+                {t('tline.events', { count: filteredEvents.length })}
               </Badge>
               <SimulatedBadge />
             </div>
             <p className="text-xs text-secondaryText mt-0.5">
-              Shows how an investigation can run. Only the case registration is a real event; the other steps and times are examples.
+              {t('tline.showsHowAnInvestigationCanRun')}
             </p>
           </div>
         </div>
@@ -158,7 +162,7 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
                   : 'bg-secondaryBg text-secondaryText hover:text-primaryText border border-shieldBorder'
               }`}
             >
-              {p === 'all' ? 'All Phases' : p}
+              {p === 'all' ? t('tline.allPhases') : label(p)}
             </button>
           ))}
         </div>
@@ -178,7 +182,7 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-shieldBorder/60 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${getPhaseColor(evt.phase)}`}>
-                    {evt.phase.toUpperCase()}
+                    {label(evt.phase)}
                   </span>
                   <span className="font-bold text-forestGreen text-sm">
                     {evt.title}
@@ -188,11 +192,11 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
                 <div className="flex items-center gap-3 text-secondaryText font-mono text-[11px]">
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5 text-secondaryText" />
-                    {new Date(evt.timestamp).toLocaleString()}{evt.simulated && ' (example)'}
+                    {new Date(evt.timestamp).toLocaleString(dateLocale())}{evt.simulated && t('tline.example')}
                   </span>
                   <span className="flex items-center gap-1">
                     <User className="w-3.5 h-3.5 text-secondaryText" />
-                    {evt.actor}
+                    {label(evt.actor)}
                   </span>
                 </div>
               </div>

@@ -52,7 +52,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
       const token = localStorage.getItem('token') || localStorage.getItem('threatshield_token');
       const url = filterUnreadOnly ? '/api/notifications?unread_only=true' : '/api/notifications';
       const res = await fetch(url, {
-        headers: { 'Accept-Language': currentLang(), ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { 'Accept-Language': currentLang(), ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (res.ok) {
         const data = await res.json();
@@ -70,7 +70,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
       const token = localStorage.getItem('token') || localStorage.getItem('threatshield_token');
       const res = await fetch(`/api/notifications/${id}/read`, {
         method: 'PATCH',
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (res.ok) {
         setNotifications(prev =>
@@ -90,7 +90,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
       const token = localStorage.getItem('token') || localStorage.getItem('threatshield_token');
       const res = await fetch('/api/notifications/mark-all-read', {
         method: 'POST',
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (res.ok) {
         setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
@@ -137,7 +137,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="relative p-2 rounded-xl bg-secondaryBg hover:bg-cardBg border border-shieldBorder text-secondaryText hover:text-primaryText transition flex items-center justify-center focus:outline-none focus:ring-1 focus:ring-electricCyan"
-        title={onSelectAlert ? t('bell.notifications') : 'Case Notifications & Supervisor Directives'}
+        title={onSelectAlert ? t('bell.notifications') : t('bell.caseNotificationsSupervisorDirectives')}
         aria-label={t('bell.notificationsUnread', { unreadCount })}
         aria-expanded={isOpen}
       >
@@ -247,7 +247,7 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({ onSe
 
           {/* Footer */}
           <div className="p-2 border-t border-shieldBorder bg-secondaryBg/40 text-center text-[10px] text-secondaryText font-mono">
-            {onSelectAlert ? t('bell.selectAScamAlertToRead') : 'Directives & Assignment Updates Sync Live'}
+            {onSelectAlert ? t('bell.selectAScamAlertToRead') : t('bell.directivesAssignmentUpdatesSyncLive')}
           </div>
         </div>
       )}

@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { Rich } from '../components/ui/Rich';
+import { useTranslation } from 'react-i18next';
 import { 
   Shield, 
   Search, 
@@ -47,8 +49,11 @@ import { PersonnelProfileCard } from '../components/layout/PersonnelProfileCard'
 import { InvestigationTimelineView } from '../components/defense/InvestigationTimelineView';
 import { CrossCaseIntelligenceView } from '../components/cases/CrossCaseIntelligenceView';
 import { errorText } from '../api/client';
+import { useLabel, dateLocale, currentLang } from '../i18n';
 
 export const DefensePortal: React.FC = () => {
+  const label = useLabel();
+  const { t } = useTranslation();
   const { user } = useAuth();
 
   const [cases, setCases] = useState<Case[]>([]);
@@ -91,7 +96,7 @@ export const DefensePortal: React.FC = () => {
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('threatshield_token');
       const res = await fetch('/api/cases?portal_type=cyber_defense', {
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (res.ok) {
         const data = await res.json();
@@ -115,7 +120,7 @@ export const DefensePortal: React.FC = () => {
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('threatshield_token');
       const res = await fetch(`/api/cases/${caseId}`, {
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (res.ok) {
         const cdata = await res.json();
@@ -133,7 +138,7 @@ export const DefensePortal: React.FC = () => {
       const token = localStorage.getItem('token') || localStorage.getItem('threatshield_token');
       const res = await fetch(`/api/cases/${caseId}/acknowledge`, {
         method: 'POST',
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (res.ok) {
         const data = await res.json();
@@ -151,7 +156,7 @@ export const DefensePortal: React.FC = () => {
     e.preventDefault();
     if (!selectedCase) return;
     if (!statusReason.trim()) {
-      setStatusError('Mandatory audit justification reason is required.');
+      setStatusError(t('defense.mandatoryAuditJustificationReasonIsRequired'));
       return;
     }
 
@@ -164,7 +169,7 @@ export const DefensePortal: React.FC = () => {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
           status: newStatus,
@@ -173,8 +178,8 @@ export const DefensePortal: React.FC = () => {
       });
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ detail: 'Failed to update status' }));
-        throw new Error(errorText(err.detail, 'Status update failed'));
+        const err = await res.json().catch(() => ({ detail: t('common.failedToUpdateStatus') }));
+        throw new Error(errorText(err.detail, t('defense.statusUpdateFailed')));
       }
 
       const data = await res.json();
@@ -183,7 +188,7 @@ export const DefensePortal: React.FC = () => {
       setStatusReason('');
       await fetchCases();
     } catch (err: any) {
-      setStatusError(err.message || 'Status transition error');
+      setStatusError(err.message || t('defense.statusTransitionError'));
     } finally {
       setIsUpdatingStatus(false);
     }
@@ -202,7 +207,7 @@ export const DefensePortal: React.FC = () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
           action_type: containmentAction,
@@ -213,7 +218,7 @@ export const DefensePortal: React.FC = () => {
 
       if (res.ok) {
         const data = await res.json();
-        setContainmentFeedback(data.message || 'Simulated action saved to this case.');
+        setContainmentFeedback(data.message || t('defense.simulatedActionSavedToThisCase'));
         setContainmentTarget('');
         if (data.case) setSelectedCase(data.case);
         await fetchCases();
@@ -259,22 +264,22 @@ export const DefensePortal: React.FC = () => {
               <BrandLogo size="xs" showTagline={false} />
               <span className="text-secondaryText/40">•</span>
               <Badge variant="cyan" className="font-mono text-[10px]">
-                {user?.role === 'soc_analyst' ? 'Tier-1 SOC' : user?.role === 'supervisor' ? 'Command Desk' : 'Lead Investigation'}
+                {user?.role === 'soc_analyst' ? t('defense.tier1Soc') : user?.role === 'supervisor' ? t('defense.commandDesk') : t('defense.leadInvestigation')}
               </Badge>
             </div>
             <h1 className="text-xl sm:text-2xl font-brand font-extrabold text-forestGreen tracking-tight">
               {user?.role === 'soc_analyst'
-                ? 'SOC Security Operations & Threat Triage'
+                ? t('defense.socSecurityOperationsThreatTriage')
                 : user?.role === 'supervisor'
-                ? 'Supervisory Command & Department Oversight'
-                : 'AI Cyber Defense & Investigation Portal'}
+                ? t('defense.supervisoryCommandDepartmentOversight')
+                : t('defense.aiCyberDefenseInvestigationPortal')}
             </h1>
             <p className="text-xs text-secondaryText mt-0.5">
               {user?.role === 'soc_analyst'
-                ? 'Sample Alert Queue, Log Analysis & Escalation Practice'
+                ? t('defense.sampleAlertQueueLogAnalysisEscalation')
                 : user?.role === 'supervisor'
-                ? 'Caseload Balancing, Officer Assignment, Directive Enforcement & Final Dossier Closure'
-                : '12-Stage Guided Investigation, Evidence Vault, AI Co-Pilot & 15-Section Reporting'}
+                ? t('defense.caseloadBalancingOfficerAssignmentDirectiveEnforcement')
+                : t('defense.guidedInvestigationEvidenceVaultAndReports')}
             </p>
           </div>
         </div>
@@ -296,7 +301,7 @@ export const DefensePortal: React.FC = () => {
                 </span>
               </div>
               <span className="text-[10px] text-secondaryText font-mono uppercase block">
-                {user?.department || (user?.role === 'supervisor' ? 'Supervisory Command' : user?.role === 'soc_analyst' ? 'SOC Operations Center' : 'Cyber Defense & Triage Unit')}
+                {label(user?.department) || (user?.role === 'supervisor' ? t('defense.supervisoryCommand') : user?.role === 'soc_analyst' ? t('defense.socOperationsCenter') : t('defense.cyberDefenseTriageUnit'))}
               </span>
             </div>
           </div>
@@ -328,7 +333,7 @@ export const DefensePortal: React.FC = () => {
               }`}
             >
               <Briefcase className="w-4 h-4 shrink-0" />
-              <span>Active Investigation Dockets ({cases.length})</span>
+              <span>{t('defense.activeInvestigationDockets', { count: cases.length })}</span>
             </button>
           )}
           
@@ -343,7 +348,7 @@ export const DefensePortal: React.FC = () => {
               }`}
             >
               <Activity className="w-4 h-4 shrink-0" />
-              <span>SOC Security Monitoring & Ingress</span>
+              <span>{t('defense.socSecurityMonitoringIngress')}</span>
             </button>
           )}
 
@@ -358,7 +363,7 @@ export const DefensePortal: React.FC = () => {
               }`}
             >
               <ShieldCheck className="w-4 h-4 shrink-0" />
-              <span>Supervisory Command Desk</span>
+              <span>{t('defense.supervisoryCommandDesk')}</span>
             </button>
           )}
 
@@ -372,7 +377,7 @@ export const DefensePortal: React.FC = () => {
             }`}
           >
             <MessageSquare className="w-4 h-4 shrink-0" />
-            <span>Internal Staff Channel</span>
+            <span>{t('defense.internalStaffChannel')}</span>
           </button>
         </div>
       )}
@@ -399,7 +404,7 @@ export const DefensePortal: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by case #, title, suspect, or asset..."
+                placeholder={t('defense.searchByCaseTitleSuspectOr')}
                 className="w-full pl-9 pr-4 py-2 rounded-xl bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan"
               />
             </div>
@@ -407,12 +412,12 @@ export const DefensePortal: React.FC = () => {
             {/* Filter Pills */}
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               {[
-                { id: 'all', label: 'All Cases' },
-                { id: 'new', label: 'Newly Assigned' },
-                { id: 'active', label: 'Under Investigation' },
-                { id: 'awaiting', label: 'Awaiting Info' },
-                { id: 'review', label: 'Under Review' },
-                { id: 'completed', label: 'Completed' }
+                { id: 'all', label: t('defense.allCases') },
+                { id: 'new', label: t('defense.newlyAssigned') },
+                { id: 'active', label: t('common.underInvestigation') },
+                { id: 'awaiting', label: t('defense.awaitingInfo') },
+                { id: 'review', label: t('common.underReview') },
+                { id: 'completed', label: t('common.completed') }
               ].map((f) => (
                 <button
                   key={f.id}
@@ -436,7 +441,7 @@ export const DefensePortal: React.FC = () => {
               onClick={() => setIsSupervisorModalOpen(true)}
               className="text-xs font-semibold flex items-center gap-1.5 shrink-0"
             >
-              <Plus className="w-4 h-4" /> Register & Assign Case
+              <Plus className="w-4 h-4" />{' '}{t('defense.registerAssignCase')}
             </Button>
           </div>
 
@@ -444,23 +449,23 @@ export const DefensePortal: React.FC = () => {
           {isLoadingCases ? (
             <div className="py-24 text-center text-secondaryText text-xs">
               <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-2 text-electricCyan" />
-              Loading cybercrime investigation cases...
+              {t('defense.loadingCybercrimeInvestigationCases')}
             </div>
           ) : filteredCases.length === 0 ? (
             <div className="py-20 text-center text-secondaryText text-xs border border-dashed border-shieldBorder/80 rounded-2xl bg-cardBg p-12">
               <Briefcase className="w-12 h-12 mx-auto mb-3 opacity-30 text-electricCyan" />
-              <h3 className="text-base font-bold text-primaryText mb-1">No matching cases found</h3>
+              <h3 className="text-base font-bold text-primaryText mb-1">{t('defense.noMatchingCasesFound')}</h3>
               <p className="text-secondaryText max-w-md mx-auto mb-4">
                 {searchQuery || statusFilter !== 'all'
-                  ? 'No cases match your active search or status filter. Try clearing filters.'
-                  : 'No cybercrime cases are registered. Use the button above to register and assign a case.'}
+                  ? t('defense.noCasesMatchYourActiveSearch')
+                  : t('defense.noCybercrimeCasesAreRegisteredUse')}
               </p>
               <Button
                 variant="primary"
                 size="sm"
                 onClick={() => setIsSupervisorModalOpen(true)}
               >
-                Register New Case
+                {t('defense.registerNewCase')}
               </Button>
             </div>
           ) : (
@@ -491,11 +496,11 @@ export const DefensePortal: React.FC = () => {
                             variant={isUrgent ? 'critical' : 'neutral'}
                             className="text-[9px] py-0 px-1.5"
                           >
-                            {c.severity}
+                            {label(c.severity)}
                           </Badge>
                           {isPendingAck && (
                             <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9px] font-extrabold uppercase animate-pulse">
-                              Pending Receipt
+                              {t('defense.pendingReceipt')}
                             </span>
                           )}
                         </div>
@@ -506,21 +511,21 @@ export const DefensePortal: React.FC = () => {
                         {c.title}
                       </h3>
                       <p className="text-xs text-secondaryText line-clamp-2 leading-relaxed mb-4 font-normal">
-                        {c.description || 'No incident narrative recorded.'}
+                        {c.description || t('defense.noIncidentNarrativeRecorded')}
                       </p>
 
                       {/* Status & Category */}
                       <div className="space-y-1.5 pb-4 border-b border-shieldBorder/50 text-xs">
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] text-secondaryText">Status:</span>
+                          <span className="text-[11px] text-secondaryText">{t('defense.status')}</span>
                           <span className="font-semibold text-primaryText text-[11px]">
-                            {c.investigation_status || 'New'}
+                            {label(c.investigation_status) || label('New')}
                           </span>
                         </div>
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] text-secondaryText">Category:</span>
+                          <span className="text-[11px] text-secondaryText">{t('defense.category')}</span>
                           <span className="text-secondaryText font-mono text-[10px] truncate max-w-44">
-                            {c.category?.replace(/_/g, ' ') || 'Cybercrime'}
+                            {label(c.category) || t('defense.cybercrime')}
                           </span>
                         </div>
                       </div>
@@ -535,7 +540,7 @@ export const DefensePortal: React.FC = () => {
                         </span>
                         {c.due_date && (
                           <span className="flex items-center gap-1 text-amber-400">
-                            <Calendar className="w-3 h-3" /> Due: {c.due_date}
+                            <Calendar className="w-3 h-3" />{' '}{t('defense.due', { due_date: c.due_date })}
                           </span>
                         )}
                       </div>
@@ -547,11 +552,11 @@ export const DefensePortal: React.FC = () => {
                             onClick={(e) => handleAcknowledgeCase(c.id, e)}
                             className="text-xs px-2.5 py-1 rounded-lg bg-statusYellowBg hover:bg-statusYellowBorder/30 text-statusYellowText border border-statusYellowBorder font-semibold transition"
                           >
-                            ⚡ Acknowledge
+                            {t('defense.acknowledge')}
                           </button>
                         )}
                         <span className="text-xs text-electricCyan font-semibold flex items-center gap-1 ml-auto group-hover:translate-x-1 transition-transform">
-                          Open Dossier <ChevronRight className="w-3.5 h-3.5" />
+                          {t('defense.openDossier')}{' '}<ChevronRight className="w-3.5 h-3.5" />
                         </span>
                       </div>
                     </div>
@@ -578,16 +583,16 @@ export const DefensePortal: React.FC = () => {
                   onClick={() => setSelectedCase(null)}
                   className="p-2 rounded-xl bg-secondaryBg hover:bg-cardBg border border-shieldBorder text-secondaryText hover:text-primaryText transition flex items-center gap-1 text-xs font-semibold"
                 >
-                  <ArrowLeft className="w-4 h-4" /> Back to Cases
+                  <ArrowLeft className="w-4 h-4" />{' '}{t('defense.backToCases')}
                 </button>
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-sm font-bold text-electricCyan">{selectedCase.case_number}</span>
                     <Badge variant={selectedCase.severity === 'critical' ? 'critical' : 'cyan'}>
-                      {selectedCase.severity}
+                      {label(selectedCase.severity)}
                     </Badge>
                     <Badge variant="violet">
-                      {selectedCase.category?.replace(/_/g, ' ')}
+                      {label(selectedCase.category)}
                     </Badge>
                   </div>
                   <h2 className="text-lg font-extrabold text-primaryText tracking-tight mt-1">
@@ -600,22 +605,22 @@ export const DefensePortal: React.FC = () => {
               <div className="flex items-center gap-2 self-end sm:self-auto">
                 <div className="text-right">
                   <span className="text-[10px] text-secondaryText uppercase tracking-wider block font-semibold">
-                    Investigation Status
+                    {t('defense.investigationStatus')}
                   </span>
                   <div className="font-bold text-xs text-primaryText">
-                    {selectedCase.investigation_status || 'New'}
+                    {label(selectedCase.investigation_status) || label('New')}
                   </div>
                 </div>
                 <Button
                   size="sm"
                   variant="secondary"
                   onClick={() => {
-                    setNewStatus(selectedCase.investigation_status || 'Investigation in Progress');
+                    setNewStatus(selectedCase.investigation_status || t('defense.investigationInProgress'));
                     setIsStatusModalOpen(true);
                   }}
                   className="text-xs font-semibold"
                 >
-                  Update Status
+                  {t('defense.updateStatus')}
                 </Button>
               </div>
             </div>
@@ -627,10 +632,10 @@ export const DefensePortal: React.FC = () => {
                   <AlertTriangle className="w-5 h-5 text-statusYellowText shrink-0" />
                   <div>
                     <span className="font-bold text-statusYellowText block text-xs">
-                      Formal Case Assignment Pending Acknowledgment
+                      {t('defense.formalCaseAssignmentPendingAcknowledgment')}
                     </span>
                     <span className="text-secondaryText">
-                      Assigned to {selectedCase.assigned_investigator_name || 'Chief Investigator Alex Mercer'} by {selectedCase.assigned_by_name || 'a supervisor'}. Acknowledge receipt to initiate operational triage.
+                      {t('defense.assignedToByAcknowledge', { investigator: selectedCase.assigned_investigator_name || 'Chief Investigator Alex Mercer', supervisor: selectedCase.assigned_by_name || t('defense.aSupervisor') })}
                     </span>
                   </div>
                 </div>
@@ -640,7 +645,7 @@ export const DefensePortal: React.FC = () => {
                   onClick={() => handleAcknowledgeCase(selectedCase.id)}
                   className="shrink-0 text-xs font-bold"
                 >
-                  ⚡ Acknowledge Case Receipt
+                  {t('defense.acknowledgeCaseReceipt')}
                 </Button>
               </div>
             )}
@@ -648,18 +653,18 @@ export const DefensePortal: React.FC = () => {
             {/* 12 Tabs Bar */}
             <div className="flex items-center gap-1 overflow-x-auto pt-2 border-t border-shieldBorder/60 text-xs scrollbar-none">
               {[
-                { id: 'overview', label: '1. Case Overview', icon: FileText },
-                { id: 'info', label: '2. Case Information', icon: Briefcase },
-                { id: 'timeline', label: '3. Investigation Timeline', icon: Clock },
-                { id: 'files', label: '4. Files & Evidence Vault', icon: ShieldCheck },
-                { id: 'communication', label: '5. Communication', icon: MessageSquare },
-                { id: 'ai', label: '6. AI Investigative Assistant', icon: Sparkles },
-                { id: 'process', label: '7. Investigation Process', icon: Share2 },
-                { id: 'intelligence', label: '8. Evidence Graph & Intelligence', icon: Network },
-                { id: 'tasks', label: '9. Tasks & Follow-ups', icon: CheckSquare },
-                { id: 'findings', label: '10. Findings & Containment', icon: ShieldAlert },
-                { id: 'reports', label: '11. Investigation Report', icon: FileText },
-                { id: 'activity', label: '12. Activity & Audit', icon: Activity }
+                { id: 'overview', label: `1. ${t('defense.tabs.caseOverview')}`, icon: FileText },
+                { id: 'info', label: `2. ${t('defense.tabs.caseInformation')}`, icon: Briefcase },
+                { id: 'timeline', label: `3. ${t('defense.tabs.investigationTimeline')}`, icon: Clock },
+                { id: 'files', label: `4. ${t('defense.tabs.filesEvidenceVault')}`, icon: ShieldCheck },
+                { id: 'communication', label: `5. ${t('defense.tabs.communication')}`, icon: MessageSquare },
+                { id: 'ai', label: `6. ${t('defense.tabs.aiInvestigativeAssistant')}`, icon: Sparkles },
+                { id: 'process', label: `7. ${t('defense.tabs.investigationProcess')}`, icon: Share2 },
+                { id: 'intelligence', label: `8. ${t('defense.tabs.evidenceGraphIntelligence')}`, icon: Network },
+                { id: 'tasks', label: `9. ${t('defense.tabs.tasksFollowUps')}`, icon: CheckSquare },
+                { id: 'findings', label: `10. ${t('defense.tabs.findingsContainment')}`, icon: ShieldAlert },
+                { id: 'reports', label: `11. ${t('defense.tabs.investigationReport')}`, icon: FileText },
+                { id: 'activity', label: `12. ${t('defense.tabs.activityAudit')}`, icon: Activity }
               ].map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -690,33 +695,33 @@ export const DefensePortal: React.FC = () => {
               {/* Metrics Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <Card className="p-4 bg-cardBg border-shieldBorder">
-                  <span className="text-[10px] text-secondaryText uppercase tracking-wider font-semibold">Priority Severity</span>
-                  <div className="text-base font-extrabold text-primaryText mt-1 capitalize">{selectedCase.severity}</div>
-                  <span className="text-[10px] text-secondaryText font-mono">SOC Escalation Tier</span>
+                  <span className="text-[10px] text-secondaryText uppercase tracking-wider font-semibold">{t('common.prioritySeverity')}</span>
+                  <div className="text-base font-extrabold text-primaryText mt-1 capitalize">{label(selectedCase.severity)}</div>
+                  <span className="text-[10px] text-secondaryText font-mono">{t('defense.socEscalationTier')}</span>
                 </Card>
 
                 <Card className="p-4 bg-cardBg border-shieldBorder">
-                  <span className="text-[10px] text-secondaryText uppercase tracking-wider font-semibold">Assigned Investigator</span>
+                  <span className="text-[10px] text-secondaryText uppercase tracking-wider font-semibold">{t('common.assignedInvestigator')}</span>
                   <div className="text-xs font-bold text-primaryText mt-1 truncate">
                     {selectedCase.assigned_investigator_name || selectedCase.assigned_investigator || 'Alex Mercer'}
                   </div>
-                  <span className="text-[10px] text-shieldSuccess font-mono">Lead Forensic Examiner</span>
+                  <span className="text-[10px] text-shieldSuccess font-mono">{t('defense.leadForensicExaminer')}</span>
                 </Card>
 
                 <Card className="p-4 bg-cardBg border-shieldBorder">
-                  <span className="text-[10px] text-secondaryText uppercase tracking-wider font-semibold">Supervisor Authority</span>
+                  <span className="text-[10px] text-secondaryText uppercase tracking-wider font-semibold">{t('defense.supervisorAuthority')}</span>
                   <div className="text-xs font-bold text-primaryText mt-1 truncate">
-                    {selectedCase.assigned_by_name || 'Not recorded'}
+                    {selectedCase.assigned_by_name || t('defense.notRecorded')}
                   </div>
-                  <span className="text-[10px] text-statusYellowText font-mono">Supervisory Command</span>
+                  <span className="text-[10px] text-statusYellowText font-mono">{t('defense.supervisoryCommand')}</span>
                 </Card>
 
                 <Card className="p-4 bg-cardBg border-shieldBorder">
-                  <span className="text-[10px] text-secondaryText uppercase tracking-wider font-semibold">Statutory Due Date</span>
+                  <span className="text-[10px] text-secondaryText uppercase tracking-wider font-semibold">{t('common.statutoryDueDate')}</span>
                   <div className="text-xs font-bold text-primaryText mt-1 font-mono">
-                    {selectedCase.due_date || 'No statutory limit'}
+                    {selectedCase.due_date || t('defense.noStatutoryLimit')}
                   </div>
-                  <span className="text-[10px] text-secondaryText font-mono">Judicial Deadline</span>
+                  <span className="text-[10px] text-secondaryText font-mono">{t('defense.judicialDeadline')}</span>
                 </Card>
               </div>
 
@@ -725,7 +730,7 @@ export const DefensePortal: React.FC = () => {
                 <div className="flex items-center gap-2 pb-2 border-b border-shieldBorder">
                   <Activity className="w-5 h-5 text-electricCyan" />
                   <h3 className="text-sm font-bold text-primaryText uppercase tracking-wider">
-                    Investigation Status Audit Trail
+                    {t('defense.investigationStatusAuditTrail')}
                   </h3>
                 </div>
 
@@ -736,20 +741,20 @@ export const DefensePortal: React.FC = () => {
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
                             <span className="font-semibold text-primaryText">{hist.changed_by}</span>
-                            <span className="text-secondaryText text-[11px]">transitioned status to</span>
-                            <Badge variant="cyan">{hist.to_status}</Badge>
+                            <span className="text-secondaryText text-[11px]">{t('defense.transitionedStatusTo')}</span>
+                            <Badge variant="cyan">{label(hist.to_status)}</Badge>
                           </div>
                           <p className="text-secondaryText text-[11px] leading-relaxed italic">
                             “{hist.reason}”
                           </p>
                         </div>
                         <span className="text-[10px] text-secondaryText font-mono shrink-0">
-                          {new Date(hist.timestamp).toLocaleString()}
+                          {new Date(hist.timestamp).toLocaleString(dateLocale())}
                         </span>
                       </div>
                     ))
                   ) : (
-                    <p className="text-xs text-secondaryText">No status transitions recorded yet.</p>
+                    <p className="text-xs text-secondaryText">{t('defense.noStatusTransitionsRecordedYet')}</p>
                   )}
                 </div>
               </div>
@@ -763,36 +768,36 @@ export const DefensePortal: React.FC = () => {
             <div className="p-6 rounded-2xl bg-cardBg border border-shieldBorder shadow-card space-y-5">
               <div>
                 <h3 className="text-sm font-bold text-primaryText uppercase tracking-wider mb-2">
-                  Incident Narrative & Crime Dossier
+                  {t('defense.incidentNarrativeCrimeDossier')}
                 </h3>
                 <p className="text-xs sm:text-sm text-secondaryText leading-relaxed whitespace-pre-wrap bg-secondaryBg/30 p-4 rounded-xl border border-shieldBorder">
-                  {selectedCase.description || 'No detailed narrative provided.'}
+                  {selectedCase.description || t('defense.noDetailedNarrativeProvided')}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 <div className="p-4 rounded-xl bg-secondaryBg/20 border border-shieldBorder space-y-2">
-                  <span className="font-bold text-primaryText uppercase text-[11px] block">Impacted Systems & Assets</span>
-                  <p className="text-secondaryText font-mono">{selectedCase.affected_assets || 'None specified'}</p>
+                  <span className="font-bold text-primaryText uppercase text-[11px] block">{t('defense.impactedSystemsAssets')}</span>
+                  <p className="text-secondaryText font-mono">{selectedCase.affected_assets || t('defense.noneSpecified')}</p>
                 </div>
 
                 <div className="p-4 rounded-xl bg-secondaryBg/20 border border-shieldBorder space-y-2">
-                  <span className="font-bold text-primaryText uppercase text-[11px] block">Primary Suspect / Actor Profile</span>
-                  <p className="text-secondaryText font-mono">{selectedCase.primary_suspect || 'Unknown threat syndicate'}</p>
+                  <span className="font-bold text-primaryText uppercase text-[11px] block">{t('defense.primarySuspectActorProfile')}</span>
+                  <p className="text-secondaryText font-mono">{selectedCase.primary_suspect || t('defense.unknownThreatSyndicate')}</p>
                 </div>
               </div>
 
               {/* Suspect Identifiers */}
               <div className="p-4 rounded-xl bg-secondaryBg/40 border border-shieldBorder space-y-3 text-xs">
                 <span className="font-bold text-primaryText uppercase text-[11px] block">
-                  Suspect Forensic Identifiers
+                  {t('defense.suspectForensicIdentifiers')}
                 </span>
                 {selectedCase.suspect_identifiers && Object.keys(selectedCase.suspect_identifiers).length > 0 ? (
                   <pre className="text-[11px] font-mono text-secondaryText p-3 rounded-lg bg-inputBg border border-shieldBorder/40 overflow-x-auto">
                     {JSON.stringify(selectedCase.suspect_identifiers, null, 2)}
                   </pre>
                 ) : (
-                  <p className="text-secondaryText">No explicit identifiers logged.</p>
+                  <p className="text-secondaryText">{t('defense.noExplicitIdentifiersLogged')}</p>
                 )}
               </div>
             </div>
@@ -860,7 +865,7 @@ export const DefensePortal: React.FC = () => {
           {activeTab === 'activity' && (
             <div className="p-6 rounded-2xl bg-cardBg border border-shieldBorder shadow-card space-y-4">
               <h3 className="text-sm font-bold text-primaryText uppercase tracking-wider">
-                Chronological Case Activity Log
+                {t('defense.chronologicalCaseActivityLog')}
               </h3>
               <div className="space-y-3">
                 {selectedCase.status_history?.map((h: any, idx: number) => (
@@ -870,7 +875,7 @@ export const DefensePortal: React.FC = () => {
                       <span className="font-semibold text-primaryText">{h.changed_by}:</span>{' '}
                       <span className="text-secondaryText">{h.reason}</span>
                       <div className="text-[10px] text-secondaryText font-mono mt-1">
-                        {new Date(h.timestamp).toLocaleString()}
+                        {new Date(h.timestamp).toLocaleString(dateLocale())}
                       </div>
                     </div>
                   </div>
@@ -901,10 +906,10 @@ export const DefensePortal: React.FC = () => {
                   <ShieldAlert className="w-5 h-5 text-electricCyan" />
                   <div>
                     <h3 className="text-sm font-bold text-primaryText uppercase tracking-wider flex flex-wrap items-center gap-2">
-                      Containment Practice <SimulatedBadge />
+                      {t('defense.containmentPractice')}{' '}<SimulatedBadge />
                     </h3>
                     <p className="text-[11px] text-secondaryText">
-                      Practise choosing a containment action. It is saved to this case, but nothing is blocked or isolated on any real system.
+                      {t('defense.practiseChoosingAContainmentActionIt')}
                     </p>
                   </div>
                 </div>
@@ -919,27 +924,27 @@ export const DefensePortal: React.FC = () => {
                 <form onSubmit={handleSimulateContainment} className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-primaryText mb-1">Containment Action</label>
+                      <label className="block text-xs font-semibold text-primaryText mb-1">{t('defense.containmentAction')}</label>
                       <select
                         value={containmentAction}
                         onChange={(e) => setContainmentAction(e.target.value)}
                         className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan"
                       >
-                        <option value="isolate_endpoint">Isolate Host Endpoint</option>
-                        <option value="block_ip">Block Suspect IP Address</option>
-                        <option value="sinkhole_domain">Issue DNS Sinkhole</option>
-                        <option value="revoke_session">Revoke Compromised Credentials</option>
+                        <option value="isolate_endpoint">{t('defense.isolateHostEndpoint')}</option>
+                        <option value="block_ip">{t('defense.blockSuspectIpAddress')}</option>
+                        <option value="sinkhole_domain">{t('defense.issueDnsSinkhole')}</option>
+                        <option value="revoke_session">{t('defense.revokeCompromisedCredentials')}</option>
                       </select>
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-semibold text-primaryText mb-1">Target Identifier</label>
+                      <label className="block text-xs font-semibold text-primaryText mb-1">{t('defense.targetIdentifier')}</label>
                       <div className="flex gap-2">
                         <input
                           type="text"
                           value={containmentTarget}
                           onChange={(e) => setContainmentTarget(e.target.value)}
-                          placeholder="e.g., 198.51.100.22, update-syncer-corp.net, or Host-PROD-DB-01"
+                          placeholder={t('defense.eG1985110022')}
                           className="flex-1 px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan font-mono"
                           required
                         />
@@ -950,7 +955,7 @@ export const DefensePortal: React.FC = () => {
                           isLoading={containmentSimulating}
                           className="shrink-0 text-xs font-semibold"
                         >
-                          Run Simulation
+                          {t('defense.runSimulation')}
                         </Button>
                       </div>
                     </div>
@@ -961,14 +966,14 @@ export const DefensePortal: React.FC = () => {
                 {selectedCase.containment_history && selectedCase.containment_history.length > 0 && (
                   <div className="pt-3 border-t border-shieldBorder space-y-2">
                     <span className="font-bold text-[11px] text-primaryText uppercase tracking-wider flex flex-wrap items-center gap-2">
-                      Simulated Containment Actions ({selectedCase.containment_history.length}) <SimulatedBadge />
+                      {t('defense.simulatedContainmentActions', { count: selectedCase.containment_history.length })}{' '}<SimulatedBadge />
                     </span>
                     <div className="space-y-2">
                       {selectedCase.containment_history.map((c: any, i: number) => (
                         <div key={i} className="p-2.5 rounded-lg bg-secondaryBg/40 border border-shieldBorder flex items-center justify-between text-xs font-mono">
-                          <span className="text-electricCyan font-bold uppercase">{c.action_type}</span>
+                          <span className="text-electricCyan font-bold uppercase">{label(c.action_type)}</span>
                           <span className="text-primaryText">{c.target}</span>
-                          <span className="text-secondaryText text-[10px]">{new Date(c.timestamp).toLocaleString()}</span>
+                          <span className="text-secondaryText text-[10px]">{new Date(c.timestamp).toLocaleString(dateLocale())}</span>
                         </div>
                       ))}
                     </div>
@@ -1018,7 +1023,7 @@ export const DefensePortal: React.FC = () => {
         <Modal
           isOpen={isStatusModalOpen}
           onClose={() => setIsStatusModalOpen(false)}
-          title="Update Investigation Status & Record Audit Reason"
+          title={t('defense.updateInvestigationStatusRecordAuditReason')}
         >
           <form onSubmit={handleStatusUpdateSubmit} className="space-y-4">
             {statusError && (
@@ -1029,23 +1034,23 @@ export const DefensePortal: React.FC = () => {
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-primaryText mb-1">Target Status</label>
+              <label className="block text-xs font-semibold text-primaryText mb-1">{t('defense.targetStatus')}</label>
               <select
                 value={newStatus}
                 onChange={(e) => setNewStatus(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan"
               >
-                <option value="Newly Assigned">Newly Assigned</option>
-                <option value="Acknowledged">Acknowledged</option>
-                <option value="Initial Assessment">Initial Assessment</option>
-                <option value="Investigation in Progress">Investigation in Progress</option>
-                <option value="Awaiting External Information">Awaiting External Information</option>
-                <option value="Further Investigation Required">Further Investigation Required</option>
-                <option value="Submitted for Supervisory Review">Submitted for Supervisory Review</option>
+                <option value="Newly Assigned">{t('defense.newlyAssigned')}</option>
+                <option value="Acknowledged">{t('defense.acknowledged')}</option>
+                <option value="Initial Assessment">{t('defense.initialAssessment')}</option>
+                <option value="Investigation in Progress">{t('defense.investigationInProgress')}</option>
+                <option value="Awaiting External Information">{t('defense.awaitingExternalInformation')}</option>
+                <option value="Further Investigation Required">{t('defense.furtherInvestigationRequired')}</option>
+                <option value="Submitted for Supervisory Review">{t('common.submittedForSupervisoryReview')}</option>
                 {(user?.role === 'supervisor' || user?.role === 'admin') && (
                   <>
-                    <option value="Completed">Completed (Supervisory Authorization)</option>
-                    <option value="Closed">Closed (Statutory Closure)</option>
+                    <option value="Completed">{t('defense.completedSupervisoryAuthorization')}</option>
+                    <option value="Closed">{t('defense.closedStatutoryClosure')}</option>
                   </>
                 )}
               </select>
@@ -1053,7 +1058,7 @@ export const DefensePortal: React.FC = () => {
                 <div className="mt-2 p-2.5 rounded-lg bg-[#E8EFE5] dark:bg-[#1E2B21] border border-[#CFD8CC] dark:border-[#2F4233] text-[11px] text-[#3D5A45] dark:text-[#8BB094] flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                   <span>
-                    Final case completion and statutory closure requires supervisory authorization by a <strong>supervisor</strong>. Investigators should select <em>Submitted for Supervisory Review</em>.
+                    <Rich text={t('defense.onlyASupervisorCanClose')} />
                   </span>
                 </div>
               )}
@@ -1061,12 +1066,12 @@ export const DefensePortal: React.FC = () => {
 
             <div>
               <label className="block text-xs font-semibold text-primaryText mb-1">
-                Mandatory Operational Justification Reason <span className="text-shieldCritical">*</span>
+                {t('defense.mandatoryOperationalJustificationReason')}{' '}<span className="text-shieldCritical">*</span>
               </label>
               <textarea
                 value={statusReason}
                 onChange={(e) => setStatusReason(e.target.value)}
-                placeholder="Audit justification: e.g., All C2 IP traffic has been mapped and confirmed; transitioning to evidence analysis."
+                placeholder={t('defense.auditJustificationEGAllC2')}
                 rows={4}
                 className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan resize-none"
                 required
@@ -1080,7 +1085,7 @@ export const DefensePortal: React.FC = () => {
                 size="sm"
                 onClick={() => setIsStatusModalOpen(false)}
               >
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -1088,7 +1093,7 @@ export const DefensePortal: React.FC = () => {
                 size="sm"
                 isLoading={isUpdatingStatus}
               >
-                Confirm Status Transition
+                {t('defense.confirmStatusTransition')}
               </Button>
             </div>
           </form>

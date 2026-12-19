@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   Users, 
   CheckCircle2, 
@@ -17,6 +18,7 @@ import { apiRequest } from '../../api/client';
 import { investigatorLabel, useInvestigators } from '../../api/investigators';
 import { useAuth } from '../../context/AuthContext';
 import { CrossCaseIntelligenceView } from '../cases/CrossCaseIntelligenceView';
+import { useLabel, currentLang } from '../../i18n';
 
 interface SupervisorWorkspaceProps {
   onSelectCase?: (caseItem: Case) => void;
@@ -24,6 +26,8 @@ interface SupervisorWorkspaceProps {
 }
 
 export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSelectCase, onRefreshCases }) => {
+  const label = useLabel();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [metrics, setMetrics] = useState<any>(null);
   const [cases, setCases] = useState<Case[]>([]);
@@ -79,14 +83,14 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
       });
 
       if (res.success || res.case) {
-        setFeedbackMsg(`Case ${selectedCaseToAssign.case_number} assigned to ${res.case.assigned_investigator_name}.`);
+        setFeedbackMsg(t('supws.caseAssignedTo', { case_number: selectedCaseToAssign.case_number, assigned_investigator_name: res.case.assigned_investigator_name }));
         setSelectedCaseToAssign(null);
         await fetchSupervisorData();
         if (onRefreshCases) onRefreshCases();
       }
     } catch (err: any) {
       console.error(err);
-      setFeedbackMsg(err.message || 'Failed to reassign officer');
+      setFeedbackMsg(err.message || t('supws.failedToReassignOfficer'));
     } finally {
       setIsAssigning(false);
     }
@@ -106,7 +110,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
       }
     } catch (err: any) {
       console.error(err);
-      setFeedbackMsg(err.message || 'Auto-assignment failed');
+      setFeedbackMsg(err.message || t('supws.autoAssignmentFailed'));
     } finally {
       setIsAssigning(false);
     }
@@ -126,7 +130,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
       }
     } catch (err: any) {
       console.error(err);
-      setFeedbackMsg(err.message || 'Batch auto-assignment failed');
+      setFeedbackMsg(err.message || t('supws.batchAutoAssignmentFailed'));
     } finally {
       setIsAssigning(false);
     }
@@ -144,7 +148,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
           message_type: 'supervisor_instruction',
@@ -153,7 +157,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
       });
 
       if (res.ok) {
-        setFeedbackMsg('Directive saved as a message on the case.');
+        setFeedbackMsg(t('supws.directiveSavedAsAMessageOn'));
         setDirectiveText('');
       }
     } catch (err: any) {
@@ -164,7 +168,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
   };
 
   const handleApproveCaseClosure = async (caseItem: Case) => {
-    if (!confirm(`Close case ${caseItem.case_number}?`)) return;
+    if (!confirm(t('supws.closeCase', { case_number: caseItem.case_number }))) return;
     setFeedbackMsg(null);
 
     try {
@@ -173,7 +177,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
           status: 'Closed',
@@ -182,7 +186,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
       });
 
       if (res.ok) {
-        setFeedbackMsg(`Case ${caseItem.case_number} closed.`);
+        setFeedbackMsg(t('supws.caseClosed', { case_number: caseItem.case_number }));
         await fetchSupervisorData();
         if (onRefreshCases) onRefreshCases();
       }
@@ -200,24 +204,24 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="font-mono text-xs font-bold bg-[#D97706] text-white px-2 py-0.5 rounded">
-              SUP-001 COMMAND
+              {t('supws.sup001Command')}
             </span>
             <span className="text-xs font-bold text-[#78350F] dark:text-[#FDE68A]">
-              Supervisory Review, Caseload Balancing & Authorization Desk
+              {t('supws.supervisoryReviewCaseloadBalancingAuthorizationDesk')}
             </span>
           </div>
           <p className="text-xs text-[#92400E] dark:text-[#D97706]">
-            {user?.full_name}: Departmental oversight, specialization-based officer assignment, directive enforcement, and formal dossier closure approval.
+            {t('supws.departmentalOversightSpecializationBasedOfficerAssignment', { full_name: user?.full_name })}
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {isLoading && (
             <span className="text-[11px] text-[#92400E] dark:text-[#D97706] font-mono animate-pulse mr-2">
-              Syncing DB...
+              {t('supws.syncingDb')}
             </span>
           )}
           <Badge variant="cyan" className="font-mono text-xs">
-            Case data from the database
+            {t('supws.caseDataFromTheDatabase')}
           </Badge>
         </div>
       </div>
@@ -233,7 +237,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
         <div className="p-3.5 rounded-xl bg-white dark:bg-[#1B261D] border border-[#CFD8CC] dark:border-[#2E3E30] shadow-sm">
           <span className="text-[10px] text-[#5E7262] dark:text-[#8FA192] uppercase font-bold block mb-1">
-            Total Cases
+            {t('supws.totalCases')}
           </span>
           <span className="text-xl font-mono font-extrabold text-[#1B3322] dark:text-[#E2EDE3]">
             {metrics?.total_cases ?? cases.length}
@@ -241,7 +245,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
         </div>
         <div className="p-3.5 rounded-xl bg-white dark:bg-[#1B261D] border border-[#CFD8CC] dark:border-[#2E3E30] shadow-sm">
           <span className="text-[10px] text-[#5E7262] dark:text-[#8FA192] uppercase font-bold block mb-1">
-            Pending Assignment
+            {t('supws.pendingAssignment')}
           </span>
           <span className="text-xl font-mono font-extrabold text-[#D97706] dark:text-[#FCD34D]">
             {metrics?.unassigned ?? unassignedCases.length}
@@ -249,7 +253,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
         </div>
         <div className="p-3.5 rounded-xl bg-white dark:bg-[#1B261D] border border-[#CFD8CC] dark:border-[#2E3E30] shadow-sm">
           <span className="text-[10px] text-[#5E7262] dark:text-[#8FA192] uppercase font-bold block mb-1">
-            Under Investigation
+            {t('common.underInvestigation')}
           </span>
           <span className="text-xl font-mono font-extrabold text-[#3D5A45] dark:text-[#8BB094]">
             {metrics?.under_investigation ?? '—'}
@@ -257,7 +261,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
         </div>
         <div className="p-3.5 rounded-xl bg-white dark:bg-[#1B261D] border border-[#CFD8CC] dark:border-[#2E3E30] shadow-sm">
           <span className="text-[10px] text-[#5E7262] dark:text-[#8FA192] uppercase font-bold block mb-1">
-            Under Review
+            {t('common.underReview')}
           </span>
           <span className="text-xl font-mono font-extrabold text-[#2563EB] dark:text-[#93C5FD]">
             {metrics?.under_review ?? '—'}
@@ -265,7 +269,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
         </div>
         <div className="p-3.5 rounded-xl bg-white dark:bg-[#1B261D] border border-[#CFD8CC] dark:border-[#2E3E30] shadow-sm">
           <span className="text-[10px] text-[#5E7262] dark:text-[#8FA192] uppercase font-bold block mb-1">
-            Completed / Closed
+            {t('supws.completedClosed')}
           </span>
           <span className="text-xl font-mono font-extrabold text-[#166534] dark:text-[#86EFAC]">
             {(metrics?.completed || 0) + (metrics?.closed || 0)}
@@ -280,11 +284,11 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
           <Card className="p-5 bg-white dark:bg-[#1B261D] border-[#CFD8CC] dark:border-[#2E3E30] shadow-sm space-y-3">
             <div className="flex items-center justify-between pb-1 border-b border-[#CFD8CC]/50 dark:border-[#2E3E30]">
               <span className="text-xs font-bold text-[#1B3322] dark:text-[#E2EDE3] uppercase tracking-wider flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-[#3D5A45]" /> Departmental Caseload & Allocation
+                <Users className="w-4 h-4 text-[#3D5A45]" />{' '}{t('supws.departmentalCaseloadAllocation')}
               </span>
             </div>
 
-            <p className="text-xs text-[#5E7262] dark:text-[#8FA192]">Open cases of every active investigator, counted now.</p>
+            <p className="text-xs text-[#5E7262] dark:text-[#8FA192]">{t('supws.openCasesOfEveryActiveInvestigator')}</p>
             {investigatorsError && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{investigatorsError}</p>}
 
             <div className="space-y-3">
@@ -298,11 +302,11 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                       <span className="font-bold text-xs text-[#1B3322] dark:text-[#E2EDE3]">{officer.full_name}</span>
                     </div>
                     <span className="text-[11px] text-[#5E7262] dark:text-[#8FA192] block mt-0.5">
-                      {officer.specialization || officer.designation}
+                      {label(officer.specialization) || label(officer.designation)}
                     </span>
                   </div>
                   <span className="font-mono text-xs font-extrabold text-[#3D5A45] dark:text-[#8BB094] whitespace-nowrap">
-                    {officer.active_cases} Active
+                    {t('supws.active', { active_cases: officer.active_cases })}
                   </span>
                 </div>
               ))}
@@ -312,16 +316,16 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
           {/* Binding Supervisor Directive Box */}
           <Card className="p-5 bg-white dark:bg-[#1B261D] border-[#CFD8CC] dark:border-[#2E3E30] shadow-sm space-y-3">
             <span className="text-xs font-bold text-[#1B3322] dark:text-[#E2EDE3] uppercase tracking-wider block flex items-center gap-1.5">
-              <Send className="w-4 h-4 text-[#3D5A45]" /> Supervisor Directive
+              <Send className="w-4 h-4 text-[#3D5A45]" />{' '}{t('supws.supervisorDirective')}
             </span>
             <p className="text-xs text-[#5E7262] dark:text-[#8FA192]">
-              Saves an instruction as a message on the case.
+              {t('supws.savesAnInstructionAsAMessage')}
             </p>
 
             <form onSubmit={handleSendDirective} className="space-y-3 text-xs">
               <div>
                 <label className="block font-semibold text-[#1B3322] dark:text-[#E2EDE3] mb-1">
-                  Target Case Docket
+                  {t('supws.targetCaseDocket')}
                 </label>
                 <select
                   value={directiveCaseId}
@@ -330,7 +334,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                 >
                   {cases.map(c => (
                     <option key={c.id} value={c.id}>
-                      {c.case_number}: {c.title} ({c.assigned_investigator_name || 'Unassigned'})
+                      {c.case_number}: {c.title} ({c.assigned_investigator_name || t('supws.unassigned')})
                     </option>
                   ))}
                 </select>
@@ -338,13 +342,13 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
 
               <div>
                 <label className="block font-semibold text-[#1B3322] dark:text-[#E2EDE3] mb-1">
-                  Directive Text
+                  {t('supws.directiveText')}
                 </label>
                 <textarea
                   rows={2}
                   value={directiveText}
                   onChange={(e) => setDirectiveText(e.target.value)}
-                  placeholder="e.g., Expedite Section 91 CrPC notice to Axis Bank. Re-interview complainant regarding WhatsApp logs..."
+                  placeholder={t('supws.eGExpediteSection91Crpc')}
                   className="w-full p-2.5 rounded-lg border border-[#CFD8CC] dark:border-[#2E3E30] bg-[#F7F9F5] dark:bg-[#152017] text-[#1B3322] dark:text-[#E2EDE3]"
                   required
                 />
@@ -357,7 +361,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                 isLoading={isSendingDirective}
                 className="w-full bg-[#3D5A45] hover:bg-[#2E4534] text-white font-semibold"
               >
-                Send Directive <Send className="w-3.5 h-3.5 ml-1" />
+                {t('supws.sendDirective')}{' '}<Send className="w-3.5 h-3.5 ml-1" />
               </Button>
             </form>
           </Card>
@@ -369,7 +373,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
           <Card className="p-5 bg-white dark:bg-[#1B261D] border-[#CFD8CC] dark:border-[#2E3E30] shadow-sm space-y-3">
             <div className="flex items-center justify-between pb-1 border-b border-[#CFD8CC]/50 dark:border-[#2E3E30]">
               <span className="text-xs font-bold text-[#1B3322] dark:text-[#E2EDE3] uppercase tracking-wider flex items-center gap-1.5">
-                <UserPlus className="w-4 h-4 text-[#D97706]" /> Incoming Unassigned Cases Queue
+                <UserPlus className="w-4 h-4 text-[#D97706]" />{' '}{t('supws.incomingUnassignedCasesQueue')}
               </span>
               <div className="flex items-center gap-2">
                 {unassignedCases.length > 0 && (
@@ -380,18 +384,18 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                     isLoading={isAssigning}
                     className="text-[11px] font-bold text-[#3D5A45] border-[#3D5A45]/40 hover:bg-[#E8EFE5] py-0.5 px-2"
                   >
-                    <Sparkles className="w-3 h-3 mr-1" /> Auto-Assign All by Specialization
+                    <Sparkles className="w-3 h-3 mr-1" />{' '}{t('supws.autoAssignAllBySpecialization')}
                   </Button>
                 )}
                 <span className="font-mono text-xs font-bold text-[#D97706] bg-[#FEF3C7] dark:bg-[#382F1B] px-2 py-0.5 rounded">
-                  {unassignedCases.length} Pending
+                  {t('supws.pending', { count: unassignedCases.length })}
                 </span>
               </div>
             </div>
 
             {unassignedCases.length === 0 ? (
               <div className="p-8 text-center text-xs text-[#5E7262] dark:text-[#8FA192]">
-                All incoming cases are assigned to active investigators. Zero backlog.
+                {t('supws.allIncomingCasesAreAssignedTo')}
               </div>
             ) : (
               <div className="space-y-3">
@@ -404,7 +408,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                       <span className="font-mono text-xs font-bold text-[#3D5A45] dark:text-[#8BB094]">
                         {c.case_number}
                       </span>
-                      <Badge variant="warning">Awaiting Assignment</Badge>
+                      <Badge variant="warning">{t('supws.awaitingAssignment')}</Badge>
                     </div>
 
                     <h4 className="text-xs font-bold text-[#1B3322] dark:text-[#E2EDE3]">
@@ -415,7 +419,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                     </p>
 
                     <div className="flex items-center justify-between pt-2 border-t border-[#CFD8CC]/40 dark:border-[#2E3E30]">
-                      <span className="font-mono text-[10px] text-[#5E7262]">Severity: {c.severity.toUpperCase()}</span>
+                      <span className="font-mono text-[10px] text-[#5E7262]">{t('supws.severity', { severity: label(c.severity) })}</span>
                       <div className="flex items-center gap-1.5">
                         <Button
                           size="sm"
@@ -423,9 +427,9 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                           onClick={() => handleAutoAssignCase(c.id)}
                           isLoading={isAssigning}
                           className="text-xs font-semibold py-1 px-2.5 text-[#3D5A45]"
-                          title="Assign optimal specialist based on category and indicators"
+                          title={t('supws.assignOptimalSpecialistBasedOnCategory')}
                         >
-                          <Sparkles className="w-3 h-3 mr-1" /> Auto-Assign
+                          <Sparkles className="w-3 h-3 mr-1" />{' '}{t('supws.autoAssign')}
                         </Button>
                         <Button
                           size="sm"
@@ -433,7 +437,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                           onClick={() => setSelectedCaseToAssign(c)}
                           className="bg-[#3D5A45] hover:bg-[#2E4534] text-white text-xs font-semibold py-1 px-3"
                         >
-                          Assign Officer <ArrowRight className="w-3 h-3 ml-1" />
+                          {t('supws.assignOfficer')}{' '}<ArrowRight className="w-3 h-3 ml-1" />
                         </Button>
                       </div>
                     </div>
@@ -446,7 +450,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
           {/* Dossier Approval & Case Closure Queue */}
           <Card className="p-5 bg-white dark:bg-[#1B261D] border-[#CFD8CC] dark:border-[#2E3E30] shadow-sm space-y-3">
             <span className="text-xs font-bold text-[#1B3322] dark:text-[#E2EDE3] uppercase tracking-wider block flex items-center gap-1.5">
-              <FileCheck className="w-4 h-4 text-[#166534]" /> Dossier Review & Final Closure Authorization
+              <FileCheck className="w-4 h-4 text-[#166534]" />{' '}{t('supws.dossierReviewFinalClosureAuthorization')}
             </span>
 
             <div className="space-y-3">
@@ -459,7 +463,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                     <span className="font-mono text-[10px] text-[#3D5A45] font-bold block">{c.case_number}</span>
                     <span className="font-bold text-[#1B3322] dark:text-[#E2EDE3]">{c.title}</span>
                     <span className="text-[10px] text-[#5E7262] block mt-0.5">
-                      Assigned: {c.assigned_investigator_name || 'Unassigned'} • Status: {c.investigation_status}
+                      {t('supws.assignedWithStatus', { name: c.assigned_investigator_name || t('supws.unassigned'), status: label(c.investigation_status) })}
                     </span>
                   </div>
 
@@ -470,7 +474,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                       onClick={() => onSelectCase && onSelectCase(c)}
                       className="text-xs"
                     >
-                      Inspect Dossier
+                      {t('supws.inspectDossier')}
                     </Button>
                     <Button
                       size="sm"
@@ -478,7 +482,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                       onClick={() => handleApproveCaseClosure(c)}
                       className="bg-[#166534] hover:bg-[#14532D] text-white text-xs"
                     >
-                      Authorize Closure
+                      {t('supws.authorizeClosure')}
                     </Button>
                   </div>
                 </div>
@@ -498,17 +502,17 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
         <Modal
           isOpen={!!selectedCaseToAssign}
           onClose={() => setSelectedCaseToAssign(null)}
-          title={`Assign Investigating Officer to ${selectedCaseToAssign.case_number}`}
+          title={t('supws.assignInvestigatingOfficerTo', { case_number: selectedCaseToAssign.case_number })}
         >
           <form onSubmit={handleAssignOfficer} className="space-y-4 text-xs">
             <div>
-              <span className="text-[11px] text-[#5E7262] block mb-1">CASE SUMMARY</span>
+              <span className="text-[11px] text-[#5E7262] block mb-1">{t('supws.caseSummary')}</span>
               <p className="font-bold text-[#1B3322] dark:text-[#E2EDE3]">{selectedCaseToAssign.title}</p>
             </div>
 
             <div>
               <label className="block font-semibold text-[#1B3322] dark:text-[#E2EDE3] mb-1">
-                Select Investigating Officer by Specialization
+                {t('supws.selectInvestigatingOfficerBySpecialization')}
               </label>
               <select
                 value={assignedBadge}
@@ -516,7 +520,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                 className="w-full p-2.5 rounded-lg border border-[#CFD8CC] dark:border-[#2E3E30] bg-[#F7F9F5] dark:bg-[#152017] text-[#1B3322] dark:text-[#E2EDE3]"
               >
                 {investigators.map((officer) => (
-                  <option key={officer.badge_number} value={officer.badge_number}>{investigatorLabel(officer)}</option>
+                  <option key={officer.badge_number} value={officer.badge_number}>{investigatorLabel(officer, label)}</option>
                 ))}
               </select>
             </div>
@@ -528,7 +532,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                 size="sm"
                 onClick={() => setSelectedCaseToAssign(null)}
               >
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -537,7 +541,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                 isLoading={isAssigning}
                 className="bg-[#3D5A45] hover:bg-[#2E4534] text-white font-semibold"
               >
-                Confirm Assignment
+                {t('supws.confirmAssignment')}
               </Button>
             </div>
           </form>
