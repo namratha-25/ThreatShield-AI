@@ -30,6 +30,7 @@ build/
 uploads/
 backend/uploads/
 data/
+!backend/tests/data/
 
 # System
 .DS_Store

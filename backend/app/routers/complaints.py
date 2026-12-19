@@ -1,5 +1,7 @@
 import json
 import random
+import re
+import uuid
 from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
@@ -14,6 +16,7 @@ from backend.app.models.conversation import CaseMessage
 from backend.app.models.user import User
 from backend.app.core.dependencies import get_current_user_optional, require_role
 from backend.app.services.case_service import CaseService
+from backend.app.services.entity_service import store_file_entities
 
 
 router = APIRouter(prefix="/complaints", tags=["Citizen Complaints & Safety"])
@@ -513,7 +516,9 @@ async def upload_citizen_complaint_evidence(
 
     save_dir = os.path.join(settings.UPLOAD_DIR, "complaints", str(complaint.reference_id))
     os.makedirs(save_dir, exist_ok=True)
-    safe_name = f"CITIZEN_{file.filename}"
+    # Without the folders: "../" in a name must not write outside save_dir
+    original_name = re.split(r"[\\/]", file.filename or "")[-1]
+    safe_name = "CITIZEN_" + (re.sub(r'[\x00-\x1f<>:"|?*]', "_", original_name)[-150:] or "evidence")
     disk_path = os.path.join(save_dir, safe_name)
     with open(disk_path, "wb") as f:
         f.write(contents)
@@ -538,6 +543,7 @@ async def upload_citizen_complaint_evidence(
     # If linked to active Case, also register directly into CaseFile vault!
     if complaint.assigned_case_id:
         case_file = CaseFile(
+            id=str(uuid.uuid4()),
             case_id=complaint.assigned_case_id,
             filename=safe_name,
             file_path=disk_path,
@@ -551,6 +557,7 @@ async def upload_citizen_complaint_evidence(
             uploaded_by_role="citizen"
         )
         db.add(case_file)
+        await store_file_entities(db, case_file.case_id, safe_name, contents, "case_file", case_file.id)
 
     await db.commit()
     await db.refresh(complaint)

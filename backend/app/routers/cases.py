@@ -3,7 +3,7 @@ import base64
 from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
 from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, or_
 
@@ -12,6 +12,7 @@ from backend.app.models.case import Case
 from backend.app.models.user import User
 from backend.app.core.dependencies import require_role
 from backend.app.services.case_service import CaseService
+from backend.app.services.entity_service import get_case_entities
 
 
 router = APIRouter(prefix="/cases", tags=["Cybercrime Cases & Investigation Workbench"])
@@ -21,8 +22,8 @@ supervisor_guard = require_role(["supervisor", "admin"])
 
 
 class CaseCreateRequest(BaseModel):
-    title: str
-    description: str
+    title: str = Field(max_length=300)
+    description: str = Field(max_length=20000)
     portal_type: str = "cyber_defense"
     severity: str = "medium"
     category: str = "financial_cybercrime"
@@ -37,6 +38,13 @@ class CaseCreateRequest(BaseModel):
     assigned_by_name: Optional[str] = None
     due_date: Optional[str] = None
     initial_status: Optional[str] = "New"
+
+    @field_validator("title", "description")
+    @classmethod
+    def not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("must not be blank")
+        return value
 
 
 class CaseStageUpdateRequest(BaseModel):
@@ -221,6 +229,19 @@ async def get_case_details(
     if not case:
         raise HTTPException(status_code=404, detail=f"Case '{case_id}' not found.")
     return case.to_dict()
+
+
+@router.get("/{case_id}/entities")
+async def list_case_entities(
+    case_id: str,
+    current_user: User = Depends(investigator_guard),
+    db: AsyncSession = Depends(get_db)
+):
+    """Phone numbers, UPI IDs and links found in the case text and its evidence files, with their sources."""
+    case = await CaseService.get_case(db, case_id)
+    if not case:
+        raise HTTPException(status_code=404, detail="Case not found")
+    return await get_case_entities(db, case)
 
 
 @router.patch("/{case_id}/stage")
@@ -1021,6 +1042,9 @@ async def upload_case_files(
     }
     MAX_FILE_SIZE = 25 * 1024 * 1024  # 25 MB limit
 
+    if not await CaseService.get_case(db, case_id):
+        raise HTTPException(status_code=404, detail="Case not found")
+
     uploaded_records = []
     for file in files:
         ext = file.filename.split(".")[-1].lower() if "." in file.filename else ""
@@ -1031,6 +1055,8 @@ async def upload_case_files(
             )
 
         content = await file.read()
+        if not content:
+            raise HTTPException(status_code=400, detail=f"File '{file.filename}' is empty.")
         if len(content) > MAX_FILE_SIZE:
             raise HTTPException(
                 status_code=400,

@@ -20,6 +20,7 @@ from backend.app.models.notification import Notification
 from backend.app.models.case_file import CaseFile
 from backend.app.models.case_task import CaseTask
 from backend.app.models.user import User
+from backend.app.services.entity_service import store_file_entities
 
 
 class CaseService:
@@ -2149,6 +2150,7 @@ class CaseService:
             created_at=datetime.now(timezone.utc)
         )
         db.add(new_file)
+        await store_file_entities(db, case.id, clean_name, file_bytes, "case_file", file_id)
 
         # Notify participants
         is_sup = user_role in ["supervisor", "admin"]

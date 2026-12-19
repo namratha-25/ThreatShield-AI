@@ -1,4 +1,5 @@
 import json
+import uuid
 import datetime
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,7 +49,7 @@ async def scan_message(
 
     analysis_id = None
     if payload.save_to_cases and current_user:
-        case_num = f"SAF-{datetime.datetime.now().strftime('%Y%m%d%H%M')}"
+        case_num = f"SAF-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}"
         case = Case(
             case_number=case_num,
             title=f"Citizen Report: {payload.source_channel.upper()} Scam Check",

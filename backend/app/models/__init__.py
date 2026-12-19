@@ -12,6 +12,7 @@ from backend.app.models.audit import AuditLog
 from backend.app.models.notification import Notification
 from backend.app.models.case_file import CaseFile
 from backend.app.models.case_task import CaseTask
+from backend.app.models.case_entity import CaseEntity
 from backend.app.models.steganography import SteganographyInvestigation
 from backend.app.models.otp import OTPChallenge
 from backend.app.models.scam_room import ScamRoomProgress
@@ -24,6 +25,7 @@ __all__ = [
     "Notification",
     "CaseFile",
     "CaseTask",
+    "CaseEntity",
     "SteganographyInvestigation",
     "OTPChallenge",
     "ScamRoomProgress",

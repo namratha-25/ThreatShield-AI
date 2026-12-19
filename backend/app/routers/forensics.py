@@ -33,6 +33,7 @@ from backend.app.schemas.forensics import (
     HashVerifyRequest
 )
 from backend.app.core.dependencies import require_role, record_audit
+from backend.app.services.entity_service import store_file_entities
 from backend.app.services.forensics_engine import ForensicsEngine
 from backend.app.services.forensics_simulator import ForensicsSimulatorService
 from backend.app.services.df_report_pdf_service import DigitalForensicsReportPDFGenerator
@@ -61,7 +62,7 @@ async def create_forensic_case(
     current_user: User = Depends(forensics_guard),
     db: AsyncSession = Depends(get_db)
 ):
-    case_num = f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}"
+    case_num = f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}"
     case = Case(
         case_number=case_num,
         title=title,
@@ -130,7 +131,7 @@ async def upload_evidence(
         latest_case_res = await db.execute(latest_case_stmt)
         case = latest_case_res.scalars().first()
         if not case:
-            case_num = f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}"
+            case_num = f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}"
             case = Case(
                 case_number=case_num,
                 title="Digital Forensics Examination Dossier",
@@ -184,6 +185,7 @@ async def upload_evidence(
         is_demo=False
     )
     db.add(evidence)
+    await store_file_entities(db, target_case_id, safe_filename, contents, "evidence", file_id)
     await db.flush()
 
     # Link into active ForensicInvestigation if present
@@ -869,7 +871,7 @@ async def get_active_forensic_investigation(
     if not inv:
         template = ForensicsSimulatorService.get_seeded_investigation_template()
         case = Case(
-            case_number=f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}",
+            case_number=f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}",
             title=template["title"],
             description=template["allegation"],
             portal_type="digital_forensics",
@@ -914,7 +916,7 @@ async def create_forensic_investigation(
     current_user: User = Depends(forensics_guard),
     db: AsyncSession = Depends(get_db)
 ):
-    case_num = f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}"
+    case_num = f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}"
     title = payload.title if payload else "Operation GhostCollector: UPI Reverse Payment Syndicate"
     allegation = payload.allegation if payload else "Investigation initialized via Forensic Workbench"
     priority = payload.priority if payload else "high"

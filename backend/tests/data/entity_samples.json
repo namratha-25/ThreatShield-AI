@@ -1,0 +1,105 @@
+{
+  "about": "20 case texts written for this project by Claude, with invented people, numbers and sites. Labelled by hand before the extractor was written. Phones are 10 digits. UPI IDs are lower case. URLs have no scheme, no www., a lower-case host and no trailing slash. A phone number inside a UPI ID counts as the UPI ID only; one inside a wa.me link counts as both. Email addresses are not entities.",
+  "samples": [
+    {
+      "id": 1, "kind": "complaint", "language": "en",
+      "text": "On 12-11-2026 at 10:45 I received a call from +91 98480 12345. The caller said he was from SBI and that my KYC had expired. He asked me to send Rs 4,999 to sbikyc.help@okaxis and I paid twice. Total loss is Rs 9,998. UTR 631245678901.",
+      "expected": {"phones": ["9848012345"], "upi_ids": ["sbikyc.help@okaxis"], "urls": []}
+    },
+    {
+      "id": 2, "kind": "scam_sms", "language": "en",
+      "text": "Dear customer, your electricity power will be disconnected tonight at 9.30 pm because your previous month bill was not updated. Please immediately contact our electricity officer 08798765432 or pay at http://tsspdcl-billpay.top/pay?id=8831. Thank you.",
+      "expected": {"phones": ["8798765432"], "upi_ids": [], "urls": ["tsspdcl-billpay.top/pay?id=8831"]}
+    },
+    {
+      "id": 3, "kind": "complaint", "language": "en",
+      "text": "My email is lakshmi.devi84@gmail.com. The fraudster's UPI ID is refund.desk@ybl and he also mailed me from support.refund@yahoo.com. Please block the UPI ID.",
+      "expected": {"phones": [], "upi_ids": ["refund.desk@ybl"], "urls": []}
+    },
+    {
+      "id": 4, "kind": "analyst_note", "language": "en",
+      "text": "Phishing kit hosted at hxxps://secure-hdfc[.]netbanking-verify[.]com/login.php. Victims were redirected from bit[.]ly/3xKyc9Q. The same actor earlier used hxxp://185.220.101[.]7:8080/panel",
+      "expected": {"phones": [], "upi_ids": [], "urls": ["secure-hdfc.netbanking-verify.com/login.php", "bit.ly/3xKyc9Q", "185.220.101.7:8080/panel"]}
+    },
+    {
+      "id": 5, "kind": "scam_sms", "language": "en",
+      "text": "482913 is your OTP for a transaction of INR 25,000.00 at AMAZON on card ending 4321. Valid for 10 minutes. Do not share this OTP with anyone. Not you? SMS BLOCK to 5676791.",
+      "expected": {"phones": [], "upi_ids": [], "urls": []}
+    },
+    {
+      "id": 6, "kind": "whatsapp_chat", "language": "te-en",
+      "text": "[14/11/26, 8:12 pm] Ravi Anna: Mama naa kotha number idi, 91-99887-76655, patha number pani cheyatledu\n[14/11/26, 8:13 pm] Ravi Anna: Urgent ga 15000 kavali, hospital lo unna. ee id ki pampu ravikumar9988@paytm\n[14/11/26, 8:15 pm] Me: Sare anna, 2 nimishalu agu",
+      "expected": {"phones": ["9988776655"], "upi_ids": ["ravikumar9988@paytm"], "urls": []}
+    },
+    {
+      "id": 7, "kind": "complaint", "language": "te",
+      "text": "నాకు 9123456780 నుండి ఫోన్ వచ్చింది. బ్యాంకు అధికారి అని చెప్పి, www.sbi-kyc-update.in లింక్‌లో వివరాలు నింపమన్నారు. తర్వాత నా ఖాతా నుండి రూ. 48,500 పోయాయి. దయచేసి నా డబ్బు తిరిగి ఇప్పించండి.",
+      "expected": {"phones": ["9123456780"], "upi_ids": [], "urls": ["sbi-kyc-update.in"]}
+    },
+    {
+      "id": 8, "kind": "complaint", "language": "te",
+      "text": "ఒక వ్యక్తి పార్ట్ టైమ్ ఉద్యోగం ఇస్తానని చెప్పి 7012345698కి కాల్ చేయమన్నాడు. రిజిస్ట్రేషన్ ఫీజు రూ.2,500 jobsindia.hr@okhdfcbankకి పంపాను. టెలిగ్రామ్ గ్రూప్: https://t.me/jobs_india_work",
+      "expected": {"phones": ["7012345698"], "upi_ids": ["jobsindia.hr@okhdfcbank"], "urls": ["t.me/jobs_india_work"]}
+    },
+    {
+      "id": 9, "kind": "scam_sms", "language": "te",
+      "text": "మీ పార్శిల్ కస్టమ్స్‌లో నిలిపివేయబడింది. రూ. 199 చెల్లించడానికి indiapost-parcel.xyz/track క్లిక్ చేయండి. సహాయం కోసం 1800 266 6868.",
+      "expected": {"phones": [], "upi_ids": [], "urls": ["indiapost-parcel.xyz/track"]}
+    },
+    {
+      "id": 10, "kind": "complaint", "language": "te-en",
+      "text": "Nenu OLX lo sofa ammadaniki ad pettanu. Buyer 90000 11223 nundi call chesi QR code pampadu, scan cheste dabbulu vastayi annadu. Scan chesaka naa account nundi 18,000 poyindi. Receiver peru 9000011223@axl ani chupinchindi. Inko number kuda undi 0 81234 56789.",
+      "expected": {"phones": ["9000011223", "8123456789"], "upi_ids": ["9000011223@axl"], "urls": []}
+    },
+    {
+      "id": 11, "kind": "investigator_note", "language": "en",
+      "text": "Suspect's masked number in the bank record is 9XXXXXXXXX and 98XXXXX210. Beneficiary a/c no. 50100234567890, IFSC HDFC0001234. Victim's Aadhaar 6521 3456 7890 was also shared. Card used: 6522 1234 5678 9012.",
+      "expected": {"phones": [], "upi_ids": [], "urls": []}
+    },
+    {
+      "id": 12, "kind": "complaint", "language": "en",
+      "text": "I was added to a WhatsApp group for stock tips. The admin numbers are 8374650192, 7386 451 029 and +91-6301-456-789. They made me deposit through three UPI IDs: alphatrade1@icici, alphatrade2@oksbi and ALPHATRADE3@okicici. The fake app was downloaded from https://alpha-trade.vip/app/AlphaPro.apk and the login page was alpha-trade.vip.",
+      "expected": {"phones": ["8374650192", "7386451029", "6301456789"], "upi_ids": ["alphatrade1@icici", "alphatrade2@oksbi", "alphatrade3@okicici"], "urls": ["alpha-trade.vip/app/AlphaPro.apk", "alpha-trade.vip"]}
+    },
+    {
+      "id": 13, "kind": "whatsapp_chat", "language": "en",
+      "text": "HR Priya: Congratulations! You are selected for part time work. Earn 3000-8000 daily.\nHR Priya: Message my manager here https://wa.me/917569012345?text=JOB\nHR Priya: Pay refundable deposit 1,180 to task.work@ptyes.Then send screenshot.",
+      "expected": {"phones": ["7569012345"], "upi_ids": ["task.work@ptyes"], "urls": ["wa.me/917569012345?text=JOB"]}
+    },
+    {
+      "id": 14, "kind": "scam_sms", "language": "te-en",
+      "text": "Mee PAN card SBI account ki link avvaledu. Account block avutundi.Click cheyandi sbi-pan dot online leda call 9 1 8 2 7 3 6 4 5 5",
+      "expected": {"phones": ["9182736455"], "upi_ids": [], "urls": ["sbi-pan.online"]}
+    },
+    {
+      "id": 15, "kind": "complaint", "language": "en",
+      "text": "The landline shown was 0866-2578901 and later 040 23456789. After that a man called from 98765.43210 and asked for the CVV. I did not share it. My order number is 4057812345 and the parcel weight was 2.5 kg.",
+      "expected": {"phones": ["9876543210"], "upi_ids": [], "urls": []}
+    },
+    {
+      "id": 16, "kind": "email", "language": "en",
+      "text": "From: Income Tax Refund <refund@incometax-gov.in.net>\nTo: suresh.b@outlook.com\nDate: Mon, 16 Nov 2026 09:14:22 +0530\nSubject: Refund of Rs. 23,410 approved\n\nClaim your refund within 24 hours: HTTPS://WWW.IncomeTax-Refund.Site/Claim/ (do not reply to this email).",
+      "expected": {"phones": [], "upi_ids": [], "urls": ["incometax-refund.site/Claim"]}
+    },
+    {
+      "id": 17, "kind": "complaint", "language": "te-en",
+      "text": "Naa peru Sravani, naa number 9440123456. Instagram lo okadu fake profile petti naa photos tho blackmail chestunnadu. Profile link instagram.com/sravani_official_22. Dabbulu 5000 adigadu, sravani.pay @ ybl ki pampamannadu.",
+      "expected": {"phones": ["9440123456"], "upi_ids": ["sravani.pay@ybl"], "urls": ["instagram.com/sravani_official_22"]}
+    },
+    {
+      "id": 18, "kind": "complaint", "language": "te",
+      "text": "మా అమ్మగారికి డిజిటల్ అరెస్ట్ అని వీడియో కాల్ వచ్చింది. ఆరు గంటలు భయపెట్టి, రూ. 3,20,000 బదిలీ చేయించుకున్నారు. పోలీసులమని చెప్పారు. నంబర్ గుర్తు లేదు. 1930కి ఫిర్యాదు చేశాము.",
+      "expected": {"phones": [], "upi_ids": [], "urls": []}
+    },
+    {
+      "id": 19, "kind": "evidence_log", "language": "en",
+      "text": "2026-11-18 22:41:07 payee=merchant.collect77@ibl amt=1.00 status=SUCCESS rrn=632298765432\n2026-11-18 22:43:55 payee=merchant.collect77@ibl amt=49999.00 status=SUCCESS rrn=632298765519\n2026-11-18 22:44:10 intent=upi://pay?pa=fastcash.99@axisbank&pn=Fast%20Cash&am=20000 ref=https://pay-fastcash.club/c/77",
+      "expected": {"phones": [], "upi_ids": ["merchant.collect77@ibl", "fastcash.99@axisbank"], "urls": ["pay-fastcash.club/c/77"]}
+    },
+    {
+      "id": 20, "kind": "whatsapp_chat", "language": "te-en",
+      "text": "Loan app vallu roju call chestunnaru: 6309871234/6309871235. App peru QuickRupee, quickrupee-loan.app nundi download chesanu. 7000 loan ki 14,000 kattanu kani inka adugutunnaru, quickrupee@kotak ki or quickrupee.collections@kotak.com ki mail cheyamani cheptunnaru",
+      "expected": {"phones": ["6309871234", "6309871235"], "upi_ids": ["quickrupee@kotak"], "urls": ["quickrupee-loan.app"]}
+    }
+  ]
+}

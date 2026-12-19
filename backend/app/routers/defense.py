@@ -1,4 +1,5 @@
 import json
+import uuid
 from fastapi import APIRouter, Depends, HTTPException, status, Request, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
@@ -134,7 +135,7 @@ async def analyze_security_logs(
     if payload.save_as_incident:
         # Create Case first
         case = Case(
-            case_number=f"INC-{datetime.datetime.now().strftime('%Y%m%d%H%M')}",
+            case_number=f"INC-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}",
             title=payload.title or "Security Log Incident",
             description=analysis["summary"],
             portal_type="cyber_defense",
@@ -346,7 +347,7 @@ async def get_active_investigation(
 
     if not incident:
         case = Case(
-            case_number=f"INC-{datetime.datetime.now().strftime('%Y%m%d%H%M')}",
+            case_number=f"INC-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}",
             title=template["title"],
             description=template["category"],
             portal_type="cyber_defense",
@@ -428,7 +429,7 @@ async def create_investigation(
     """
     Creates a new 8-stage incident investigation.
     """
-    case_num = f"INC-{datetime.datetime.now().strftime('%Y%m%d%H%M')}"
+    case_num = f"INC-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}"
     title = payload.title if payload and payload.title else "Operation ShadowVault: FinTech API Security Assessment"
     desc = payload.description if payload and payload.description else "Case-driven security assessment initialized via workbench"
     severity = payload.severity if payload and payload.severity else "critical"
