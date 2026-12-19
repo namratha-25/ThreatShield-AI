@@ -3,6 +3,7 @@ import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text
+from backend.app.database_types import UTCDateTime
 
 from backend.app.database import Base
 
@@ -23,7 +24,7 @@ class ScamScanStat(Base):
     kind = Column(String(10), nullable=False)               # message, url, file
     scam_type = Column(String(20), nullable=False)          # a key of scam_digest.SCAM_TYPES
     flags_json = Column(Text, default="[]", nullable=False)  # keys of scam_digest.RED_FLAGS
-    created_at = Column(DateTime, default=_now, index=True, nullable=False)
+    created_at = Column(UTCDateTime, default=_now, index=True, nullable=False)
 
 
 class AlertSubscription(Base):
@@ -34,7 +35,7 @@ class AlertSubscription(Base):
     active = Column(Boolean, default=True, nullable=False)
     language = Column(String(2), default="en", nullable=False)  # en, te, hi
     email = Column(String(254), nullable=True)                  # optional; citizen accounts have no real address
-    updated_at = Column(DateTime, default=_now, onupdate=_now, nullable=False)
+    updated_at = Column(UTCDateTime, default=_now, onupdate=_now, nullable=False)
 
 
 class ScamAlert(Base):
@@ -44,10 +45,10 @@ class ScamAlert(Base):
     id = Column(String, primary_key=True, default=_id)
     content_json = Column(Text, nullable=False)  # {"en": {...}, "te": {...}}, see schemas.scam_alert.AlertText
     created_by = Column(String, ForeignKey("users.id"), nullable=True)
-    created_at = Column(DateTime, default=_now, nullable=False)
-    updated_at = Column(DateTime, default=_now, onupdate=_now, nullable=False)
-    published_at = Column(DateTime, nullable=True)
-    sent_at = Column(DateTime, nullable=True)
+    created_at = Column(UTCDateTime, default=_now, nullable=False)
+    updated_at = Column(UTCDateTime, default=_now, onupdate=_now, nullable=False)
+    published_at = Column(UTCDateTime, nullable=True)
+    sent_at = Column(UTCDateTime, nullable=True)
 
     @property
     def status(self) -> str:
@@ -64,7 +65,7 @@ class AlertDelivery(Base):
 
     id = Column(String, primary_key=True, default=_id)
     key = Column(String(80), unique=True, nullable=False)  # stops the weekly job from sending the same week twice
-    sent_at = Column(DateTime, default=_now, index=True, nullable=False)
+    sent_at = Column(UTCDateTime, default=_now, index=True, nullable=False)
     trigger = Column(String(10), nullable=False)           # schedule, manual
     channel = Column(String(10), nullable=False)           # in_app, email
     status = Column(String(10), nullable=False)            # sent, partial, failed, skipped

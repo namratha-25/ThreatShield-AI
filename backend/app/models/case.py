@@ -2,6 +2,7 @@ import uuid
 import json
 from datetime import datetime, timezone
 from sqlalchemy import Column, String, DateTime, Text, ForeignKey
+from backend.app.database_types import UTCDateTime
 from backend.app.database import Base
 
 # Reports saved before this version contain invented findings, sign-offs and recommendations
@@ -57,9 +58,9 @@ class Case(Base):
     assigned_investigator_badge = Column(String, nullable=True)
     assigned_by_id = Column(String, nullable=True)
     assigned_by_name = Column(String, nullable=True)
-    assigned_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    assigned_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
     acknowledgement_status = Column(String, default="pending")  # 'pending', 'acknowledged'
-    acknowledged_at = Column(DateTime, nullable=True)
+    acknowledged_at = Column(UTCDateTime, nullable=True)
     due_date = Column(String, nullable=True)
     incident_type = Column(String, default="Financial Cybercrime & Phishing")
     status_history = Column(Text, default="[]")  # JSON list of status change audit records
@@ -77,8 +78,8 @@ class Case(Base):
     citizen_status = Column(String, default="Case Assigned")
     citizen_user_id = Column(String, nullable=True, index=True)
     created_by_id = Column(String, ForeignKey("users.id"), nullable=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         def parse_json(val, default):

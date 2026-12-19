@@ -14,6 +14,7 @@ from backend.app.models.user import User
 from backend.app.core.dependencies import AuditTrail, limit_new_cases, limit_uploads, require_role
 from backend.app.core.uploads import DISK_IMAGES, read_upload, safe_filename
 from backend.app.schemas.common import Code, Id, JsonObject, OptionalDate, RequiredText, Severity, Short, Text, Title
+from backend.app.services import storage_service
 from backend.app.services.assignment import officer_by_badge, reassign, set_officer
 from backend.app.services.case_report import collect_case_records
 from backend.app.services.case_service import INVESTIGATION_STATUSES, CaseService
@@ -1032,6 +1033,18 @@ async def download_case_file(
     if not cfile or cfile.case_id != case_id:
         raise HTTPException(status_code=404, detail="File not found in case.")
 
+    if storage_service.is_supabase_path(cfile.file_path):
+        try:
+            remote_bytes = await storage_service.download_bytes(cfile.file_path)
+        except Exception:
+            raise HTTPException(status_code=404, detail="Physical file missing from storage.")
+        await audit.log("EVIDENCE_DOWNLOADED", "evidence", cfile.id, case=await _number(db, case_id), filename=cfile.filename)
+        return Response(
+            content=remote_bytes,
+            media_type=cfile.mime_type or "application/octet-stream",
+            headers={"Content-Disposition": f'attachment; filename="{safe_filename(cfile.filename, "evidence")}"'},
+        )
+
     if not os.path.exists(cfile.file_path):
         raise HTTPException(status_code=404, detail="Physical file missing from storage.")
 
@@ -1056,11 +1069,10 @@ async def preview_case_file(
     if not cfile or cfile.case_id != case_id:
         raise HTTPException(status_code=404, detail="File not found in case.")
 
-    if not os.path.exists(cfile.file_path):
+    try:
+        file_bytes = await storage_service.download_bytes(cfile.file_path)
+    except Exception:
         raise HTTPException(status_code=404, detail="Physical file missing from storage.")
-
-    with open(cfile.file_path, "rb") as f:
-        file_bytes = f.read()
 
     ext = cfile.filename.split(".")[-1].lower() if "." in cfile.filename else ""
     is_image = ext in ["jpg", "jpeg", "png"]

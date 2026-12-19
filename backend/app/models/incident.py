@@ -2,6 +2,7 @@ import uuid
 import json
 from datetime import datetime, timezone
 from sqlalchemy import Column, String, Integer, DateTime, Text, Boolean, ForeignKey
+from backend.app.database_types import UTCDateTime
 from backend.app.database import Base
 
 class Incident(Base):
@@ -65,8 +66,8 @@ class Incident(Base):
     closure_report_json = Column(Text, default="{}")
     
     is_demo = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         return {

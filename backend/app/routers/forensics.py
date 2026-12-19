@@ -36,6 +36,7 @@ from backend.app.schemas.forensics import (
 from backend.app.core.dependencies import AuditTrail, limit_new_cases, limit_uploads, require_role, record_audit
 from backend.app.core.uploads import read_upload, safe_filename
 from backend.app.schemas.common import Id, Severity, Text, Title
+from backend.app.services import storage_service
 from backend.app.services.entity_service import store_file_entities
 from backend.app.services.evidence_integrity import check_stored_file
 from backend.app.services.forensic_report import build_forensic_report
@@ -211,6 +212,11 @@ async def upload_evidence(
     metadata["hashes"] = hashes
     stego_res = ForensicsEngine.screen_steganography(contents, original_name)
     deepfake_res = ForensicsEngine.screen_deepfake(destination_path, original_name)
+    if storage_service.is_configured():
+        # Analysis used the local scratch copy; the evidence itself lives in Supabase
+        stored_ref = await storage_service.upload_bytes(contents, f"forensics/{stored_filename}", upsert=True)
+        os.remove(destination_path)
+        destination_path = stored_ref
 
     # Create Evidence Item
     evidence = EvidenceItem(
@@ -492,12 +498,23 @@ async def download_evidence_file(
     stmt = select(EvidenceItem).where(EvidenceItem.id == evidence_id)
     res = await db.execute(stmt)
     ev = res.scalar_one_or_none()
-    if not ev or not ev.file_path or not os.path.exists(ev.file_path):
+    remote = bool(ev and storage_service.is_supabase_path(ev.file_path))
+    if not ev or not ev.file_path or (not remote and not os.path.exists(ev.file_path)):
         raise HTTPException(status_code=404, detail="Evidence artifact file not found on disk.")
 
     media_type = ev.mime_type or "application/octet-stream"
-    from fastapi.responses import FileResponse
+    from fastapi.responses import FileResponse, Response
     await audit.log("EVIDENCE_DOWNLOADED", "evidence", ev.id, filename=ev.filename, sha256=ev.file_hash_sha256)
+    if remote:
+        try:
+            remote_bytes = await storage_service.download_bytes(ev.file_path)
+        except Exception:
+            raise HTTPException(status_code=404, detail="Evidence artifact file not found on disk.")
+        return Response(
+            content=remote_bytes,
+            media_type=media_type,
+            headers={"Content-Disposition": f'attachment; filename="{safe_filename(ev.filename, "evidence.bin")}"'},
+        )
     return FileResponse(
         path=ev.file_path,
         media_type=media_type,

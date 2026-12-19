@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from sqlalchemy import Column, String, DateTime, Text, ForeignKey, Index
+from backend.app.database_types import UTCDateTime
 from backend.app.database import Base
 
 
@@ -16,4 +17,4 @@ class CaseEntity(Base):
     source_type = Column(String, nullable=False)    # 'case', 'message', 'case_file', 'evidence'
     source_id = Column(String, nullable=False)      # id of the case, scam analysis, case file or evidence item
     source_name = Column(String, nullable=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))

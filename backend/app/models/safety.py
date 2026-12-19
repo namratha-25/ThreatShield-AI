@@ -2,6 +2,7 @@ import uuid
 import json
 from datetime import datetime, timezone
 from sqlalchemy import Column, String, Integer, DateTime, Text, Boolean, ForeignKey
+from backend.app.database_types import UTCDateTime
 from backend.app.database import Base
 
 class ScamAnalysis(Base):
@@ -20,7 +21,7 @@ class ScamAnalysis(Base):
     recommendations_json = Column(Text, default="[]")
     model_engine = Column(String, default="ThreatShield Rule-Based Heuristic Engine v1.2")
     is_demo = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         return {

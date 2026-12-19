@@ -6,7 +6,9 @@ not from `origin/main`. The work below exists only on GitHub `main` and was
 
 To view an original change: `git show <hash>`.
 
-## 1. Supabase Storage for uploaded evidence: `388580c`
+## 1. Supabase Storage for uploaded evidence: `388580c` — DONE (branch `combine`)
+
+Ported as an optional backend: used only when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are both set; local `uploads/` stays the default.
 
 "Use Supabase Storage for uploaded evidence" (Sufiya Shaleen, 2026-11-19)
 
@@ -25,7 +27,7 @@ To view an original change: `git show <hash>`.
 - Keep evidence protection (R4) intact: use the service-role key only on the
   server, and never expose it to the frontend.
 
-## 2. `database_types` / UTC datetime fix: `4c3d54a`
+## 2. `database_types` / UTC datetime fix: `4c3d54a` — DONE (all models, incl. otp, quiz, scam_*, case_entity)
 
 "Fix UTC datetime handling for PostgreSQL" (Sufiya Shaleen, 2026-11-19)
 
@@ -37,7 +39,7 @@ To view an original change: `git show <hash>`.
 - Theme 7 also changed `models/audit.py`, `forensics.py` and `incident.py`, and
   added `models/otp.py`. Apply the type to `otp.py` too.
 
-## 3. Postgres support
+## 3. Postgres support — DONE (`asyncpg` added; Postgres-safe migrations were already in `database.py`; SQLite stays default. Not yet run against a real Postgres.)
 
 Theme 7 already turns `postgres://` and `postgresql://` URLs into
 `postgresql+asyncpg://` (`backend/app/database.py`). Still missing:
@@ -52,7 +54,7 @@ Theme 7 already turns `postgres://` and `postgresql://` URLs into
   be checked against a real Postgres instance and get the same rewrite.
 - Item 2 (UTC datetimes) is also needed for Postgres to work correctly.
 
-## 4. Dependency upgrades (from `df19fb7`)
+## 4. Dependency upgrades (from `df19fb7`) — AFTER HACKATHON (skipped on purpose: react-router 7 / vite 6 too risky before the demo; `asyncpg` part is done)
 
 Compared with `origin/main` (`a8e5ba6`):
 

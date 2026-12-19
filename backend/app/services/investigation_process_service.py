@@ -11,6 +11,7 @@ from typing import Dict, Any, List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
+from backend.app.services import storage_service
 from backend.app.models.case import Case
 from backend.app.models.case_file import CaseFile
 from backend.app.models.user import User
@@ -232,12 +233,12 @@ class InvestigationProcessService:
         # Save to disk
         from backend.app.config import settings
         case_upload_dir = os.path.join(settings.UPLOAD_DIR, "cases", str(case.id), "usb")
-        os.makedirs(case_upload_dir, exist_ok=True)
         safe_filename = f"USB_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}_{filename}"
-        disk_path = os.path.join(case_upload_dir, safe_filename)
-
-        with open(disk_path, "wb") as f:
-            f.write(file_bytes)
+        disk_path = await storage_service.save_evidence(
+            file_bytes,
+            os.path.join(case_upload_dir, safe_filename),
+            f"cases/{case.id}/usb/{safe_filename}",
+        )
 
         # Parse archive or inspect raw bytes for files & indicators
         extracted_files = []

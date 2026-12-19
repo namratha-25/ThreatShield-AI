@@ -2,6 +2,7 @@ import uuid
 import json
 from datetime import datetime, timezone
 from sqlalchemy import Column, String, Integer, Float, DateTime, Text, Boolean, ForeignKey
+from backend.app.database_types import UTCDateTime
 from backend.app.database import Base
 
 class EvidenceItem(Base):
@@ -30,7 +31,7 @@ class EvidenceItem(Base):
     stego_analysis_json = Column(Text, default="{}")
     deepfake_analysis_json = Column(Text, default="{}")
     uploaded_by_id = Column(String, ForeignKey("users.id"), nullable=False)
-    uploaded_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    uploaded_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
     is_demo = Column(Boolean, default=False)
 
     def to_dict(self):
@@ -88,7 +89,7 @@ class ChainOfCustody(Base):
     
     hash_verified = Column(Boolean, default=False)  # True only after a real check that matched
     notes = Column(Text, nullable=True)
-    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    timestamp = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
 
     @property
     def integrity_check(self) -> str:
@@ -130,7 +131,7 @@ class IntegrityVerificationRecord(Base):
     verified_by_id = Column(String, ForeignKey("users.id"), nullable=False)
     verified_by_name = Column(String, nullable=False)
     notes = Column(Text, nullable=True)
-    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    timestamp = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         return {
@@ -174,8 +175,8 @@ class ForensicInvestigation(Base):
     stage_8_findings_json = Column(Text, default="{}")      # Established facts, unresolved issues, case conclusion
     stage_9_report_json = Column(Text, default="{}")        # Judicial forensic report
 
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         return {

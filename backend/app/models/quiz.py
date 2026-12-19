@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from sqlalchemy import Column, String, Integer, DateTime, Text, ForeignKey
+from backend.app.database_types import UTCDateTime
 from backend.app.database import Base
 
 
@@ -16,8 +17,8 @@ class QuizSession(Base):
     user_id = Column(String, ForeignKey("users.id"), nullable=True)
     player_name = Column(String(60), nullable=True)
     answers_json = Column(Text, default="{}", nullable=False)  # {question_id: "A".."D"}
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True, nullable=False)
-    finished_at = Column(DateTime, nullable=True)
+    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), index=True, nullable=False)
+    finished_at = Column(UTCDateTime, nullable=True)
 
 
 class QuizAttempt(Base):
@@ -31,4 +32,4 @@ class QuizAttempt(Base):
     grade = Column(String, nullable=False)
     category_scores_json = Column(Text, nullable=False)  # {category_id: points}
     answers_json = Column(Text, nullable=False)
-    finished_at = Column(DateTime, nullable=False)
+    finished_at = Column(UTCDateTime, nullable=False)

@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from sqlalchemy import Column, String, Integer, Boolean, DateTime, ForeignKey, UniqueConstraint
+from backend.app.database_types import UTCDateTime
 from backend.app.database import Base
 
 
@@ -18,8 +19,8 @@ class ScamRoomProgress(Base):
     best_flags_spotted = Column(Integer, default=0, nullable=False)
     last_action = Column(String, nullable=True)
     last_points = Column(Integer, default=0, nullable=False)
-    first_played_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
-    last_played_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    first_played_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    last_played_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
     def to_dict(self):
         return {

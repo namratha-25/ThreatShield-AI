@@ -20,6 +20,7 @@ from backend.app.models.notification import Notification
 from backend.app.models.case_file import CaseFile
 from backend.app.models.case_task import CaseTask
 from backend.app.models.user import User
+from backend.app.services import storage_service
 from backend.app.services.evidence_integrity import check_stored_file
 from backend.app.services.case_report import build_sections, collect_case_records, update_review_section
 from backend.app.services.entity_service import store_file_entities
@@ -789,7 +790,7 @@ class CaseService:
             parsed_vpas = []
             parsed_ips = []
             parsed_urls = []
-            if f.file_path and os.path.exists(f.file_path) and fname.endswith((".txt", ".csv", ".log", ".json", ".eml")):
+            if f.file_path and not storage_service.is_supabase_path(f.file_path) and os.path.exists(f.file_path) and fname.endswith((".txt", ".csv", ".log", ".json", ".eml")):
                 try:
                     with open(f.file_path, "r", encoding="utf-8", errors="ignore") as fp:
                         txt = fp.read(65536)
@@ -1530,14 +1531,14 @@ class CaseService:
         from backend.app.config import settings
         upload_root = getattr(settings, "UPLOAD_DIR", "uploads")
         case_dir = Path(upload_root) / "cases" / case.id
-        case_dir.mkdir(parents=True, exist_ok=True)
 
         file_id = str(uuid.uuid4())
         disk_filename = f"{file_id[:8]}_{clean_name}"
         file_path = str(case_dir / disk_filename)
 
-        with open(file_path, "wb") as f:
-            f.write(file_bytes)
+        file_path = await storage_service.save_evidence(
+            file_bytes, file_path, f"cases/{case.id}/{disk_filename}"
+        )
 
         # Detect mime_type
         mime_type = "application/octet-stream"
@@ -1636,7 +1637,9 @@ class CaseService:
         # The tamper test hashes an altered copy in memory, so the alarm can be shown without touching the file
         simulated = bool(check["passed"] and cfile.is_tampered)
         if simulated:
-            calculated = hashlib.sha256(Path(cfile.file_path).read_bytes() + b"tamper test").hexdigest()
+            calculated = hashlib.sha256(
+                (storage_service.download_bytes_sync(cfile.file_path) if storage_service.is_supabase_path(cfile.file_path)
+                 else Path(cfile.file_path).read_bytes()) + b"tamper test").hexdigest()
             status = "TAMPER_DETECTED"
         passed = check["passed"] and not simulated
 

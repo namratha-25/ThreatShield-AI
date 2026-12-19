@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from sqlalchemy import Column, String, DateTime, Text, Boolean
+from backend.app.database_types import UTCDateTime
 from backend.app.database import Base
 
 
@@ -25,9 +26,9 @@ class CaseMessage(Base):
     message_type = Column(String, default="standard", nullable=False)  # standard, supervisor_instruction, follow_up_request, status_update
     is_internal = Column(Boolean, default=False, nullable=False)
     is_read = Column(Boolean, default=False, nullable=False)
-    read_at = Column(DateTime, nullable=True)
+    read_at = Column(UTCDateTime, nullable=True)
     attachments_json = Column(Text, default="[]")
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
 
     def to_dict(self):
         import json

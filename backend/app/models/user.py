@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Iterable
 from sqlalchemy import Column, String, DateTime, Boolean, Enum
+from backend.app.database_types import UTCDateTime
 import enum
 from backend.app.database import Base
 
@@ -57,8 +58,8 @@ class User(Base):
     specialization = Column(String, nullable=True)  # e.g. "Financial Fraud, UPI Scams & Telegram Syndicates"
     language = Column(String(2), nullable=True)  # en, te, hi; empty until the user picks one
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    last_login = Column(DateTime, nullable=True)
+    created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
+    last_login = Column(UTCDateTime, nullable=True)
 
     @property
     def permissions(self) -> list:

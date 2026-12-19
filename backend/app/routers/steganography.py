@@ -23,6 +23,7 @@ from backend.app.models.steganography import SteganographyInvestigation
 from backend.app.core.dependencies import AuditTrail, limit_uploads, require_role
 from backend.app.core.uploads import AUDIO, IMAGES, read_upload, safe_filename
 from backend.app.schemas.common import Id, RequiredText, Short, Text, Title
+from backend.app.services import storage_service
 from backend.app.services.steganography_studio_service import SteganographyStudioService
 from backend.app.services.steganography_pdf_service import SteganographyReportPDFGenerator
 from backend.app.services.steganography_service import SteganographyService
@@ -145,8 +146,9 @@ async def create_steganography_investigation(
             payload_fname = f"{investigation_id}_payload.bin"
             payload_file_path = os.path.join(payload_dir, payload_fname)
             raw_payload_bytes = base64.b64decode(ext_res["raw_payload_base64"])
-            with open(payload_file_path, "wb") as pf:
-                pf.write(raw_payload_bytes)
+            payload_file_path = await storage_service.save_evidence(
+                raw_payload_bytes, payload_file_path, f"stego_payloads/{payload_fname}"
+            )
         except Exception:
             pass
 
@@ -157,8 +159,9 @@ async def create_steganography_investigation(
         os.makedirs(carrier_dir, exist_ok=True)
         carrier_fname = f"{investigation_id}_{filename}"
         carrier_file_path = os.path.join(carrier_dir, carrier_fname)
-        with open(carrier_file_path, "wb") as cf:
-            cf.write(contents)
+        carrier_file_path = await storage_service.save_evidence(
+            contents, carrier_file_path, f"stego_carriers/{carrier_fname}"
+        )
     except Exception:
         pass
 
@@ -323,9 +326,11 @@ async def download_extracted_payload(
 
     # Read from file or base64 or text preview
     content_bytes = b""
-    if inv.payload_file_path and os.path.exists(inv.payload_file_path):
-        with open(inv.payload_file_path, "rb") as f:
-            content_bytes = f.read()
+    if inv.payload_file_path and (storage_service.is_supabase_path(inv.payload_file_path) or os.path.exists(inv.payload_file_path)):
+        try:
+            content_bytes = await storage_service.download_bytes(inv.payload_file_path)
+        except Exception:
+            content_bytes = b""
     elif payload_info.get("raw_payload_base64"):
         try:
             content_bytes = base64.b64decode(payload_info["raw_payload_base64"])
@@ -338,10 +343,9 @@ async def download_extracted_payload(
         content_bytes = payload_info["payload_preview"].encode("utf-8")
 
     # If still empty but carrier file exists, attempt carving
-    if not content_bytes and inv.carrier_file_path and os.path.exists(inv.carrier_file_path):
+    if not content_bytes and inv.carrier_file_path and (storage_service.is_supabase_path(inv.carrier_file_path) or os.path.exists(inv.carrier_file_path)):
         try:
-            with open(inv.carrier_file_path, "rb") as cf:
-                c_bytes = cf.read()
+            c_bytes = await storage_service.download_bytes(inv.carrier_file_path)
             c_ext = SteganographyStudioService.extract_hidden_payload(c_bytes)
             if c_ext.get("raw_payload_base64"):
                 content_bytes = base64.b64decode(c_ext["raw_payload_base64"])
@@ -728,8 +732,9 @@ async def analyze_demo_fixture(
             payload_fname = f"{investigation_id}_payload.bin"
             payload_file_path = os.path.join(payload_dir, payload_fname)
             raw_payload_bytes = base64.b64decode(ext_res["raw_payload_base64"])
-            with open(payload_file_path, "wb") as pf:
-                pf.write(raw_payload_bytes)
+            payload_file_path = await storage_service.save_evidence(
+                raw_payload_bytes, payload_file_path, f"stego_payloads/{payload_fname}"
+            )
         except Exception:
             pass
 
@@ -740,8 +745,9 @@ async def analyze_demo_fixture(
         os.makedirs(carrier_dir, exist_ok=True)
         carrier_fname = f"{investigation_id}_{filename}"
         carrier_file_path = os.path.join(carrier_dir, carrier_fname)
-        with open(carrier_file_path, "wb") as cf:
-            cf.write(contents)
+        carrier_file_path = await storage_service.save_evidence(
+            contents, carrier_file_path, f"stego_carriers/{carrier_fname}"
+        )
     except Exception:
         pass
 
@@ -815,10 +821,12 @@ async def reextract_investigation_payload(
 
     # Locate carrier file
     carrier_bytes = None
-    if inv.carrier_file_path and os.path.exists(inv.carrier_file_path):
-        with open(inv.carrier_file_path, "rb") as cf:
-            carrier_bytes = cf.read()
-    else:
+    if inv.carrier_file_path and (storage_service.is_supabase_path(inv.carrier_file_path) or os.path.exists(inv.carrier_file_path)):
+        try:
+            carrier_bytes = await storage_service.download_bytes(inv.carrier_file_path)
+        except Exception:
+            carrier_bytes = None
+    if carrier_bytes is None:
         # Search uploads directory for matching carrier
         candidate_paths = [
             os.path.join(settings.UPLOAD_DIR, "stego_carriers", f"{inv.investigation_id}_{inv.carrier_filename}"),
@@ -851,8 +859,9 @@ async def reextract_investigation_payload(
             payload_fname = f"{inv.investigation_id}_payload.bin"
             payload_file_path = os.path.join(payload_dir, payload_fname)
             raw_payload_bytes = base64.b64decode(ext_res["raw_payload_base64"])
-            with open(payload_file_path, "wb") as pf:
-                pf.write(raw_payload_bytes)
+            payload_file_path = await storage_service.save_evidence(
+                raw_payload_bytes, payload_file_path, f"stego_payloads/{payload_fname}"
+            )
             inv.payload_file_path = payload_file_path
         except Exception:
             pass

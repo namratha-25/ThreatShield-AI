@@ -3,6 +3,7 @@ import uuid
 import json
 from datetime import datetime, timezone
 from sqlalchemy import Column, String, DateTime, Text, ForeignKey, Integer
+from backend.app.database_types import UTCDateTime
 from backend.app.database import Base
 
 GENESIS_AUDIT_HASH = "0" * 64
@@ -20,7 +21,7 @@ class AuditLog(Base):
     resource_id = Column(String, nullable=True)
     details_json = Column(Text, default="{}")
     ip_address = Column(String, nullable=True)
-    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    timestamp = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
     sequence_num = Column(Integer, nullable=True)
     prev_hash = Column(String(64), nullable=True)
     entry_hash = Column(String(64), nullable=True)

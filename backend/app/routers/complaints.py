@@ -17,6 +17,7 @@ from backend.app.models.user import STAFF_ROLES, User
 from backend.app.core.dependencies import AuditTrail, get_current_user_optional, limit_uploads, rate_limit, require_role
 from backend.app.core.uploads import CITIZEN_EVIDENCE, read_upload, safe_filename
 from backend.app.i18n import get_language, localize, translate
+from backend.app.services import storage_service
 from backend.app.services.assignment import officer_by_badge, set_officer
 from backend.app.services.case_service import CaseService
 from backend.app.services.entity_service import store_file_entities
@@ -551,11 +552,12 @@ async def upload_citizen_complaint_evidence(
     file_size = len(contents)
 
     save_dir = os.path.join(settings.UPLOAD_DIR, "complaints", str(complaint.reference_id))
-    os.makedirs(save_dir, exist_ok=True)
     safe_name = "CITIZEN_" + safe_filename(file.filename, "evidence")
-    disk_path = os.path.join(save_dir, safe_name)
-    with open(disk_path, "wb") as f:
-        f.write(contents)
+    disk_path = await storage_service.save_evidence(
+        contents,
+        os.path.join(save_dir, safe_name),
+        f"complaints/{complaint.reference_id}/{safe_name}",
+    )
 
     # Update complaint metadata
     ev_meta = {}
