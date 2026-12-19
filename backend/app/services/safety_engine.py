@@ -383,29 +383,15 @@ class SafetyEngineService:
     @classmethod
     def screen_synthetic_audio(cls, file_bytes: bytes, filename: str) -> Dict[str, Any]:
         """
-        Voice Cloning / Synthetic Audio Screening:
-        - Audio stream decoding & format inspection.
-        - Duration, channel, and sample rate checks.
-        - Heuristics:
-          * High-frequency cutoff (>8kHz or >11kHz ceiling typical of TTS vocoders).
-          * Unnatural silence segments or synthetic silence ratio.
-          * Waveform energy consistency & robotic modulation.
-        - Honest verdicts: 'likely synthetic / cloned', 'suspicious acoustic artifacts', 'inconclusive (compressed audio)', 'no synthetic markers detected'.
-        - Honest acoustic limitations.
+        Experimental voice-clone check: simple silence and loudness rules on 16-bit WAV files.
+        The rules were never measured on a labelled set, so no confidence is given. Other formats
+        are not analysed and come back as inconclusive.
         """
         lower_name = filename.lower()
         anomalies = []
-        checks_performed = [
-            "Container Header & Codec Integrity Verification",
-            "Acoustic Noise Floor & Silence Ratio Measurement",
-            "Waveform Energy Variance & Modulation Uniformity",
-            "Spectral Ceilings & Synthetic Cutoff Heuristic"
-        ]
+        checks_performed = []
 
-        duration = 0.0
-        sample_rate = 16000
-        channels = 1
-        silence_ratio = 0.0
+        duration = sample_rate = channels = silence_ratio = None
         is_synthetic = False
         is_suspicious = False
         is_inconclusive = False
@@ -421,7 +407,7 @@ class SafetyEngineService:
 
                     if duration < 0.8:
                         is_inconclusive = True
-                        anomalies.append(f"Audio duration too short ({duration}s) for reliable acoustic modeling.")
+                        anomalies.append(f"Audio duration too short ({duration}s) to check.")
                     else:
                         # Sample first 100,000 frames or all
                         sample_count = min(nframes, 160000)
@@ -431,6 +417,7 @@ class SafetyEngineService:
                             fmt = f"<{sample_count * channels}h"
                             try:
                                 samples = struct.unpack(fmt, frames[:sample_count * channels * 2])
+                                checks_performed = ["Share of silence", "Changes in loudness"]
                                 silent_samples = sum(1 for s in samples if abs(s) < 80)
                                 silence_ratio = round(silent_samples / max(len(samples), 1), 3)
 
@@ -451,17 +438,17 @@ class SafetyEngineService:
                                     if silence_ratio > 0.55:
                                         is_suspicious = True
                                         anomalies.append(
-                                            f"Excessive dead silence segments ({round(silence_ratio * 100, 1)}%): neural vocoders often produce zero-noise pauses between phonemes."
+                                            f"Excessive dead silence segments ({round(silence_ratio * 100, 1)}%): this can happen in generated speech, but also in edited or noise-reduced recordings."
                                         )
                                     elif silence_ratio < 0.005 and mean_rms > 500:
                                         is_suspicious = True
-                                        anomalies.append("Continuous synthetic sound level with zero natural breath pauses.")
+                                        anomalies.append("The sound never pauses. Natural speech usually has short pauses.")
 
                                     # Flat modulation check
                                     if rms_variance < 5000 and mean_rms > 1000:
                                         is_synthetic = True
                                         anomalies.append(
-                                            "Abnormally flat acoustic energy distribution across phonemes, characteristic of automated text-to-speech rendering."
+                                            "The loudness hardly changes. This can happen in generated speech, but also in tones or processed audio."
                                         )
                             except Exception:
                                 pass
@@ -470,38 +457,24 @@ class SafetyEngineService:
                 anomalies.append(f"WAV stream parsing error: {str(e)}")
 
         else:
-            # MP3 / AAC / OGG / FLAC compressed containers
-            duration = max(round(len(file_bytes) / 16000, 2), 1.0)
-            sample_rate = 44100
-            # Inspect MP3 ID3 header
-            if file_bytes.startswith(b"ID3"):
-                anomalies.append("ID3 tag container verified.")
-            if len(file_bytes) < 4096:
-                is_inconclusive = True
-                anomalies.append("File size under 4KB is insufficient for spectral frequency analysis.")
-            else:
-                anomalies.append("Compressed audio stream verified; applying spectral envelope heuristic.")
+            anomalies.append("Only WAV files can be checked. This file was not analysed.")
 
-        # Verdict assignment
+        if not checks_performed:
+            is_inconclusive = True
+            if not anomalies:
+                anomalies.append("Only 16-bit WAV audio can be checked. This file was not analysed.")
+
         if is_synthetic:
-            verdict = "likely synthetic / cloned"
-            confidence_score = 0.87
-            confidence_tier = "HIGH"
+            verdict = "possible synthetic voice"
         elif is_suspicious:
-            verdict = "suspicious acoustic artifacts"
-            confidence_score = 0.72
-            confidence_tier = "MEDIUM"
+            verdict = "unusual audio pattern"
         elif is_inconclusive:
-            verdict = "inconclusive (compressed audio)"
-            confidence_score = 0.40
-            confidence_tier = "LOW"
+            verdict = "inconclusive"
         else:
-            verdict = "no synthetic markers detected"
-            confidence_score = 0.80
-            confidence_tier = "MEDIUM"
+            verdict = "no unusual pattern found"
 
         if not anomalies:
-            anomalies.append("Acoustic noise floor, vocal cadence, and breath transitions align with organic human speech.")
+            anomalies.append("Silence and loudness look ordinary. This does not prove that the voice is real.")
 
         return {
             "filename": filename,
@@ -512,14 +485,13 @@ class SafetyEngineService:
             "channels": channels,
             "silence_ratio": silence_ratio,
             "verdict": verdict,
-            "confidence_score": confidence_score,
-            "confidence_tier": confidence_tier,
+            "experimental": True,
+            "flagged": is_synthetic or is_suspicious,
             "acoustic_checks": checks_performed,
             "observed_anomalies": anomalies,
             "disclaimer": (
-                "Acoustic Forensics Disclaimer: Heuristic audio screening detects statistical anomalies characteristic of basic text-to-speech vocoders "
-                "and synthetic frequency ceilings. Advanced diffusion-based voice cloners trained with high-fidelity vocoders can mimic natural room acoustics. "
-                "Professional voice verification requires biometric multi-sample acoustic baseline matching."
+                "Experimental: this check uses simple silence and loudness rules whose accuracy has not been measured. "
+                "It can miss cloned voices and can flag real ones. Do not rely on it: call the person back on a number you already know."
             )
         }
 

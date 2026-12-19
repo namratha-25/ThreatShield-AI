@@ -735,7 +735,7 @@ async def test_public_safety_deepfake_audio_and_ssrf():
         assert aud_res.status_code == 200
         aud_data = aud_res.json()
         assert "verdict" in aud_data
-        assert "confidence_tier" in aud_data
+        assert aud_data["experimental"] is True
         assert "acoustic_checks" in aud_data
 
 

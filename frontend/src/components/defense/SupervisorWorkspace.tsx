@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
+import { SimulatedBadge } from '../ui/SimulatedBadge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { Case } from '../../types';
@@ -83,7 +84,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
       });
 
       if (res.success || res.case) {
-        setFeedbackMsg(`Case ${selectedCaseToAssign.case_number} successfully assigned to ${chosen.name}.`);
+        setFeedbackMsg(`Case ${selectedCaseToAssign.case_number} assigned to ${chosen.name}.`);
         setSelectedCaseToAssign(null);
         await fetchSupervisorData();
         if (onRefreshCases) onRefreshCases();
@@ -157,7 +158,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
       });
 
       if (res.ok) {
-        setFeedbackMsg(`Binding supervisor directive recorded on case thread.`);
+        setFeedbackMsg('Directive saved as a message on the case.');
         setDirectiveText('');
       }
     } catch (err: any) {
@@ -168,7 +169,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
   };
 
   const handleApproveCaseClosure = async (caseItem: Case) => {
-    if (!confirm(`Authorize final judicial closure for Case ${caseItem.case_number}?`)) return;
+    if (!confirm(`Close case ${caseItem.case_number}?`)) return;
     setFeedbackMsg(null);
 
     try {
@@ -181,12 +182,12 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
         },
         body: JSON.stringify({
           status: 'Closed',
-          reason: 'Supervisory review complete: 15-section judicial dossier approved and statutory investigation closed.'
+          reason: 'Closed by the supervisor from the Supervisor workspace.'
         })
       });
 
       if (res.ok) {
-        setFeedbackMsg(`Case ${caseItem.case_number} formally approved and authorized for closure.`);
+        setFeedbackMsg(`Case ${caseItem.case_number} closed.`);
         await fetchSupervisorData();
         if (onRefreshCases) onRefreshCases();
       }
@@ -221,7 +222,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
             </span>
           )}
           <Badge variant="cyan" className="font-mono text-xs">
-            Live Database Telemetry
+            Case data from the database
           </Badge>
         </div>
       </div>
@@ -237,7 +238,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
         <div className="p-3.5 rounded-xl bg-white dark:bg-[#1B261D] border border-[#CFD8CC] dark:border-[#2E3E30] shadow-sm">
           <span className="text-[10px] text-[#5E7262] dark:text-[#8FA192] uppercase font-bold block mb-1">
-            Total Cases (Real DB)
+            Total Cases
           </span>
           <span className="text-xl font-mono font-extrabold text-[#1B3322] dark:text-[#E2EDE3]">
             {metrics?.total_cases ?? cases.length}
@@ -256,7 +257,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
             Under Investigation
           </span>
           <span className="text-xl font-mono font-extrabold text-[#3D5A45] dark:text-[#8BB094]">
-            {metrics?.under_investigation ?? 2}
+            {metrics?.under_investigation ?? '—'}
           </span>
         </div>
         <div className="p-3.5 rounded-xl bg-white dark:bg-[#1B261D] border border-[#CFD8CC] dark:border-[#2E3E30] shadow-sm">
@@ -264,7 +265,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
             Under Review
           </span>
           <span className="text-xl font-mono font-extrabold text-[#2563EB] dark:text-[#93C5FD]">
-            {metrics?.under_review ?? 0}
+            {metrics?.under_review ?? '—'}
           </span>
         </div>
         <div className="p-3.5 rounded-xl bg-white dark:bg-[#1B261D] border border-[#CFD8CC] dark:border-[#2E3E30] shadow-sm">
@@ -286,8 +287,12 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
               <span className="text-xs font-bold text-[#1B3322] dark:text-[#E2EDE3] uppercase tracking-wider flex items-center gap-1.5">
                 <Users className="w-4 h-4 text-[#3D5A45]" /> Departmental Caseload & Allocation
               </span>
-              <span className="text-[10px] font-mono text-[#5E7262]">3 Active Investigators</span>
+              <SimulatedBadge />
             </div>
+
+            <p className="text-xs text-[#5E7262] dark:text-[#8FA192]">
+              Sample workloads. They are not counted from the case database.
+            </p>
 
             <div className="space-y-3">
               {/* Officer 1 */}
@@ -305,7 +310,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                 </div>
                 <div className="text-right">
                   <span className="font-mono text-xs font-extrabold text-[#3D5A45] dark:text-[#8BB094] block">1 Active</span>
-                  <span className="text-[10px] text-[#166534] font-semibold">Active Load</span>
+                  <span className="text-[10px] text-[#166534] font-semibold">Sample</span>
                 </div>
               </div>
 
@@ -324,7 +329,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                 </div>
                 <div className="text-right">
                   <span className="font-mono text-xs font-extrabold text-[#2563EB] block">1 Active</span>
-                  <span className="text-[10px] text-[#166534] font-semibold">Balanced</span>
+                  <span className="text-[10px] text-[#166534] font-semibold">Sample</span>
                 </div>
               </div>
 
@@ -343,7 +348,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                 </div>
                 <div className="text-right">
                   <span className="font-mono text-xs font-extrabold text-[#5E7262] block">0 Active</span>
-                  <span className="text-[10px] text-[#2563EB] font-semibold">Available</span>
+                  <span className="text-[10px] text-[#2563EB] font-semibold">Sample</span>
                 </div>
               </div>
             </div>
@@ -352,10 +357,10 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
           {/* Binding Supervisor Directive Box */}
           <Card className="p-5 bg-white dark:bg-[#1B261D] border-[#CFD8CC] dark:border-[#2E3E30] shadow-sm space-y-3">
             <span className="text-xs font-bold text-[#1B3322] dark:text-[#E2EDE3] uppercase tracking-wider block flex items-center gap-1.5">
-              <Send className="w-4 h-4 text-[#3D5A45]" /> Issue Binding Supervisor Directive
+              <Send className="w-4 h-4 text-[#3D5A45]" /> Supervisor Directive
             </span>
             <p className="text-xs text-[#5E7262] dark:text-[#8FA192]">
-              Transmits an authoritative, auditable instruction into the active case communications thread.
+              Saves an instruction as a message on the case.
             </p>
 
             <form onSubmit={handleSendDirective} className="space-y-3 text-xs">
@@ -397,7 +402,7 @@ export const SupervisorWorkspace: React.FC<SupervisorWorkspaceProps> = ({ onSele
                 isLoading={isSendingDirective}
                 className="w-full bg-[#3D5A45] hover:bg-[#2E4534] text-white font-semibold"
               >
-                Transmit Binding Directive <Send className="w-3.5 h-3.5 ml-1" />
+                Send Directive <Send className="w-3.5 h-3.5 ml-1" />
               </Button>
             </form>
           </Card>

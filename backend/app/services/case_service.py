@@ -277,7 +277,7 @@ class CaseService:
         investigator_name: str,
         notes: Optional[str] = None
     ) -> Optional[Case]:
-        """Simulates and audits an active containment action (e.g. Isolate Endpoint, Block IP)."""
+        """Records a simulated containment action on the case. No real system is changed."""
         case = await cls.get_case(db, case_id)
         if not case:
             return None
@@ -295,7 +295,7 @@ class CaseService:
             "investigator_name": investigator_name,
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "status": "SIMULATED_SUCCESS",
-            "notes": notes or f"Automated quarantine protocol applied to {target}."
+            "notes": notes or ""
         }
         history.append(entry)
         case.containment_history = json.dumps(history)
@@ -305,7 +305,7 @@ class CaseService:
             case_id=case.id,
             sender_name=investigator_name,
             sender_role="cyber_defense",
-            message=f"Containment Action Executed: {action_type.upper()} against target '{target}'. (Sandboxed simulation verified)",
+            message=f"Simulated containment: {action_type.upper()} on '{target}'. No real system was changed.",
             is_internal=True
         )
         db.add(msg)
@@ -420,7 +420,7 @@ class CaseService:
                     "event_type": "CONTAINMENT_ACTION",
                     "badge": "Containment",
                     "severity": "high",
-                    "title": f"Action Executed: {act.get('action_type', '').upper()} ({act.get('target', '')})",
+                    "title": f"Simulated action: {act.get('action_type', '').upper()} ({act.get('target', '')})",
                     "description": act.get("notes", ""),
                     "actor": act.get("investigator_name", "SOC Investigator")
                 })

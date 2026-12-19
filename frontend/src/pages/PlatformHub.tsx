@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
+import { SimulatedBadge } from '../components/ui/SimulatedBadge';
 import { Button } from '../components/ui/Button';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { useAuth } from '../context/AuthContext';
@@ -140,10 +141,10 @@ export const PlatformHub: React.FC = () => {
               <h2 className="text-base sm:text-lg font-bold text-forestGreen">
                 End-to-End Cybercrime Investigation Storyline
               </h2>
-              <Badge variant="cyan">Controlled Synthetic Case</Badge>
+              <SimulatedBadge />
             </div>
             <p className="text-xs text-secondaryText">
-              Follow the database-backed progression of our controlled synthetic UPI job scam case across portals:
+              Follow an invented UPI job scam case across the portals:
             </p>
           </div>
           <div className="text-xs font-mono text-secondaryText bg-cardBg px-3 py-1.5 rounded-lg border border-shieldBorder shrink-0 self-start md:self-auto">
@@ -164,7 +165,7 @@ export const PlatformHub: React.FC = () => {
               </div>
               <h4 className="text-xs font-bold text-primaryText mt-1">File Scam Report</h4>
               <p className="text-[11px] text-secondaryText mt-0.5">
-                Rahul reports ₹25k job fee to <code className="text-forestGreen">quickrefunder99@okaxis</code> (CMP-2026-4491).
+                Aarav reports a ₹42,500 job fee paid to <code className="text-forestGreen">quickrefunder99@okaxis</code> (CMP-2026-4491).
               </p>
             </div>
             <div className="text-[10px] font-semibold text-forestGreen flex items-center gap-0.5">
@@ -183,7 +184,7 @@ export const PlatformHub: React.FC = () => {
               </div>
               <h4 className="text-xs font-bold text-primaryText mt-1">Promote to Case</h4>
               <p className="text-[11px] text-secondaryText mt-0.5">
-                Complaint promoted to active police case <strong className="text-primaryText">CAS-2026-7820</strong> in Defense SOC.
+                Complaint becomes demo case <strong className="text-primaryText">CAS-2026-7820</strong> in Defense SOC.
               </p>
             </div>
             <div className="text-[10px] font-semibold text-forestGreen flex items-center gap-0.5">
@@ -200,9 +201,9 @@ export const PlatformHub: React.FC = () => {
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#5D5179] dark:text-[#9F92BD]">Step 3 • Forensics</span>
                 <FileSearch className="w-3.5 h-3.5 text-secondaryText group-hover:text-[#5D5179]" />
               </div>
-              <h4 className="text-xs font-bold text-primaryText mt-1">Decode Stego Carrier</h4>
+              <h4 className="text-xs font-bold text-primaryText mt-1">Check the Evidence</h4>
               <p className="text-[11px] text-secondaryText mt-0.5">
-                Extract hidden LSB payload <code className="text-[#5D5179] dark:text-[#9F92BD]">OPERATION SHADOWVAULT</code> from offer letter.
+                Check the hash of the demo offer letter and scan it for hidden data.
               </p>
             </div>
             <div className="text-[10px] font-semibold text-[#5D5179] dark:text-[#9F92BD] flex items-center gap-0.5">
@@ -221,7 +222,7 @@ export const PlatformHub: React.FC = () => {
               </div>
               <h4 className="text-xs font-bold text-primaryText mt-1">Cross-Case Correlation</h4>
               <p className="text-[11px] text-secondaryText mt-0.5">
-                Engine links shared VPA & IP <code className="text-forestGreen">198.51.100.24</code> to ShadowVault (CAS-2026-9014).
+                Find cases that share a phone number, UPI ID or link, such as DEMO-2026-101 to 104.
               </p>
             </div>
             <div className="text-[10px] font-semibold text-forestGreen flex items-center gap-0.5">
@@ -240,7 +241,7 @@ export const PlatformHub: React.FC = () => {
               </div>
               <h4 className="text-xs font-bold text-primaryText mt-1">AI Evidence Citations</h4>
               <p className="text-[11px] text-secondaryText mt-0.5">
-                Query AI Detective: citations link directly to real seized files and SHA-256 hashes.
+                Query AI Detective: answers cite the files and hashes stored in the case.
               </p>
             </div>
             <div className="text-[10px] font-semibold text-forestGreen flex items-center gap-0.5">
@@ -257,9 +258,9 @@ export const PlatformHub: React.FC = () => {
                 <span className="text-[10px] font-bold uppercase tracking-wider text-statusRedText">Step 6 • Containment</span>
                 <ShieldAlert className="w-3.5 h-3.5 text-secondaryText group-hover:text-statusRedText" />
               </div>
-              <h4 className="text-xs font-bold text-primaryText mt-1">Simulate Neutralization</h4>
+              <h4 className="text-xs font-bold text-primaryText mt-1">Practise Containment</h4>
               <p className="text-[11px] text-secondaryText mt-0.5">
-                Execute sandboxed IP block on <code className="text-statusRedText font-mono">198.51.100.24</code> with immutable audit trail.
+                Simulate blocking <code className="text-statusRedText font-mono">198.51.100.24</code>. Nothing real is blocked.
               </p>
             </div>
             <div className="text-[10px] font-semibold text-statusRedText flex items-center gap-0.5">
@@ -294,7 +295,7 @@ export const PlatformHub: React.FC = () => {
               <CheckCircle className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] text-secondaryText font-medium truncate">SOC & Firewall State</div>
+              <div className="text-[11px] text-secondaryText font-medium truncate">Simulated SOC & Firewall</div>
               <div className="text-sm font-bold text-statusGreenText font-mono">
                 {metricsLoading ? 'Loading...' : (metrics ? `${metrics.total_incidents} Incidents • ${metrics.active_firewall_rules} Rules` : 'Unavailable')}
               </div>
@@ -400,7 +401,7 @@ export const PlatformHub: React.FC = () => {
               <div>
                 <h3 className="text-base font-bold text-primaryText">Security Operations Centre (SOC)</h3>
                 <p className="text-xs text-secondaryText mt-1">
-                  Tier-1 ingress telemetry, P1-P4 alert triage, suspicious IP/domain tracking, syslog correlation, and escalation.
+                  Training console with sample alerts and simulated escalation, plus analysis of logs you paste in.
                 </p>
               </div>
             </div>

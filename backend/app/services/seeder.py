@@ -18,6 +18,7 @@ from backend.app.models.conversation import CaseMessage
 from backend.app.models.case_file import CaseFile
 from backend.app.models.internal_message import InternalConversation, InternalMessage
 from backend.app.services.demo_complaint import LABEL, MESSAGES, demo_evidence, demo_updates, upgrade_demo_complaint
+from backend.app.services.demo_labels import label_seeded_items
 from backend.app.services.demo_linked_cases import seed_linked_cases
 from backend.app.services.forensics_simulator import ForensicsSimulatorService
 from backend.app.services.defense_simulator import DefenseSimulatorService
@@ -603,6 +604,7 @@ async def seed_database(db: AsyncSession, force_clean: bool = False):
 
     if alex_user:
         await seed_linked_cases(db, alex_user)
+    await label_seeded_items(db)
 
     await db.commit()
     logger.info("ThreatShield-AI demo datasets seeded successfully.")

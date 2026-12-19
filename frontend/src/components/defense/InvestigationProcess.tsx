@@ -20,6 +20,7 @@ import {
 import { Case } from '../../types';
 import { CrossCaseIntelligenceView } from '../cases/CrossCaseIntelligenceView';
 import { Badge } from '../ui/Badge';
+import { SimulatedBadge } from '../ui/SimulatedBadge';
 import { Button } from '../ui/Button';
 
 interface InvestigationProcessProps {
@@ -37,18 +38,21 @@ interface StageMeta {
 
 const STAGES: StageMeta[] = [
   { id: 1, title: 'Initial Assessment & Triage', shortDesc: 'Scope verification, entity extraction, triage priority', icon: Shield },
-  { id: 2, title: 'Reconnaissance', shortDesc: 'Passive OSINT, WHOIS, DNS intelligence, threat actor profiling', icon: Search },
-  { id: 3, title: 'Port Scanning', shortDesc: 'Controlled probe of suspect infrastructure, open port discovery', icon: Server },
-  { id: 4, title: 'Enumeration', shortDesc: 'Service interrogation, banner analysis, endpoint discovery', icon: Cpu },
-  { id: 5, title: 'Vulnerability Analysis', shortDesc: 'CVE identification, exploitability mapping, risk scoring', icon: AlertTriangle },
-  { id: 6, title: 'Attack Path Mapping', shortDesc: 'Interactive evidence-based attack chain & node relationship graph', icon: Share2 },
+  { id: 2, title: 'Reconnaissance', shortDesc: 'Sample open-source research', icon: Search },
+  { id: 3, title: 'Port Scanning', shortDesc: 'Simulated probe with sample results', icon: Server },
+  { id: 4, title: 'Enumeration', shortDesc: 'Sample services and endpoints', icon: Cpu },
+  { id: 5, title: 'Vulnerability Analysis', shortDesc: 'Example vulnerabilities', icon: AlertTriangle },
+  { id: 6, title: 'Attack Path Mapping', shortDesc: 'Sample attack chain graph', icon: Share2 },
   { id: 7, title: 'Evidence Correlation', shortDesc: 'Cross-case indicator matching, contradiction checking', icon: Activity },
-  { id: 8, title: 'Timeline Reconstruction', shortDesc: 'Chronological event sequencing with source verification', icon: Clock },
-  { id: 9, title: 'Investigation Findings', shortDesc: 'Technical observations, established facts, attribution notes', icon: ListOrdered },
-  { id: 10, title: 'Containment & Recommendations', shortDesc: 'Firewall rules, DNS sinkholing, banking lien coordination', icon: Lock },
-  { id: 11, title: 'Supervisory Review', shortDesc: 'Supervisory audit, directives, formal clearance or revision', icon: CheckSquare },
-  { id: 12, title: 'Final Report & Closure', shortDesc: 'Judicial case sign-off, closure checklist, formal archive', icon: FileCheck },
+  { id: 8, title: 'Timeline Reconstruction', shortDesc: 'Order of events in the incident', icon: Clock },
+  { id: 9, title: 'Investigation Findings', shortDesc: 'Sample findings', icon: ListOrdered },
+  { id: 10, title: 'Containment & Recommendations', shortDesc: 'Example containment steps', icon: Lock },
+  { id: 11, title: 'Supervisory Review', shortDesc: 'Sample supervisor review', icon: CheckSquare },
+  { id: 12, title: 'Final Report & Closure', shortDesc: 'Closure checklist and case report', icon: FileCheck },
 ];
+
+// Stages whose content below is invented
+const SAMPLE_STAGES = [2, 3, 4, 5, 6, 9, 10, 11, 12];
 
 export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
   caseData,
@@ -91,11 +95,11 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
   // Stage 8 Timeline items
   const [timelineItems] = useState<any[]>(
     caseData.incident_timeline || [
-      { id: 1, time: '2026-10-24 09:12:00', event: 'Phishing email delivered with malicious PDF lure', source: 'Mail Gateway Log', status: 'Verified' },
-      { id: 2, time: '2026-10-24 09:14:22', event: 'Victim opened attachment; macro triggered PowerShell droplet', source: 'Endpoint EDR Log', status: 'Verified' },
-      { id: 3, time: '2026-10-24 09:15:05', event: 'DNS query dispatched to update-syncer-corp.net', source: 'DNS Resolver Log', status: 'Corroborated' },
-      { id: 4, time: '2026-10-24 09:16:30', event: 'HTTPS C2 beacon established to 198.51.100.22:8080', source: 'Firewall NetFlow', status: 'Verified' },
-      { id: 5, time: '2026-10-24 09:45:10', event: 'Unauthorized wire transfer request routed to mule UPI account', source: 'Banking Audit Trail', status: 'Under Review' },
+      { id: 1, time: '2026-10-24 09:12:00', event: 'Phishing email delivered with malicious PDF lure', source: 'Mail Gateway Log', status: 'Sample' },
+      { id: 2, time: '2026-10-24 09:14:22', event: 'Victim opened attachment; macro triggered PowerShell droplet', source: 'Endpoint EDR Log', status: 'Sample' },
+      { id: 3, time: '2026-10-24 09:15:05', event: 'DNS query sent to update-syncer-corp.net', source: 'DNS Resolver Log', status: 'Sample' },
+      { id: 4, time: '2026-10-24 09:16:30', event: 'HTTPS C2 beacon established to 198.51.100.22:8080', source: 'Firewall NetFlow', status: 'Sample' },
+      { id: 5, time: '2026-10-24 09:45:10', event: 'Unauthorized wire transfer request routed to mule UPI account', source: 'Banking Audit Trail', status: 'Sample' },
     ]
   );
 
@@ -126,7 +130,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
         const json = await res.json();
         const stages = { ...stagesState, [json.stage_key]: json.stage };
         setStagesState(stages);
-        setFeedback(`Stage ${stageId} successfully marked as ${status.toUpperCase().replace('_', ' ')}.`);
+        setFeedback(`Stage ${stageId} marked as ${status.toUpperCase().replace('_', ' ')}.`);
         onCaseUpdated({ ...caseData, investigation_process_stages: stages });
       } else {
         const err = await res.json().catch(() => ({ detail: 'Failed to update stage' }));
@@ -169,6 +173,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
 
   const activeStage = STAGES.find(s => s.id === activeStageId) || STAGES[0];
   const activeStatus = getStageStatus(activeStageId);
+  const isSampleStage = SAMPLE_STAGES.includes(activeStageId) || (activeStageId === 8 && !caseData.incident_timeline);
 
   // Attack Path Graph Nodes
   const graphNodes = [
@@ -193,7 +198,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                 12-Stage Cybercrime Investigation Process
               </h2>
               <p className="text-xs text-secondaryText">
-                Standard Operating Procedure (SOP) compliant judicial investigation workflow for Case #{caseData.case_number}
+                Guided training workflow for Case #{caseData.case_number}
               </p>
             </div>
           </div>
@@ -296,11 +301,12 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                 <activeStage.icon className="w-6 h-6" />
               </span>
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-mono font-bold text-forestGreen">STAGE {activeStage.id} OF 12</span>
                   <Badge variant={activeStatus === 'completed' ? 'success' : activeStatus === 'in_progress' ? 'cyan' : 'neutral'}>
                     {activeStatus.toUpperCase().replace('_', ' ')}
                   </Badge>
+                  {isSampleStage && <SimulatedBadge />}
                 </div>
                 <h3 className="text-lg font-extrabold text-primaryText mt-0.5">
                   {activeStage.title}
@@ -334,6 +340,12 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
             </div>
           </div>
 
+          {isSampleStage && (
+            <p className="p-3 rounded-xl bg-statusYellowBg border border-statusYellowBorder text-xs text-statusYellowText">
+              The details in this stage are sample data for training. They are not findings from this case, and no outside system is contacted.
+            </p>
+          )}
+
           {/* STAGE 1: INITIAL ASSESSMENT & TRIAGE */}
           {activeStageId === 1 && (
             <div className="space-y-4 text-xs">
@@ -345,13 +357,13 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                 <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-2">
                   <span className="font-bold text-primaryText block uppercase text-[11px]">Primary Victim Entity</span>
                   <p className="text-secondaryText font-mono">
-                    {caseData.complaint_reference_id ? `Citizen Complainant (Ref: ${caseData.complaint_reference_id})` : 'Corporate Infrastructure (Finance & HR Network)'}
+                    {caseData.complaint_reference_id ? `Citizen Complainant (Ref: ${caseData.complaint_reference_id})` : 'No data recorded'}
                   </p>
                 </div>
                 <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-2">
                   <span className="font-bold text-primaryText block uppercase text-[11px]">Statutory Category</span>
                   <p className="text-secondaryText font-mono">
-                    {caseData.category?.replace(/_/g, ' ') || 'Financial Cybercrime'} (Priority: {caseData.severity})
+                    {caseData.category?.replace(/_/g, ' ') || 'No data recorded'} (Priority: {caseData.severity})
                   </p>
                 </div>
               </div>
@@ -372,7 +384,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 2 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                Passive open-source intelligence (OSINT), WHOIS registrations, DNS record history, and adversary infrastructure enumeration.
+                What open-source research on a suspect could show. No lookup was made.
               </p>
 
               <div className="border border-shieldBorder rounded-xl overflow-hidden">
@@ -414,14 +426,14 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 3 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                Controlled, authorized network interrogation of suspect host infrastructure to identify exposed listening services.
+                Practise reading a port scan. No host is contacted: the results are sample data.
               </p>
 
               {/* Scope control */}
               <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-3">
-                <div className="flex items-center gap-2 text-amber-300 font-semibold text-[11px] uppercase">
+                <div className="flex items-center gap-2 text-statusYellowText font-semibold text-[11px] uppercase">
                   <AlertTriangle className="w-4 h-4" />
-                  Controlled Scope Notice: Execute against logged suspect indicators only
+                  Simulation only: the target is not contacted
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
@@ -450,7 +462,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                       onClick={handleRunPortScan}
                       className="w-full text-xs font-semibold gap-1.5"
                     >
-                      <Play className="w-3.5 h-3.5" /> Execute Controlled Probe
+                      <Play className="w-3.5 h-3.5" /> Run Simulated Probe
                     </Button>
                   </div>
                 </div>
@@ -459,7 +471,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
               {/* Port scan results table */}
               <div className="border border-shieldBorder rounded-xl overflow-hidden">
                 <div className="p-3 bg-secondaryBg border-b border-shieldBorder flex items-center justify-between">
-                  <span className="font-bold text-primaryText text-[11px] uppercase">Probe Results ({scanResults.length} services)</span>
+                  <span className="font-bold text-primaryText text-[11px] uppercase flex flex-wrap items-center gap-2">Sample Probe Results ({scanResults.length}) <SimulatedBadge /></span>
                   <span className="text-[10px] text-secondaryText font-mono">Target: {scanTarget}</span>
                 </div>
                 <table className="w-full text-left text-xs">
@@ -498,7 +510,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 4 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                Deeper inspection of active services, DNS zones, API endpoints, and SSL certificate chains.
+                What a closer look at a suspect's services could show.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -528,7 +540,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 5 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                Vulnerability mapping against known CVE registries, CVSS scoring, and exploitability verification.
+                Two publicly known vulnerabilities, shown as examples. They were not found in this case.
               </p>
 
               <div className="space-y-3">
@@ -568,14 +580,14 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
             <div className="space-y-4 text-xs">
               <div className="flex items-center justify-between">
                 <p className="text-secondaryText">
-                  Interactive evidence-based attack chain. Click on any node to inspect evidentiary source and indicators.
+                  Sample attack chain. Click a node to see its details.
                 </p>
                 <div className="flex items-center gap-3 text-[10px] font-mono">
                   <span className="flex items-center gap-1.5 text-secondaryText">
-                    <span className="w-3 h-1 bg-[#3D5A45] dark:bg-[#789A80] rounded inline-block" /> Observed Edge
+                    <span className="w-3 h-1 bg-[#3D5A45] dark:bg-[#789A80] rounded inline-block" /> Direct step
                   </span>
                   <span className="flex items-center gap-1.5 text-secondaryText">
-                    <span className="w-3 h-1 bg-[#8A5609] dark:bg-[#E2B65F] rounded inline-block" /> Inferred Edge
+                    <span className="w-3 h-1 bg-[#8A5609] dark:bg-[#E2B65F] rounded inline-block" /> Assumed step
                   </span>
                 </div>
               </div>
@@ -648,7 +660,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                     <p className="text-secondaryText text-xs leading-relaxed">{selectedNode.details}</p>
                     <div className="flex flex-wrap gap-4 pt-1 text-[11px] font-mono text-secondaryText border-t border-shieldBorder/60">
                       <span><strong>Network IP:</strong> {selectedNode.ip}</span>
-                      {selectedNode.firstSeen && <span><strong>First Observed:</strong> {selectedNode.firstSeen}</span>}
+                      {selectedNode.firstSeen && <span><strong>First seen (sample):</strong> {selectedNode.firstSeen}</span>}
                     </div>
                   </div>
                 )}
@@ -663,7 +675,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 8 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                Chronological timeline linking observed technical logs to concrete evidentiary artifacts.
+                Order of events in the incident.
               </p>
 
               <div className="border border-shieldBorder rounded-xl overflow-hidden">
@@ -673,7 +685,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                       <th className="p-3">Timestamp (UTC)</th>
                       <th className="p-3">Observed Event</th>
                       <th className="p-3">Source Evidence</th>
-                      <th className="p-3">Verification</th>
+                      <th className="p-3">Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-shieldBorder font-mono">
@@ -701,11 +713,11 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 9 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                Consolidated investigator findings, established facts, and technical attribution rationale.
+                How findings could be written up.
               </p>
 
               <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-3">
-                <span className="font-bold text-primaryText block uppercase text-[11px]">Established Judicial Facts</span>
+                <span className="font-bold text-primaryText block uppercase text-[11px]">Sample Findings</span>
                 <ul className="space-y-2 text-secondaryText leading-relaxed">
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -713,7 +725,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                    <span>Cryptographic SHA-256 seal verified on ingested evidence with 100% integrity baseline match.</span>
+                    <span>The evidence files still match the hashes recorded when they were added.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -728,28 +740,28 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 10 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                Operational perimeter containment, DNS sinkholing, and statutory banking freeze requests.
+                Steps a team could take. ThreatShield does not carry them out.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-2">
-                  <span className="font-bold text-primaryText block uppercase text-[11px]">Enacted Countermeasures</span>
+                  <span className="font-bold text-primaryText block uppercase text-[11px]">Example Countermeasures</span>
                   <div className="space-y-1.5 font-mono text-[11px]">
                     <div className="p-2 rounded bg-cardBg border border-shieldBorder text-emerald-400 flex items-center justify-between">
                       <span>DROP IP 198.51.100.22/32</span>
-                      <span className="text-[10px] text-secondaryText">Applied</span>
+                      <span className="text-[10px] text-secondaryText">Example</span>
                     </div>
                     <div className="p-2 rounded bg-cardBg border border-shieldBorder text-emerald-400 flex items-center justify-between">
                       <span>SINKHOLE update-syncer-corp.net</span>
-                      <span className="text-[10px] text-secondaryText">Active</span>
+                      <span className="text-[10px] text-secondaryText">Example</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-2">
-                  <span className="font-bold text-primaryText block uppercase text-[11px]">Financial Interdiction</span>
+                  <span className="font-bold text-primaryText block uppercase text-[11px]">Contacting the Bank</span>
                   <p className="text-secondaryText leading-relaxed">
-                    Formal statutory notice dispatched to Axis Bank Fraud Cell and NPCI for immediate lien freeze on VPA <code>quickrefunder99@okaxis</code>.
+                    An investigator could ask the bank to freeze <code>quickrefunder99@okaxis</code>. ThreatShield has not sent any request.
                   </p>
                 </div>
               </div>
@@ -760,20 +772,19 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 11 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                Supervisory evaluation, command directive sign-off, or return for supplementary investigative evidence.
+                What a supervisor's review note could look like. It is not a sign-off of this case.
               </p>
 
               <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-primaryText block uppercase text-[11px]">Supervisory Audit Directive</span>
-                  <Badge variant="cyan">Command Review</Badge>
+                  <span className="font-bold text-primaryText block uppercase text-[11px]">Sample Review Note</span>
+                  <Badge variant="neutral">Not a sign-off</Badge>
                 </div>
                 <div className="p-3 rounded-lg bg-cardBg border border-shieldBorder text-secondaryText leading-relaxed italic">
-                  “All technical indicators and attack path connections have been verified against raw PCAP and EDR telemetry. Lead Investigator authorized to finalize the 15-section judicial brief.”
+                  “Please check the indicators against the original logs before you finish the report.”
                 </div>
                 <div className="flex justify-between items-center text-[10px] text-secondaryText font-mono">
-                  <span>Audited by: Inspector Vikram Rathore</span>
-                  <span>Authority: Supervisory Command</span>
+                  <span>Example text, not written by a supervisor</span>
                 </div>
               </div>
             </div>
@@ -783,27 +794,27 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           {activeStageId === 12 && (
             <div className="space-y-4 text-xs">
               <p className="text-secondaryText leading-relaxed">
-                Formal case closure checklist, archive preparation, and compilation of the 15-section judicial investigation report.
+                Things to check before closing a case. Ticks are not saved.
               </p>
 
               <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-3">
-                <span className="font-bold text-primaryText block uppercase text-[11px]">Case Closure Checklist</span>
+                <span className="font-bold text-primaryText block uppercase text-[11px]">Practice Closure Checklist</span>
                 <div className="space-y-2">
                   <label className="flex items-center gap-2 text-primaryText">
-                    <input type="checkbox" defaultChecked className="rounded border-shieldBorder text-electricCyan" />
-                    <span>All evidence files hashed with SHA-256 baseline and verified untampered</span>
+                    <input type="checkbox" className="rounded border-shieldBorder text-electricCyan" />
+                    <span>Check that every evidence file still matches its recorded hash</span>
                   </label>
                   <label className="flex items-center gap-2 text-primaryText">
-                    <input type="checkbox" defaultChecked className="rounded border-shieldBorder text-electricCyan" />
-                    <span>Attack path graph and network indicators fully corroborated</span>
+                    <input type="checkbox" className="rounded border-shieldBorder text-electricCyan" />
+                    <span>Check the attack path and indicators against the evidence</span>
                   </label>
                   <label className="flex items-center gap-2 text-primaryText">
-                    <input type="checkbox" defaultChecked className="rounded border-shieldBorder text-electricCyan" />
-                    <span>Containment rules deployed and banking lien notices acknowledged</span>
+                    <input type="checkbox" className="rounded border-shieldBorder text-electricCyan" />
+                    <span>Check that containment and bank requests were made outside ThreatShield</span>
                   </label>
                   <label className="flex items-center gap-2 text-primaryText">
-                    <input type="checkbox" defaultChecked className="rounded border-shieldBorder text-electricCyan" />
-                    <span>Supervisory command approval recorded with cryptographic audit trail</span>
+                    <input type="checkbox" className="rounded border-shieldBorder text-electricCyan" />
+                    <span>Get the supervisor's approval</span>
                   </label>
                 </div>
               </div>

@@ -39,6 +39,7 @@ import { CaseAIDocumentAnalysis } from '../components/defense/CaseAIDocumentAnal
 import { CaseReportManager } from '../components/defense/CaseReportManager';
 import { SupervisorCaseModal } from '../components/defense/SupervisorCaseModal';
 import { InvestigationProcess } from '../components/defense/InvestigationProcess';
+import { SimulatedBadge } from '../components/ui/SimulatedBadge';
 import { SOCAnalystWorkspace } from '../components/defense/SOCAnalystWorkspace';
 import { SupervisorWorkspace } from '../components/defense/SupervisorWorkspace';
 import { InternalStaffMessenger } from '../components/defense/InternalStaffMessenger';
@@ -205,13 +206,13 @@ export const DefensePortal: React.FC = () => {
         body: JSON.stringify({
           action_type: containmentAction,
           target: containmentTarget.trim(),
-          notes: 'Executed from Cyber Defense Findings & Containment Lab'
+          notes: 'Simulated from the Findings & Containment tab'
         })
       });
 
       if (res.ok) {
         const data = await res.json();
-        setContainmentFeedback(data.message || 'Containment action recorded.');
+        setContainmentFeedback(data.message || 'Simulated action saved to this case.');
         setContainmentTarget('');
         if (data.case) setSelectedCase(data.case);
         await fetchCases();
@@ -269,7 +270,7 @@ export const DefensePortal: React.FC = () => {
             </h1>
             <p className="text-xs text-secondaryText mt-0.5">
               {user?.role === 'soc_analyst'
-                ? 'Real-Time Ingress Event Stream, IOC Parsing, Alert Severity Triage & Escalation'
+                ? 'Sample Alert Queue, Log Analysis & Escalation Practice'
                 : user?.role === 'supervisor'
                 ? 'Caseload Balancing, Officer Assignment, Directive Enforcement & Final Dossier Closure'
                 : '12-Stage Guided Investigation, Evidence Vault, AI Co-Pilot & 15-Section Reporting'}
@@ -898,11 +899,11 @@ export const DefensePortal: React.FC = () => {
                 <div className="flex items-center gap-2 pb-2 border-b border-shieldBorder">
                   <ShieldAlert className="w-5 h-5 text-electricCyan" />
                   <div>
-                    <h3 className="text-sm font-bold text-primaryText uppercase tracking-wider">
-                      Simulated Containment & Countermeasures Lab
+                    <h3 className="text-sm font-bold text-primaryText uppercase tracking-wider flex flex-wrap items-center gap-2">
+                      Containment Practice <SimulatedBadge />
                     </h3>
                     <p className="text-[11px] text-secondaryText">
-                      Enact perimeter isolation or DNS sinkhole containment against malicious infrastructure
+                      Practise choosing a containment action. It is saved to this case, but nothing is blocked or isolated on any real system.
                     </p>
                   </div>
                 </div>
@@ -948,7 +949,7 @@ export const DefensePortal: React.FC = () => {
                           isLoading={containmentSimulating}
                           className="shrink-0 text-xs font-semibold"
                         >
-                          Execute Containment
+                          Run Simulation
                         </Button>
                       </div>
                     </div>
@@ -958,8 +959,8 @@ export const DefensePortal: React.FC = () => {
                 {/* History */}
                 {selectedCase.containment_history && selectedCase.containment_history.length > 0 && (
                   <div className="pt-3 border-t border-shieldBorder space-y-2">
-                    <span className="font-bold text-[11px] text-primaryText uppercase tracking-wider block">
-                      Enacted Containment Actions ({selectedCase.containment_history.length})
+                    <span className="font-bold text-[11px] text-primaryText uppercase tracking-wider flex flex-wrap items-center gap-2">
+                      Simulated Containment Actions ({selectedCase.containment_history.length}) <SimulatedBadge />
                     </span>
                     <div className="space-y-2">
                       {selectedCase.containment_history.map((c: any, i: number) => (

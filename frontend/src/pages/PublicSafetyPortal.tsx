@@ -767,7 +767,7 @@ export const PublicSafetyPortal: React.FC = () => {
           }`}
         >
           <Mic className="w-3.5 h-3.5 shrink-0" />
-          <span>Voice Cloning Screening</span>
+          <span>Voice Clone Check (experimental)</span>
         </button>
         <button
           type="button"
@@ -2283,14 +2283,14 @@ export const PublicSafetyPortal: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2">
                   <Mic className="w-6 h-6 text-rose-400" />
-                  <h3 className="text-lg font-bold text-primaryText">Voice Cloning & Synthetic Audio Screening</h3>
+                  <h3 className="text-lg font-bold text-primaryText">Voice Clone Check (experimental)</h3>
                 </div>
                 <p className="text-xs text-secondaryText mt-1">
-                  Screen suspicious voice notes and emergency phone call recordings for neural vocoder artifacts, artificial silence ratio, and spectral energy ceilings.
+                  Looks for unusual silence and loudness in a recording. Its accuracy has not been measured, so do not rely on the result.
                 </p>
               </div>
               <Badge variant="outline" className="border-rose-500/40 text-rose-300">
-                Acoustic Heuristic Engine
+                Experimental
               </Badge>
             </div>
 
@@ -2301,7 +2301,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     Upload Audio Recording
                   </h4>
                   <p className="text-xs text-secondaryText">
-                    Upload voice note or phone call recording (.wav, .mp3, .ogg, .m4a). Minimum 1.0 second recommended.
+                    Upload a 16-bit WAV recording of at least 1 second. Other formats cannot be checked.
                   </p>
                   <input
                     type="file"
@@ -2324,7 +2324,7 @@ export const PublicSafetyPortal: React.FC = () => {
                   >
                     {isScreeningAudio ? (
                       <span className="flex items-center justify-center gap-2">
-                        <RefreshCw className="w-4 h-4 animate-spin" /> Analyzing Acoustic Cadence & Noise Floor...
+                        <RefreshCw className="w-4 h-4 animate-spin" /> Checking...
                       </span>
                     ) : (
                       'Analyze Audio Recording'
@@ -2352,29 +2352,15 @@ export const PublicSafetyPortal: React.FC = () => {
                     {/* Header Verdict */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-shieldBorder">
                       <div>
-                        <span className="text-secondaryText text-[10px] uppercase block">Acoustic Analysis Verdict</span>
+                        <span className="text-secondaryText text-[10px] uppercase block">Experimental result</span>
                         <div className="text-lg font-bold text-primaryText flex items-center gap-2 mt-0.5">
                           <Badge
-                            variant={
-                              audioResult.verdict?.includes('synthetic') || audioResult.verdict?.includes('cloned')
-                                ? 'danger'
-                                : audioResult.verdict?.includes('suspicious')
-                                ? 'warning'
-                                : audioResult.verdict?.includes('inconclusive')
-                                ? 'neutral'
-                                : 'success'
-                            }
+                            variant={audioResult.flagged ? 'warning' : 'neutral'}
                             className="text-xs px-2.5 py-1"
                           >
                             {audioResult.verdict?.toUpperCase()}
                           </Badge>
                         </div>
-                      </div>
-                      <div className="sm:text-right">
-                        <span className="text-secondaryText text-[10px] uppercase block">Confidence Tier</span>
-                        <span className="text-sm font-bold text-rose-300">
-                          {(audioResult.confidence_score * 100).toFixed(0)}% ({audioResult.confidence_tier} CONFIDENCE)
-                        </span>
                       </div>
                     </div>
 
@@ -2383,15 +2369,15 @@ export const PublicSafetyPortal: React.FC = () => {
                       <div className="p-3 bg-cardBg rounded border border-shieldBorder">
                         <span className="text-secondaryText text-[10px] block uppercase">Duration</span>
                         <strong className="text-primaryText text-xs block">
-                          {audioResult.audio_metadata?.duration_sec || 'N/A'} s
+                          {audioResult.duration_seconds ?? 'N/A'} s
                         </strong>
-                        <span className="text-secondaryText text-[10px]">{audioResult.audio_metadata?.channels} Channel(s)</span>
+                        <span className="text-secondaryText text-[10px]">{audioResult.channels ?? 'N/A'} Channel(s)</span>
                       </div>
 
                       <div className="p-3 bg-cardBg rounded border border-shieldBorder">
                         <span className="text-secondaryText text-[10px] block uppercase">Sample Rate</span>
                         <strong className="text-primaryText text-xs block">
-                          {audioResult.audio_metadata?.sample_rate_hz || 'N/A'} Hz
+                          {audioResult.sample_rate ?? 'N/A'} Hz
                         </strong>
                         <span className="text-secondaryText text-[10px]">Acoustic Bandwidth</span>
                       </div>
@@ -2399,7 +2385,7 @@ export const PublicSafetyPortal: React.FC = () => {
                       <div className="p-3 bg-cardBg rounded border border-shieldBorder">
                         <span className="text-secondaryText text-[10px] block uppercase">Silence Ratio</span>
                         <strong className="text-amber-400 text-xs block">
-                          {audioResult.audio_metadata?.silence_ratio !== undefined ? `${(audioResult.audio_metadata.silence_ratio * 100).toFixed(1)}%` : 'N/A'}
+                          {audioResult.silence_ratio != null ? `${(audioResult.silence_ratio * 100).toFixed(1)}%` : 'N/A'}
                         </strong>
                         <span className="text-secondaryText text-[10px]">Pause Density</span>
                       </div>
@@ -2414,13 +2400,13 @@ export const PublicSafetyPortal: React.FC = () => {
                     </div>
 
                     {/* Checks Performed */}
-                    {audioResult.checks_performed && audioResult.checks_performed.length > 0 && (
+                    {audioResult.acoustic_checks?.length > 0 && (
                       <div className="p-3 bg-cardBg rounded border border-shieldBorder space-y-1.5">
                         <span className="text-secondaryText text-[10px] uppercase block font-sans font-bold">
-                          Acoustic Diagnostics Performed:
+                          Checks performed:
                         </span>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1 font-sans text-xs">
-                          {audioResult.checks_performed.map((chk: string, i: number) => (
+                          {audioResult.acoustic_checks.map((chk: string, i: number) => (
                             <div key={i} className="flex items-center gap-2 text-primaryText">
                               <CheckCircle className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                               <span>{chk}</span>
@@ -2433,7 +2419,7 @@ export const PublicSafetyPortal: React.FC = () => {
                     {/* Observed Anomalies */}
                     <div className="space-y-2">
                       <span className="text-secondaryText text-[10px] uppercase block font-sans font-bold">
-                        Acoustic Findings & Behavioral Observations:
+                        Observations:
                       </span>
                       <div className="space-y-1.5">
                         {audioResult.observed_anomalies?.map((anom: string, i: number) => (
@@ -2446,10 +2432,10 @@ export const PublicSafetyPortal: React.FC = () => {
                     </div>
 
                     {/* Honest Acoustic Disclaimer */}
-                    <div className="p-3 bg-amber-950/20 border border-amber-900/40 rounded-lg text-amber-200/90 text-[11px] leading-relaxed font-sans">
-                      <div className="flex items-center gap-1.5 font-bold text-amber-300 mb-0.5">
+                    <div className="p-3 bg-statusYellowBg border border-statusYellowBorder rounded-lg text-statusYellowText text-[11px] leading-relaxed font-sans">
+                      <div className="flex items-center gap-1.5 font-bold mb-0.5">
                         <AlertTriangle className="w-3.5 h-3.5" />
-                        <span>Acoustic Screening & Telephony Limitation Notice</span>
+                        <span>Experimental check</span>
                       </div>
                       {audioResult.disclaimer}
                     </div>

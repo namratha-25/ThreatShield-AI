@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { Case } from '../../types';
 import { Card } from '../ui/Card';
+import { SimulatedBadge } from '../ui/SimulatedBadge';
 import { Badge } from '../ui/Badge';
 
 interface TimelineEvent {
@@ -16,88 +17,87 @@ interface TimelineEvent {
   title: string;
   description: string;
   actor: string;
-  severity?: 'critical' | 'high' | 'medium' | 'info';
-  metadata?: Record<string, any>;
+  simulated: boolean;
 }
 
 export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseData }) => {
   const [phaseFilter, setPhaseFilter] = useState<string>('all');
 
-  // Build realistic chronological timeline items from case data
-  const baseDate = caseData.created_at ? new Date(caseData.created_at) : new Date('2026-10-24T09:15:00Z');
+  // Only the registration comes from the case. The rest shows how an investigation can run.
+  const baseDate = caseData.created_at ? new Date(caseData.created_at) : new Date();
 
   const defaultEvents: TimelineEvent[] = [
     {
       id: 'evt-01',
       timestamp: new Date(baseDate.getTime() - 86400000 * 2).toISOString(),
       phase: 'Intake',
-      title: 'Incident Inception & Target Compromise',
-      description: `Victim targeted via malicious infrastructure. Incident observed on ${caseData.affected_assets || 'Affected Assets'}.`,
-      actor: (caseData as any).complainant_name || (caseData as any).complainant_name_masked || 'Complainant / Citizen',
-      severity: 'high'
+      title: 'Incident happens',
+      description: 'The victim is contacted by the scammer.',
+      actor: 'Victim',
+      simulated: true
     },
     {
       id: 'evt-02',
       timestamp: baseDate.toISOString(),
       phase: 'Intake',
-      title: 'Formal Cybercrime Docket Registered',
-      description: `Docket ${caseData.case_number} registered in National Cybercrime Database. Severity: ${caseData.severity.toUpperCase()}. Category: ${caseData.category}.`,
-      actor: (caseData as any).created_by_name || 'Cybercrime Portal Auto-Triage',
-      severity: 'info'
+      title: 'Case registered',
+      description: `Case ${caseData.case_number} was registered in ThreatShield. Severity: ${caseData.severity.toUpperCase()}. Category: ${caseData.category || 'not recorded'}.`,
+      actor: 'ThreatShield',
+      simulated: false
     },
     {
       id: 'evt-03',
       timestamp: new Date(baseDate.getTime() + 3600000 * 2).toISOString(),
       phase: 'Command',
-      title: 'Specialist Assignment & Docket Acknowledgment',
-      description: `Assigned to ${caseData.assigned_investigator_name || 'Chief Investigator Alex Mercer'} (${caseData.assigned_investigator_badge || 'INV-001'}) based on subject-matter specialization.`,
-      actor: caseData.assigned_by_name || 'Lead Supervisor Inspector Vikram Rathore',
-      severity: 'info'
+      title: 'Case assigned',
+      description: 'A supervisor assigns the case to an investigator.',
+      actor: 'Supervisor',
+      simulated: true
     },
     {
       id: 'evt-04',
       timestamp: new Date(baseDate.getTime() + 3600000 * 5).toISOString(),
       phase: 'Evidence',
-      title: 'Physical / Digital Evidence Ingestion & SHA-256 Sealed',
-      description: 'Digital USB / packet capture ingested via simulated write-blocker workflow. Integrity verification SHA-256 seal computed and recorded in audit log.',
-      actor: caseData.assigned_investigator_name || 'Chief Investigator Alex Mercer',
-      severity: 'info'
+      title: 'Evidence added and hashed',
+      description: 'Evidence is copied, and its SHA-256 hash is recorded so that later changes can be noticed.',
+      actor: 'Investigator',
+      simulated: true
     },
     {
       id: 'evt-05',
       timestamp: new Date(baseDate.getTime() + 3600000 * 12).toISOString(),
       phase: 'Analysis',
-      title: 'OSINT Reconnaissance & Port Enumeration Completed',
-      description: 'Target infrastructure mapped. Malicious C2 IP 198.51.100.24 and spoofed reverse-proxy endpoints catalogued.',
-      actor: 'Threat Intelligence Engine',
-      severity: 'high'
+      title: 'Suspect details researched',
+      description: 'The investigator looks up the suspect addresses, links and accounts.',
+      actor: 'Investigator',
+      simulated: true
     },
     {
       id: 'evt-06',
       timestamp: new Date(baseDate.getTime() + 3600000 * 24).toISOString(),
       phase: 'Analysis',
-      title: 'Vulnerability Correlation & Attack Path Reconstructed',
-      description: 'Attack path sequence reconstructed: Phishing vector -> Credential harvesting -> Unauthorized API session -> Transaction staging.',
-      actor: caseData.assigned_investigator_name || 'Chief Investigator Alex Mercer',
-      severity: 'critical'
+      title: 'Attack path drawn up',
+      description: 'The steps of the attack are put in order, from the first message to the payment.',
+      actor: 'Investigator',
+      simulated: true
     },
     {
       id: 'evt-07',
       timestamp: new Date(baseDate.getTime() + 3600000 * 30).toISOString(),
       phase: 'Containment',
-      title: 'Simulated Threat Containment & Suspect VPA Blacklisted',
-      description: 'Containment action executed: Impersonation domains blacklisted, target endpoints isolated, and suspect VPA forwarded to Banking Fraud Cell.',
-      actor: 'SOC Incident Response Unit',
-      severity: 'high'
+      title: 'Containment requested',
+      description: 'The team asks for links to be blocked and for the bank to be informed. ThreatShield does not do this itself.',
+      actor: 'SOC team',
+      simulated: true
     },
     {
       id: 'evt-08',
       timestamp: new Date(baseDate.getTime() + 3600000 * 48).toISOString(),
       phase: 'Reporting',
-      title: '15-Section Comprehensive Judicial Dossier Synthesized',
-      description: 'Complete investigation dossier generated including technical evidence, SHA-256 verification seals, MITRE ATT&CK mapping, and Section 65B compliance.',
-      actor: caseData.assigned_investigator_name || 'Chief Investigator Alex Mercer',
-      severity: 'info'
+      title: 'Report prepared',
+      description: 'The investigator prepares the case report for review.',
+      actor: 'Investigator',
+      simulated: true
     }
   ];
 
@@ -129,16 +129,17 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
             <Clock className="w-6 h-6" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-base font-extrabold text-forestGreen tracking-tight">
-                Investigation Chronology & Evidence Timeline
+                Example Investigation Timeline
               </h3>
               <Badge variant="cyan" className="font-mono text-[10px]">
-                {filteredEvents.length} Sequential Events
+                {filteredEvents.length} Events
               </Badge>
+              <SimulatedBadge />
             </div>
             <p className="text-xs text-secondaryText mt-0.5">
-              Verified chronological sequence linking incident occurrence, evidence acquisition, technical findings, and supervisory directives.
+              Shows how an investigation can run. Only the case registration is a real event; the other steps and times are examples.
             </p>
           </div>
         </div>
@@ -175,18 +176,19 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
             {/* Event Card */}
             <Card className="p-4 sm:p-5 bg-cardBg border border-shieldBorder hover:border-[#3D5A45]/50 shadow-card transition rounded-2xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-shieldBorder/60 text-xs">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${getPhaseColor(evt.phase)}`}>
                     {evt.phase.toUpperCase()}
                   </span>
                   <span className="font-bold text-forestGreen text-sm">
                     {evt.title}
                   </span>
+                  {evt.simulated && <SimulatedBadge />}
                 </div>
                 <div className="flex items-center gap-3 text-secondaryText font-mono text-[11px]">
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5 text-secondaryText" />
-                    {new Date(evt.timestamp).toLocaleString()}
+                    {new Date(evt.timestamp).toLocaleString()}{evt.simulated && ' (example)'}
                   </span>
                   <span className="flex items-center gap-1">
                     <User className="w-3.5 h-3.5 text-secondaryText" />

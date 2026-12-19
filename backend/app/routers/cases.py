@@ -362,7 +362,7 @@ async def execute_case_containment_simulation(
     current_user: User = Depends(investigator_guard),
     db: AsyncSession = Depends(get_db)
 ):
-    """Simulates an active containment action against a target IOC with audit logging."""
+    """Records a simulated containment action on the case. No real system is changed."""
     updated_case = await CaseService.record_containment_action(
         db=db,
         case_id=case_id,
@@ -380,7 +380,7 @@ async def execute_case_containment_simulation(
         "action_type": payload.action_type,
         "target": payload.target,
         "status": "SIMULATED_SUCCESS",
-        "message": f"Containment action '{payload.action_type.upper()}' simulated against target '{payload.target}'. Audit record created.",
+        "message": f"Simulated only: '{payload.action_type.upper()}' on '{payload.target}' was saved to this case. No real system was changed.",
         "case": updated_case.to_dict()
     }
 
