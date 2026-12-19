@@ -97,6 +97,29 @@ async def test_assistant_reports_the_real_links(client, tag):
     assert b["case_number"] in response.json()["response"] and f"x{tag}@ybl" in response.json()["response"]
 
 
+async def test_stage_7_shows_only_real_matches(client, tag):
+    a, b = await new_case(client, f"x{tag}@ybl"), await new_case(client, f"x{tag}@ybl")
+    alone = await new_case(client, "Nothing shared")
+    # What earlier versions saved in every case
+    old = {"correlations": [{"value": "quickrefunder99@okaxis", "matches": ["Case CAS-2026-9014"], "confidence": 0.98}],
+           "correlation_summary": "confirmed multi-case syndicate linkage", "contradictions": [
+               "Phishing SMS indicated official municipal electricity cutoff at 21:30, but domain was registered 3 weeks prior.", "My own note"]}
+    updated = await client.patch(f"/api/cases/{a['id']}/investigation-process/stage_7", json={"status": "Completed", "data": old})
+    assert updated.status_code == 200
+
+    async def stage_7(case):
+        return (await client.get(f"/api/cases/{case['id']}/investigation-process")).json()["stages"]["stage_7"]
+
+    stage = await stage_7(a)
+    assert [(c["factor"], c["value"], c["matches"]) for c in stage["correlations"]] == [
+        ("UPI ID", f"x{tag}@ybl", [f"Case {b['case_number']}"])]
+    assert stage["correlations"] == updated.json()["stage"]["correlations"]
+    assert stage["status"] == "Completed" and stage["contradictions"] == ["My own note"]
+    assert "confidence" not in str(stage) and "syndicate" not in str(stage)
+    empty = await stage_7(alone)
+    assert empty["correlations"] == [] and empty["contradictions"] == [] and empty["correlation_summary"].startswith("No phone")
+
+
 async def test_backfill_fills_old_cases_once(client, tag):
     a = await new_case(client, f"x{tag}@ybl")
     await client.post(f"/api/cases/{a['id']}/files", files={"files": ("a.txt", f"f{tag}@ybl".encode())})

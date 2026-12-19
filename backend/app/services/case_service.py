@@ -1810,9 +1810,7 @@ class CaseService:
                 "section_number": 10,
                 "title": "10. Contradictions and Limitations",
                 "content": {
-                    "identified_contradictions": stages.get("stage_7", {}).get("contradictions", [
-                        "Victim recollection of timestamp varied by 45 minutes from banking ledger transaction timestamp."
-                    ]),
+                    "identified_contradictions": stages.get("stage_7", {}).get("contradictions") or "None recorded.",
                     "technical_limitations": "Direct physical seizure of offshore server hardware not feasible without international letters rogatory."
                 }
             },

@@ -13,8 +13,15 @@ from sqlalchemy import select
 from backend.app.models.case import Case
 from backend.app.models.case_file import CaseFile
 from backend.app.models.user import User
+from backend.app.services.link_analysis import NAMES, find_linked_cases
 
 logger = logging.getLogger("threatshield.investigation_process")
+
+# Earlier versions saved these invented statements in every case
+_INVENTED_CONTRADICTIONS = {
+    "Victim reported payment completed via credit card, but transaction receipt references UPI IMPS settlement to Axis Bank wallet.",
+    "Phishing SMS indicated official municipal electricity cutoff at 21:30, but domain was registered 3 weeks prior.",
+}
 
 
 class InvestigationProcessService:
@@ -223,27 +230,7 @@ class InvestigationProcessService:
                 "stage_number": 7,
                 "name": "Evidence Correlation",
                 "status": "In Progress",
-                "correlation_summary": "Cross-examination of citizen complaint, banking statements, and network telemetry confirmed multi-case syndicate linkage.",
-                "correlations": [
-                    {
-                        "factor": "Beneficiary UPI VPA",
-                        "value": vpas[0] if vpas else "quickrefunder99@okaxis",
-                        "matches": ["Case CAS-2026-7820", "Case CAS-2026-9014"],
-                        "confidence": 0.98,
-                        "observation": "Identical beneficiary VPA received advance-fee funds across 3 separate complaints within 72 hours."
-                    },
-                    {
-                        "factor": "Reverse Proxy C2 IP",
-                        "value": ips[0] if ips else "194.26.29.112",
-                        "matches": ["Incident INC-DEF-081 SSH Brute Force Campaign"],
-                        "confidence": 0.92,
-                        "observation": "Same hosting IP observed scanning perimeter SSH services on October 26, 2026."
-                    }
-                ],
-                "contradictions": [
-                    "Victim reported payment completed via credit card, but transaction receipt references UPI IMPS settlement to Axis Bank wallet.",
-                    "Phishing SMS indicated official municipal electricity cutoff at 21:30, but domain was registered 3 weeks prior."
-                ]
+                "contradictions": []
             },
             "stage_8": {
                 "stage_number": 8,
@@ -373,10 +360,33 @@ class InvestigationProcessService:
             await db.refresh(case)
             current_stages = default_stages
 
+        current_stages["stage_7"] = await cls._with_real_links(db, case, current_stages.get("stage_7") or {})
         return {
             "case_id": case.id,
             "case_number": case.case_number,
             "stages": current_stages
+        }
+
+    @staticmethod
+    async def _with_real_links(db: AsyncSession, case: Case, stage: Dict[str, Any]) -> Dict[str, Any]:
+        """Stage 7 with what this case shares with other cases right now. Saved matches are never shown."""
+        links = await find_linked_cases(db, case)
+        correlations = []
+        for item in links["correlations"]:
+            others = [number for number in item["linked_cases"] if number != case.case_number]
+            correlations.append({
+                "factor": NAMES[item["type"]],
+                "value": item["value"],
+                "matches": [f"Case {number}" for number in others],
+                "observation": f"Also found in {len(others)} other case(s). A shared item is a lead, not proof of the same offender."
+            })
+        total = links["total_shared_entities"]
+        return {
+            **stage,
+            "correlation_summary": f"{total} item(s) in this case also appear in {len(links['correlated_cases'])} other case(s)."
+            if total else "No phone number, UPI ID, link or file in this case appears in another case.",
+            "correlations": correlations,
+            "contradictions": [c for c in stage.get("contradictions") or [] if c not in _INVENTED_CONTRADICTIONS]
         }
 
     @classmethod
@@ -431,10 +441,11 @@ class InvestigationProcessService:
         await db.commit()
         await db.refresh(case)
 
+        stage = stages[stage_key]
         return {
             "success": True,
             "stage_key": stage_key,
-            "stage": stages[stage_key]
+            "stage": await cls._with_real_links(db, case, stage) if stage_key == "stage_7" else stage
         }
 
     @classmethod

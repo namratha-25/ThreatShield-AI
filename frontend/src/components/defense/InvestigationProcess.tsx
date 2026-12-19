@@ -18,6 +18,7 @@ import {
   Server
 } from 'lucide-react';
 import { Case } from '../../types';
+import { CrossCaseIntelligenceView } from '../cases/CrossCaseIntelligenceView';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 
@@ -663,37 +664,7 @@ export const InvestigationProcess: React.FC<InvestigationProcessProps> = ({
           )}
 
           {/* STAGE 7: EVIDENCE CORRELATION */}
-          {activeStageId === 7 && (
-            <div className="space-y-4 text-xs">
-              <p className="text-secondaryText leading-relaxed">
-                Correlation across local forensic images, network logs, and multi-jurisdictional crime reports.
-              </p>
-
-              <div className="p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-3">
-                <span className="font-bold text-primaryText block uppercase text-[11px]">Cross-Case Correlation Matches (2)</span>
-                <div className="space-y-2">
-                  <div className="p-3 rounded-lg bg-cardBg border border-shieldBorder flex items-center justify-between">
-                    <div>
-                      <span className="font-mono font-bold text-electricCyan">198.51.100.22</span>
-                      <p className="text-secondaryText text-[11px] mt-0.5">
-                        Matched across Case #TS-2026-0814 (Operation DarkTide) and Citizen Complaint CMP-2026-4491.
-                      </p>
-                    </div>
-                    <Badge variant="critical">SYNDICATE REUSE</Badge>
-                  </div>
-                  <div className="p-3 rounded-lg bg-cardBg border border-shieldBorder flex items-center justify-between">
-                    <div>
-                      <span className="font-mono font-bold text-electricCyan">quickrefunder99@okaxis</span>
-                      <p className="text-secondaryText text-[11px] mt-0.5">
-                        Matched with 4 pending regional cyber complaints in Maharashtra & Karnataka.
-                      </p>
-                    </div>
-                    <Badge variant="warning">RECIPIENT MULE</Badge>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+          {activeStageId === 7 && <CrossCaseIntelligenceView activeCaseId={caseData.id} />}
 
           {/* STAGE 8: TIMELINE RECONSTRUCTION */}
           {activeStageId === 8 && (
