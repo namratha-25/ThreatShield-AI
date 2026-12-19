@@ -18,7 +18,7 @@ MAX_TEXT = 4000
 
 
 class Prediction(NamedTuple):
-    probability: float    # of scam or phishing, 0 to 1
+    probability: float    # of scam or phishing, 0 to 1. The model's decision threshold is at 0.5
     evidence: List[str]   # what pushed the answer towards scam, strongest first
 
 
@@ -56,6 +56,12 @@ def combine_url_risk(rule_score: int, prediction: Optional[Prediction]) -> int:
     return max(rule_score, round(60 * prediction.probability + 0.4 * rule_score))
 
 
+def decision_scores(bundle: dict, rows) -> np.ndarray:
+    """Log-odds, moved so that the threshold chosen in training lies at 0 (a probability of 0.5)."""
+    threshold = bundle.get("threshold", 0.5)
+    return bundle["model"].decision_function(rows) - np.log(threshold / (1 - threshold))
+
+
 def load_models() -> None:
     """Called at startup, so the first scan does not wait for the files."""
     for name in ("message", "url"):
@@ -64,13 +70,12 @@ def load_models() -> None:
 
 def classify_message(text: str) -> Optional[Prediction]:
     """The evidence is the words whose removal lowers the scam score most."""
-    model = _model("message")
-    if model is None:
+    if _model("message") is None:
         return None
     text = text[:MAX_TEXT]
     words = list(dict.fromkeys(re.findall(WORD, text)))[:MAX_EXPLAINED_WORDS]
     without = [re.sub(rf"(?<![^\s.,!?;:()\"']){re.escape(w)}(?![^\s.,!?;:()\"'])", " ", text) for w in words]
-    scores = model.decision_function([text] + without)
+    scores = decision_scores(load_bundle("message"), [text] + without)
     drops = scores[0] - scores[1:]
     probability = float(1 / (1 + np.exp(-scores[0])))
     # A single letter or number explains nothing to a reader.

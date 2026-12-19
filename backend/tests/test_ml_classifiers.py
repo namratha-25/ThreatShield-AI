@@ -56,13 +56,27 @@ def test_saved_metrics_are_the_real_ones(results):
 
 def test_no_message_variant_is_in_both_train_and_test():
     train, test = data.message_split()
-    assert not {r.scenario for r in train if r.scenario} & {r.scenario for r in test if r.scenario}
+    second_author = set(data.second_author_messages()[0])  # may share a scenario with the test set, not a wording
+    first_author = {r.scenario for r in train if r.scenario and r not in second_author}
+    assert not first_author & {r.scenario for r in test if r.scenario}
     for source in ("uci", "indian"):
         rows = [(r, side) for side, part in enumerate((train, test)) for r in part if r.source == source]
         sides = {}
         for group, (_, side) in zip(data.similar_groups([r.text for r, _ in rows]), rows):
             sides.setdefault(group, set()).add(side)
         assert all(len(s) == 1 for s in sides.values()), source
+
+
+def test_second_author_messages_are_for_training_only():
+    """synthetic_b messages never enter the test file, and those that nearly copy a test message are not used."""
+    origins = {name: [row[1] for row in data._hand_written(f"indian_messages_{name}.txt", 5)] for name in ("train", "test")}
+    assert origins["train"].count("synthetic_b") == 60 and "real" not in origins["train"]
+    assert "synthetic_b" not in origins["test"]
+    used, left_out = data.second_author_messages()
+    train, test = data.message_split()
+    assert set(used) <= set(train)
+    assert len(used) + len(left_out) == 60 and not set(left_out) & set(train)
+    assert len([r for r in test if r.source == "indian"]) == 111
 
 
 def test_no_domain_is_in_both_train_and_test():

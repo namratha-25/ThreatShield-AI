@@ -12,6 +12,7 @@ import unicodedata
 from pathlib import Path
 from typing import List, NamedTuple, Tuple
 
+from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.model_selection import StratifiedGroupKFold
@@ -72,23 +73,51 @@ def _uci_split() -> Split:
     return [rows[i] for i in train], [rows[i] for i in test]
 
 
-def _indian_messages(name: str) -> List[Example]:
+def _indian_messages(name: str, origins: Tuple[str, ...]) -> List[Example]:
     return unique_rows([
         Example(text, int(label == "scam"), "real" if origin == "real" else "indian", language, scenario)
-        for label, origin, scenario, language, text in _hand_written(name, 5)
+        for label, origin, scenario, language, text in _hand_written(name, 5) if origin in origins
     ])
+
+
+def second_author_messages() -> Split:
+    """
+    The "synthetic_b" messages: those used for training, and those left out because they are
+    nearly the same as a test message (7 of the 60).
+    """
+    rows = _indian_messages("indian_messages_train.txt", ("synthetic_b",))
+    test = _indian_messages("indian_messages_test.txt", ("synthetic",))
+    vectors = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 4)).fit_transform(
+        [message_key(r.text) for r in rows + test])
+    closest = (vectors[:len(rows)] @ vectors[len(rows):].T).max(axis=1).toarray().ravel()
+    return [r for r, c in zip(rows, closest) if c < SIMILAR], [r for r, c in zip(rows, closest) if c >= SIMILAR]
 
 
 def message_split() -> Split:
     """
     The Indian messages are already divided into two files, whole scenarios at a time, because
-    the same scam appears there in English, Telugu and mixed wording.
+    the same scam appears there in English, Telugu and mixed wording. The "synthetic_b" messages
+    were added to the training file later and may share a scenario, but not a wording, with the test file.
     """
     uci_train, uci_test = _uci_split()
-    indian_train = _indian_messages("indian_messages_train.txt")
+    indian_train = unique_rows(
+        _indian_messages("indian_messages_train.txt", ("synthetic",)) + second_author_messages()[0])
     seen = {message_key(r.text) for r in indian_train}
-    indian_test = [r for r in _indian_messages("indian_messages_test.txt") if message_key(r.text) not in seen]
+    indian_test = [r for r in _indian_messages("indian_messages_test.txt", ("synthetic", "real")) if message_key(r.text) not in seen]
     return uci_train + indian_train, uci_test + indian_test
+
+
+def message_groups(rows: List[Example]) -> List[int]:
+    """Groups for validation splits: messages of one scenario or one template stay together."""
+    similar = similar_groups([r.text for r in rows])
+    links = {}
+    for i, (row, group) in enumerate(zip(rows, similar)):
+        links.setdefault(("similar", group), []).append(i)
+        if row.scenario:
+            links.setdefault(("scenario", row.scenario), []).append(i)
+    pairs = [(members[0], i) for members in links.values() for i in members]
+    graph = coo_matrix(([1] * len(pairs), tuple(zip(*pairs))), shape=(len(rows), len(rows)))
+    return list(connected_components(graph, directed=False)[1])
 
 
 def unique_urls() -> List[Example]:
