@@ -17,6 +17,7 @@ from backend.app.models.complaint import CitizenComplaint
 from backend.app.models.conversation import CaseMessage
 from backend.app.models.case_file import CaseFile
 from backend.app.models.internal_message import InternalConversation, InternalMessage
+from backend.app.services.demo_linked_cases import seed_linked_cases
 from backend.app.services.forensics_simulator import ForensicsSimulatorService
 from backend.app.services.defense_simulator import DefenseSimulatorService
 from backend.app.services.steganography_service import SteganographyService
@@ -656,6 +657,9 @@ async def seed_database(db: AsyncSession, force_clean: bool = False):
             message="Section 91 CrPC notice signed and dispatched to Axis Bank compliance."
         )
         db.add(int_msg2)
+
+    if alex_user:
+        await seed_linked_cases(db, alex_user)
 
     await db.commit()
     logger.info("ThreatShield-AI demo datasets seeded successfully.")

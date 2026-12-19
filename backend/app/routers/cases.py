@@ -1,3 +1,4 @@
+import asyncio
 import os
 import base64
 from typing import Dict, Any, List, Optional
@@ -11,6 +12,7 @@ from backend.app.database import get_db
 from backend.app.models.case import Case
 from backend.app.models.user import User
 from backend.app.core.dependencies import require_role
+from backend.app.services.case_report import collect_case_records
 from backend.app.services.case_service import CaseService
 from backend.app.services.entity_service import get_case_entities
 
@@ -613,7 +615,8 @@ async def download_case_report_pdf(
             investigator_badge=getattr(current_user, "badge_number", "INV-001")
         )
 
-    pdf_bytes = PDFReportGenerator.generate_pdf(target_report, case.to_dict())
+    records = await collect_case_records(db, case)
+    pdf_bytes = await asyncio.to_thread(PDFReportGenerator.generate_pdf, target_report, records)
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",

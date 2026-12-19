@@ -1,6 +1,7 @@
 import pytest
 import io
 import zipfile
+from pypdf import PdfReader
 from httpx import AsyncClient, ASGITransport
 from backend.app.main import app
 
@@ -212,7 +213,7 @@ async def test_full_cyber_defense_investigation_and_citizen_lifecycle():
         assert res_pdf.status_code == 200
         assert res_pdf.headers["content-type"] == "application/pdf"
         assert res_pdf.content.startswith(b"%PDF-1.4")
-        assert b"THREATSHIELD-AI LAW ENFORCEMENT DOSSIER" in res_pdf.content
+        assert "ThreatShield-AI case report" in PdfReader(io.BytesIO(res_pdf.content)).pages[0].extract_text()
 
         # -------------------------------------------------------------
         # 10. Citizen Tracking & Privacy Protection

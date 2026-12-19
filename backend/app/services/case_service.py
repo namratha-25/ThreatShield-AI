@@ -20,7 +20,7 @@ from backend.app.models.notification import Notification
 from backend.app.models.case_file import CaseFile
 from backend.app.models.case_task import CaseTask
 from backend.app.models.user import User
-from backend.app.services.entity_service import store_file_entities
+from backend.app.services.entity_service import get_case_entities, store_file_entities
 from backend.app.services.link_analysis import find_linked_cases
 
 
@@ -1509,9 +1509,9 @@ class CaseService:
                         f"Primary suspect handle: {case.primary_suspect or 'Unidentified actor'}."
                     ],
                     "suspicious_indicators": [
-                        f"Known suspect domains: {', '.join(suspect_ids.get('domains', ['secure-apex-login.com']))}",
-                        f"Suspect payment VPAs: {', '.join(suspect_ids.get('vpas', ['quickrefunder99@okaxis']))}",
-                        f"Suspect contact telephone: {', '.join(suspect_ids.get('phones', ['+91-9876543210']))}"
+                        f"Known suspect domains: {', '.join(map(str, suspect_ids.get('domains') or ['None recorded']))}",
+                        f"Suspect payment VPAs: {', '.join(map(str, suspect_ids.get('vpas') or ['None recorded']))}",
+                        f"Suspect contact telephone: {', '.join(map(str, suspect_ids.get('phones') or ['None recorded']))}"
                     ],
                     "hypotheses_under_investigation": [
                         "Suspect operates within syndicated financial fraud cell sharing centralized bulletproof hosting infrastructure.",
@@ -1528,18 +1528,10 @@ class CaseService:
                         {
                             "item_id": getattr(ev, "id", f"EVD-{idx+1}"),
                             "filename": getattr(ev, "filename", "evidence_item"),
-                            "sha256": getattr(ev, "file_hash_sha256", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
+                            "sha256": ev.file_hash_sha256,
                             "source_origin": getattr(ev, "source_origin", "Seized Target Device"),
                             "acquired_at": ev.uploaded_at.isoformat() if getattr(ev, "uploaded_at", None) else "Unknown"
                         } for idx, ev in enumerate(evidence_items)
-                    ] if evidence_items else [
-                        {
-                            "item_id": "EV-SAMPLE-01",
-                            "filename": "phishing_sms_screenshot.png",
-                            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-                            "source_origin": "Victim Mobile Device",
-                            "acquired_at": case.created_at.isoformat() if case.created_at else report_timestamp
-                        }
                     ],
                     "status_history_timeline": status_hist
                 }
@@ -1699,7 +1691,7 @@ class CaseService:
                 "ref_id": f"USB-DEV-{usb.get('device_serial', '889102')[-4:]}",
                 "filename": usb.get("filename", "USB_Image.dd"),
                 "category": "USB Forensic Bit-Stream Image",
-                "sha256": usb.get("sha256", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
+                "sha256": usb.get("sha256", "Not recorded"),
                 "uploaded_by": usb.get("acquired_by", lead_officer),
                 "uploaded_at": usb.get("acquired_at", report_timestamp),
                 "integrity_status": "Hardware Read-Only Verified"
@@ -1787,7 +1779,7 @@ class CaseService:
                 "title": "7. Evidence and Indicator Analysis",
                 "content": {
                     "suspect_identifiers": suspect_ids,
-                    "extracted_iocs": stages.get("stage_2", {}).get("extracted_indicators", []),
+                    "extracted_entities": [{"type": e["type"], "value": e["value"]} for e in (await get_case_entities(db, case))["entities"]],
                     "network_artifacts": stages.get("stage_4", {}).get("services", [])
                 }
             },

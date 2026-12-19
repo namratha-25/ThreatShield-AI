@@ -221,8 +221,7 @@ class InvestigationProcessService:
                         {"source": "node_lure", "target": "node_victim", "label": "Deceptive Notice Delivered", "relationship": "Observed", "evidence": "SMS Screenshot EVD-001"},
                         {"source": "node_victim", "target": "node_domain", "label": "Victim Navigates to Fake Portal", "relationship": "Observed", "evidence": "Browser History Artifact"},
                         {"source": "node_domain", "target": "node_c2", "label": "DNS Resolution & Reverse Proxy Ingress", "relationship": "Observed", "evidence": "DNS A Record Telemetry"},
-                        {"source": "node_victim", "target": "node_mule", "label": "Victim Transmits UPI Payment via QR Trap", "relationship": "Observed", "evidence": "Bank IMPS / UPI Receipt"},
-                        {"source": "node_mule", "target": "node_c2", "label": "Syndicate Cashout & Money Mule Layering", "relationship": "Inferred Hypothesis", "evidence": "Correlated Case CAS-2026-9014 Syndicate Modus Operandi"}
+                        {"source": "node_victim", "target": "node_mule", "label": "Victim Transmits UPI Payment via QR Trap", "relationship": "Observed", "evidence": "Bank IMPS / UPI Receipt"}
                     ]
                 }
             },
@@ -360,6 +359,9 @@ class InvestigationProcessService:
             await db.refresh(case)
             current_stages = default_stages
 
+        graph = (current_stages.get("stage_6") or {}).get("graph")
+        if isinstance(graph, dict):     # saved by earlier versions: a link to a case that never existed
+            graph["edges"] = [e for e in graph.get("edges") or [] if "CAS-2026-9014" not in str(e)]
         current_stages["stage_7"] = await cls._with_real_links(db, case, current_stages.get("stage_7") or {})
         return {
             "case_id": case.id,
