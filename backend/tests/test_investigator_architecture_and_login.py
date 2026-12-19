@@ -113,7 +113,7 @@ async def test_specialization_case_auto_assignment():
         auto_resp = await client.post(f"/api/cases/{case_id}/auto-assign", headers=headers)
         assert auto_resp.status_code == 200, f"Auto-assign failed: {auto_resp.text}"
         assignment_result = auto_resp.json()
-
+        
         # Financial fraud should match Alex Mercer or Priya Sharma
         assert assignment_result["case"]["id"] == case_id
         assert assignment_result["assigned_investigator"] in ["Chief Investigator Alex Mercer", "Cyber Detective Priya Sharma"]

@@ -1,8 +1,8 @@
-from backend.app.database_types import UTCDateTime
 import uuid
 import json
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Text, ForeignKey, Integer
+from sqlalchemy import Column, String, DateTime, Text, ForeignKey, Integer
+from backend.app.database_types import UTCDateTime
 from backend.app.database import Base
 
 class SavedReport(Base):

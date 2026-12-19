@@ -2,19 +2,17 @@ import os
 import uuid
 import json
 import datetime
-import tempfile
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Request, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Path, Request, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, func, or_
-from typing import List, Optional, Dict, Any
+from typing import Annotated, List, Optional, Dict, Any
 
 from backend.app.database import get_db
 from backend.app.config import settings
-from backend.app.services.storage_service import upload_bytes, download_bytes, is_supabase_path
 from backend.app.models.user import User
 from backend.app.models.case import Case
 from backend.app.models.complaint import CitizenComplaint
-from backend.app.models.forensics import EvidenceItem, ChainOfCustody, IntegrityVerificationRecord, ForensicInvestigation
+from backend.app.models.forensics import EvidenceItem, ChainOfCustody, HASH_CHECK_ACTION, IntegrityVerificationRecord, ForensicInvestigation
 from backend.app.models.report import SavedReport
 from backend.app.schemas.forensics import (
     EvidenceResponse,
@@ -32,9 +30,16 @@ from backend.app.schemas.forensics import (
     EvidenceSearchRequest,
     HashTextRequest,
     HashResultResponse,
-    HashVerifyRequest
+    HashVerifyRequest,
+    Digest
 )
-from backend.app.core.dependencies import require_role, record_audit
+from backend.app.core.dependencies import AuditTrail, limit_new_cases, limit_uploads, require_role, record_audit
+from backend.app.core.uploads import read_upload, safe_filename
+from backend.app.schemas.common import Id, Severity, Text, Title
+from backend.app.services import storage_service
+from backend.app.services.entity_service import store_file_entities
+from backend.app.services.evidence_integrity import check_stored_file
+from backend.app.services.forensic_report import build_forensic_report
 from backend.app.services.forensics_engine import ForensicsEngine
 from backend.app.services.forensics_simulator import ForensicsSimulatorService
 from backend.app.services.df_report_pdf_service import DigitalForensicsReportPDFGenerator
@@ -42,7 +47,48 @@ from backend.app.services.df_report_pdf_service import DigitalForensicsReportPDF
 router = APIRouter(prefix="/forensics", tags=["AI Digital Forensics"])
 
 
-forensics_guard = require_role(["digital_forensics", "admin"])
+forensics_guard = require_role(["digital_forensics"])
+
+INTEGRITY_RESULTS = {"matched": "INTEGRITY_MATCH", "mismatch": "INTEGRITY_MISMATCH", "missing": "FILE_MISSING", "unreadable": "FILE_UNREADABLE"}
+
+
+async def _run_integrity_check(db: AsyncSession, evidence: EvidenceItem, user: User, request: Optional[Request]) -> Dict[str, Any]:
+    """Hashes the stored file again and records the result in the check list, the custody chain and the audit log."""
+    check = check_stored_file(evidence.file_path, evidence.file_hash_sha256)
+    expected = evidence.file_hash_sha256.strip().lower()
+    result = INTEGRITY_RESULTS[check["status"]]
+    db.add(IntegrityVerificationRecord(
+        evidence_id=evidence.id,
+        comparison_filename=evidence.filename,
+        expected_hash=expected,
+        calculated_hash=check["calculated_hash"] or "",
+        result=result,
+        verified_by_id=user.id,
+        verified_by_name=user.full_name,
+        notes=check["detail"]
+    ))
+    db.add(ChainOfCustody(
+        evidence_id=evidence.id,
+        action=HASH_CHECK_ACTION,
+        performed_by_id=user.id,
+        performed_by_name=user.full_name,
+        before_hash=expected,
+        after_hash=check["calculated_hash"],
+        hash_verified=check["passed"],
+        notes=check["detail"]
+    ))
+    await db.flush()
+    await record_audit(
+        db=db,
+        action="EVIDENCE_INTEGRITY_VERIFICATION",
+        resource_type="evidence",
+        resource_id=evidence.id,
+        user=user,
+        details={"result": result, "is_match": check["passed"]},
+        request=request
+    )
+    return check
+
 
 @router.get("/cases")
 async def list_forensic_cases(
@@ -54,16 +100,16 @@ async def list_forensic_cases(
     cases = result.scalars().all()
     return [c.to_dict() for c in cases]
 
-@router.post("/cases")
+@router.post("/cases", dependencies=[limit_new_cases])
 async def create_forensic_case(
-    title: str = Form(...),
-    description: Optional[str] = Form(None),
-    severity: str = Form("medium"),
+    title: Title = Form(...),
+    description: Optional[Text] = Form(None),
+    severity: Severity = Form("medium"),
     request: Request = None,
     current_user: User = Depends(forensics_guard),
     db: AsyncSession = Depends(get_db)
 ):
-    case_num = f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}"
+    case_num = f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}"
     case = Case(
         case_number=case_num,
         title=title,
@@ -101,10 +147,10 @@ async def list_evidence(
     items = result.scalars().all()
     return [item.to_dict() for item in items]
 
-@router.post("/evidence/upload")
+@router.post("/evidence/upload", dependencies=[limit_uploads])
 async def upload_evidence(
-    case_id: Optional[str] = Form(None),
-    notes: Optional[str] = Form("Initial intake via forensic evidence uploader"),
+    case_id: Optional[Id] = Form(None),
+    notes: Optional[Text] = Form(None),
     file: UploadFile = File(...),
     request: Request = None,
     current_user: User = Depends(forensics_guard),
@@ -132,7 +178,7 @@ async def upload_evidence(
         latest_case_res = await db.execute(latest_case_stmt)
         case = latest_case_res.scalars().first()
         if not case:
-            case_num = f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}"
+            case_num = f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}"
             case = Case(
                 case_number=case_num,
                 title="Digital Forensics Examination Dossier",
@@ -148,51 +194,36 @@ async def upload_evidence(
     target_case_id = case.id
 
     # Read bytes securely
-    contents = await file.read()
-    if len(contents) == 0:
-        raise HTTPException(status_code=400, detail="Cannot ingest empty file.")
+    contents = await read_upload(file)  # any type: everything can be evidence
 
     # Generate unique evidence ID (format: EV-FOR-YYYY-XXXX)
-    safe_filename = os.path.basename((file.filename or "evidence.bin").replace("\\", "/"))
+    original_name = safe_filename(file.filename, "evidence.bin")
     file_id = f"EV-FOR-{datetime.datetime.now().year}-{uuid.uuid4().hex[:6].upper()}"
-    stored_filename = f"{file_id}_{safe_filename}"
+    stored_filename = f"{file_id}_{original_name}"
+    destination_path = os.path.join(settings.UPLOAD_DIR, stored_filename)
 
-    evidence_path = await upload_bytes(
-        file_bytes=contents,
-        object_path=f"forensics/{target_case_id}/{stored_filename}",
-        content_type=file.content_type or "application/octet-stream",
-    )
+    with open(destination_path, "wb") as f:
+        f.write(contents)
 
-    # Analysis engines need a temporary local path; the original is stored remotely.
-    temp_path = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            prefix="threatshield_forensics_",
-            suffix=os.path.splitext(safe_filename)[1],
-            delete=False,
-        ) as temp_file:
-            temp_file.write(contents)
-            temp_path = temp_file.name
-
-        hashes = ForensicsEngine.compute_hashes(contents)
-        entropy = ForensicsEngine.calculate_shannon_entropy(contents)
-        metadata, mime_type = ForensicsEngine.extract_metadata(temp_path, safe_filename)
-        metadata["hashes"] = hashes
-        stego_res = ForensicsEngine.screen_steganography(contents, safe_filename)
-        deepfake_res = ForensicsEngine.screen_deepfake(temp_path, safe_filename)
-    finally:
-        if temp_path:
-            try:
-                os.unlink(temp_path)
-            except OSError:
-                pass
+    # Cryptographic Hashing
+    hashes = ForensicsEngine.compute_hashes(contents)
+    entropy = ForensicsEngine.calculate_shannon_entropy(contents)
+    metadata, mime_type = ForensicsEngine.extract_metadata(destination_path, original_name)
+    metadata["hashes"] = hashes
+    stego_res = ForensicsEngine.screen_steganography(contents, original_name)
+    deepfake_res = ForensicsEngine.screen_deepfake(destination_path, original_name)
+    if storage_service.is_configured():
+        # Analysis used the local scratch copy; the evidence itself lives in Supabase
+        stored_ref = await storage_service.upload_bytes(contents, f"forensics/{stored_filename}", upsert=True)
+        os.remove(destination_path)
+        destination_path = stored_ref
 
     # Create Evidence Item
     evidence = EvidenceItem(
         id=file_id,
         case_id=target_case_id,
-        filename=safe_filename,
-        file_path=evidence_path,
+        filename=original_name,
+        file_path=destination_path,
         file_size_bytes=len(contents),
         file_hash_sha256=hashes["sha256"],
         mime_type=mime_type,
@@ -204,6 +235,7 @@ async def upload_evidence(
         is_demo=False
     )
     db.add(evidence)
+    await store_file_entities(db, target_case_id, original_name, contents, "evidence", file_id)
     await db.flush()
 
     # Link into active ForensicInvestigation if present
@@ -226,8 +258,8 @@ async def upload_evidence(
         action="Intake & Vault Registration",
         performed_by_id=current_user.id,
         performed_by_name=current_user.full_name,
-        hash_verified=True,
-        notes=f"Evidence intake: SHA-256 verified ({hashes['sha256']}) | SHA-512 ({hashes.get('sha512', '')[:16]}...). {notes or ''}"
+        hash_verified=False,
+        notes=f"SHA-256 recorded at intake: {hashes['sha256']}. {notes or ''}".strip()
     )
     db.add(coc)
     await db.flush()
@@ -240,7 +272,7 @@ async def upload_evidence(
         user=current_user,
         details={
             "evidence_id": file_id,
-            "filename": safe_filename,
+            "filename": original_name,
             "sha256": hashes["sha256"],
             "sha512": hashes.get("sha512", ""),
             "size_bytes": len(contents),
@@ -258,10 +290,11 @@ async def get_evidence_item(
     case_id: Optional[str] = None,
     media_category: Optional[str] = None,
     current_user: User = Depends(forensics_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     if evidence_id == "export":
-        return await export_evidence_inventory(current_user=current_user, db=db)
+        return await export_evidence_inventory(current_user=current_user, db=db, audit=audit)
     if evidence_id == "search":
         return await search_evidence(q=q, case_id=case_id, media_category=media_category, current_user=current_user, db=db)
 
@@ -289,41 +322,14 @@ async def verify_evidence_hash(
     if not evidence:
         raise HTTPException(status_code=404, detail="Evidence item not found.")
 
-    is_intact = True
-    current_hash = ""
-    try:
-        if evidence.file_path and is_supabase_path(evidence.file_path):
-            stored_bytes = await download_bytes(evidence.file_path)
-            current_hash = ForensicsEngine.compute_hashes(stored_bytes)["sha256"]
-            is_intact = current_hash.lower() == evidence.file_hash_sha256.lower()
-        elif evidence.file_path and os.path.isfile(evidence.file_path):
-            with open(evidence.file_path, "rb") as f:
-                current_hash = ForensicsEngine.compute_hashes(f.read())["sha256"]
-            is_intact = current_hash.lower() == evidence.file_hash_sha256.lower()
-        else:
-            current_hash = evidence.file_hash_sha256
-            is_intact = bool(evidence.is_demo)
-    except Exception:
-        is_intact = False
-        current_hash = "ERROR: Evidence storage retrieval or integrity verification failed."
-
-    coc = ChainOfCustody(
-        evidence_id=evidence.id,
-        action="Cryptographic Integrity Audit",
-        performed_by_id=current_user.id,
-        performed_by_name=current_user.full_name,
-        hash_verified=is_intact,
-        notes=f"Re-verification audit: {'PASS (Hashes match recorded digest)' if is_intact else 'FAIL (Hash mismatch detected!)'}"
-    )
-    db.add(coc)
-    await db.flush()
-
+    check = await _run_integrity_check(db, evidence, current_user, request)
     return {
         "evidence_id": evidence.id,
         "filename": evidence.filename,
         "recorded_sha256": evidence.file_hash_sha256,
-        "computed_sha256": current_hash,
-        "integrity_verified": is_intact,
+        "computed_sha256": check["calculated_hash"],
+        "integrity_verified": check["passed"],
+        "detail": check["detail"],
         "verified_by": current_user.full_name,
         "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat()
     }
@@ -357,8 +363,15 @@ async def add_chain_of_custody_entry(
         evidence_id=evidence_id,
         action=payload.action,
         performed_by_id=current_user.id,
-        performed_by_name=payload.performed_by_name or current_user.full_name,
-        hash_verified=payload.hash_verified,
+        performed_by_name=current_user.full_name,
+        transferor_name=payload.transferor_name,
+        transferee_name=payload.transferee_name,
+        source_location=payload.source_location,
+        dest_location=payload.dest_location,
+        reason=payload.reason,
+        previous_status=payload.previous_status,
+        resulting_status=payload.resulting_status,
+        hash_verified=False,
         notes=payload.notes
     )
     db.add(coc)
@@ -392,216 +405,121 @@ async def generate_forensic_report(
     ev_res = await db.execute(ev_stmt)
     evidence_list = ev_res.scalars().all()
 
-    evidence_ids = [e.id for e in evidence_list]
-    coc_stmt = select(ChainOfCustody).where(ChainOfCustody.evidence_id.in_(evidence_ids)).order_by(ChainOfCustody.timestamp.asc())
-    coc_res = await db.execute(coc_stmt)
-    coc_events = coc_res.scalars().all()
-
-    timeline = []
-    for c in coc_events:
-        timeline.append({
-            "timestamp": c.timestamp.isoformat() if c.timestamp else None,
-            "action": c.action,
-            "analyst": c.performed_by_name,
-            "notes": c.notes,
-            "hash_verified": c.hash_verified
-        })
-
+    report = await build_forensic_report(db, case, None, current_user.full_name)
+    checks = {e["id"]: e["integrity"] for e in report["evidence"]}
     return ForensicReportResponse(
         case_number=case.case_number,
         title=case.title,
         analyst_name=current_user.full_name,
-        generated_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        generated_at=report["generated_at"],
         evidence_count=len(evidence_list),
-        chain_of_custody_events=len(coc_events),
-        integrity_verification_passed=all(c.hash_verified for c in coc_events) if coc_events else True,
-        evidence_inventory=[e.to_dict() for e in evidence_list],
-        timeline=timeline,
+        chain_of_custody_events=len(report["chain_of_custody"]),
+        integrity_verification_passed=report["integrity"]["failed"] == 0 if evidence_list else None,
+        evidence_inventory=[{**e.to_dict(), "integrity": checks[e.id]} for e in evidence_list],
+        timeline=[{
+            "timestamp": c["timestamp"],
+            "action": c["action"],
+            "analyst": c["performed_by_name"],
+            "notes": c["notes"],
+            "integrity_check": c["integrity_check"]
+        } for c in report["chain_of_custody"]],
         disclaimers=[
-            "Forensic Integrity Statement: Hashes were computed using standard SHA-256 cryptographic algorithms.",
-            "Heuristic Disclaimers: Steganography and synthetic media anomaly screenings provide investigative leads only and do not constitute absolute proof of manipulation or authenticity.",
-            "All chain-of-custody transactions are recorded in immutable audit logs."
+            "Each stored file was hashed again for this report and compared with the SHA-256 recorded at intake.",
+            "Steganography and synthetic media screenings are leads only. They do not prove manipulation or authenticity."
         ]
     )
+
+async def _investigation_and_case(db: AsyncSession, identifier: str):
+    inv = (await db.execute(select(ForensicInvestigation).where(
+        or_(ForensicInvestigation.id == identifier, ForensicInvestigation.case_id == identifier)
+    ).order_by(desc(ForensicInvestigation.created_at)))).scalars().first()
+    case = await db.get(Case, inv.case_id) if inv else None
+    if not case:
+        raise HTTPException(status_code=404, detail="Investigation record not found.")
+    return inv, case
+
+def _pdf_response(report: Dict[str, Any]) -> Response:
+    return Response(
+        content=DigitalForensicsReportPDFGenerator.generate_pdf(report),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="DF_Forensic_Report_{report["case_number"]}.pdf"'}
+    )
+
+@router.get("/investigations/{investigation_id}/report-data")
+async def get_investigation_report_data(
+    investigation_id: str,
+    current_user: User = Depends(forensics_guard),
+    db: AsyncSession = Depends(get_db)
+):
+    """The records behind the report. Every stored file is hashed again on each call."""
+    inv, case = await _investigation_and_case(db, investigation_id)
+    return await build_forensic_report(db, case, inv, current_user.full_name)
 
 @router.get("/investigations/{investigation_id}/report/pdf")
 @router.get("/investigations/{investigation_id}/pdf")
 @router.get("/investigations/{investigation_id}/report")
 async def download_investigation_report_pdf(
     investigation_id: str,
-    request: Request = None,
     current_user: User = Depends(forensics_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
-    stmt = select(ForensicInvestigation).where(
-        (ForensicInvestigation.id == investigation_id) |
-        (ForensicInvestigation.case_id == investigation_id)
-    )
-    res = await db.execute(stmt)
-    inv = res.scalar_one_or_none()
-    if not inv:
-        raise HTTPException(status_code=404, detail="Investigation record not found.")
-
-    case_stmt = select(Case).where(Case.id == inv.case_id)
-    case_res = await db.execute(case_stmt)
-    case = case_res.scalar_one_or_none()
-
-    # Gather evidence items
-    ev_ids = json.loads(inv.stage_3_evidence_ids_json or "[]")
-    evidence_list = []
-    if ev_ids:
-        ev_stmt = select(EvidenceItem).where(EvidenceItem.id.in_(ev_ids))
-        ev_res = await db.execute(ev_stmt)
-        evidence_list = [e.to_dict() for e in ev_res.scalars().all()]
-    elif case:
-        ev_stmt = select(EvidenceItem).where(EvidenceItem.case_id == case.id)
-        ev_res = await db.execute(ev_stmt)
-        evidence_list = [e.to_dict() for e in ev_res.scalars().all()]
-
-    # Gather chain of custody
-    coc_list = []
-    if evidence_list:
-        ev_pks = [e["id"] for e in evidence_list]
-        coc_stmt = select(ChainOfCustody).where(ChainOfCustody.evidence_id.in_(ev_pks)).order_by(ChainOfCustody.timestamp.asc())
-        coc_res = await db.execute(coc_stmt)
-        coc_list = [c.to_dict() for c in coc_res.scalars().all()]
-
-    report_payload = {
-        "report_id": f"DF-REP-{datetime.datetime.now().strftime('%Y%m%d')}-{inv.id[:8].upper()}",
-        "case_number": case.case_number if case else f"FOR-{inv.id[:8]}",
-        "title": inv.title,
-        "case_type": inv.case_type,
-        "allegation": inv.allegation,
-        "investigator_name": inv.investigator_name or current_user.full_name,
-        "assigned_team": inv.assigned_team,
-        "priority": inv.priority,
-        "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "objectives": json.loads(inv.stage_2_plan_json or "{}").get("objectives", []),
-        "evidence_items": evidence_list,
-        "examinations": json.loads(inv.stage_5_examinations_json or "[]"),
-        "timeline": json.loads(inv.stage_6_timeline_json or "[]"),
-        "hypotheses": json.loads(inv.stage_7_hypotheses_json or "[]"),
-        "findings": json.loads(inv.stage_8_findings_json or "{}"),
-        "chain_of_custody": coc_list
-    }
-
-    generator = DigitalForensicsReportPDFGenerator(report_payload, evidence_list, coc_list)
-    pdf_bytes = generator.generate_pdf()
-    filename = f"DF_Forensic_Report_{case.case_number if case else inv.id[:8]}.pdf"
-    return Response(
-        content=pdf_bytes,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "Content-Type": "application/pdf"
-        }
-    )
+    inv, case = await _investigation_and_case(db, investigation_id)
+    response = _pdf_response(await build_forensic_report(db, case, inv, current_user.full_name))
+    await audit.log("REPORT_EXPORTED", "case", case.case_number, format="pdf")
+    return response
 
 @router.get("/reports/{case_id}/pdf")
 @router.get("/reports/{case_id}/download")
 async def download_case_forensic_report_pdf(
     case_id: str,
-    request: Request = None,
     current_user: User = Depends(forensics_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
-    inv_stmt = select(ForensicInvestigation).where(
-        (ForensicInvestigation.case_id == case_id) |
-        (ForensicInvestigation.id == case_id)
-    )
-    inv_res = await db.execute(inv_stmt)
-    inv = inv_res.scalar_one_or_none()
-    if inv:
-        return await download_investigation_report_pdf(inv.id, request=request, current_user=current_user, db=db)
-
-    case_stmt = select(Case).where(
-        (Case.id == case_id) |
-        (Case.case_number == case_id)
-    )
-    case_res = await db.execute(case_stmt)
-    case = case_res.scalar_one_or_none()
+    case = (await db.execute(select(Case).where(or_(Case.id == case_id, Case.case_number == case_id)))).scalar_one_or_none()
     if not case:
-        raise HTTPException(status_code=404, detail="Forensic case not found.")
-
-    ev_stmt = select(EvidenceItem).where(EvidenceItem.case_id == case_id)
-    ev_res = await db.execute(ev_stmt)
-    evidence_list = [e.to_dict() for e in ev_res.scalars().all()]
-
-    coc_list = []
-    if evidence_list:
-        ev_pks = [e["id"] for e in evidence_list]
-        coc_stmt = select(ChainOfCustody).where(ChainOfCustody.evidence_id.in_(ev_pks)).order_by(ChainOfCustody.timestamp.asc())
-        coc_res = await db.execute(coc_stmt)
-        coc_list = [c.to_dict() for c in coc_res.scalars().all()]
-
-    report_payload = {
-        "report_id": f"DF-REP-{datetime.datetime.now().strftime('%Y%m%d')}-{case.id[:8].upper()}",
-        "case_number": case.case_number,
-        "title": case.title,
-        "case_type": "Digital Forensics Examination",
-        "allegation": case.description or "Forensic examination of digital evidence items",
-        "investigator_name": current_user.full_name,
-        "assigned_team": "Digital Evidence Unit (DEU-01)",
-        "priority": case.severity or "high",
-        "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "objectives": ["Authenticate digital evidence integrity", "Perform static and metadata extraction", "Produce verified chain of custody report"],
-        "evidence_items": evidence_list,
-        "examinations": [],
-        "timeline": [],
-        "hypotheses": [],
-        "findings": {
-            "summary": f"Forensic analysis concluded for case {case.case_number}. Total evidence items cataloged: {len(evidence_list)}.",
-            "integrity_status": "All evidence items cryptographically verified." if all(c.get("hash_verified", True) for c in coc_list) else "Caution: Unverified custody entries detected."
-        },
-        "chain_of_custody": coc_list
-    }
-
-    generator = DigitalForensicsReportPDFGenerator(report_payload, evidence_list, coc_list)
-    pdf_bytes = generator.generate_pdf()
-    filename = f"DF_Forensic_Report_{case.case_number}.pdf"
-    return Response(
-        content=pdf_bytes,
-        media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "Content-Type": "application/pdf"
-        }
-    )
+        inv, case = await _investigation_and_case(db, case_id)
+    else:
+        inv = (await db.execute(select(ForensicInvestigation).where(
+            ForensicInvestigation.case_id == case.id
+        ).order_by(desc(ForensicInvestigation.created_at)))).scalars().first()
+    response = _pdf_response(await build_forensic_report(db, case, inv, current_user.full_name))
+    await audit.log("REPORT_EXPORTED", "case", case.case_number, format="pdf")
+    return response
 
 @router.get("/evidence/{evidence_id}/download")
 async def download_evidence_file(
     evidence_id: str,
-    request: Request = None,
     current_user: User = Depends(forensics_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     stmt = select(EvidenceItem).where(EvidenceItem.id == evidence_id)
     res = await db.execute(stmt)
     ev = res.scalar_one_or_none()
-    if not ev or not ev.file_path:
-        raise HTTPException(status_code=404, detail="Evidence artifact file not found.")
+    remote = bool(ev and storage_service.is_supabase_path(ev.file_path))
+    if not ev or not ev.file_path or (not remote and not os.path.exists(ev.file_path)):
+        raise HTTPException(status_code=404, detail="Evidence artifact file not found on disk.")
 
     media_type = ev.mime_type or "application/octet-stream"
-    if is_supabase_path(ev.file_path):
+    from fastapi.responses import FileResponse, Response
+    await audit.log("EVIDENCE_DOWNLOADED", "evidence", ev.id, filename=ev.filename, sha256=ev.file_hash_sha256)
+    if remote:
         try:
-            file_bytes = await download_bytes(ev.file_path)
-        except FileNotFoundError:
-            raise HTTPException(status_code=404, detail="Evidence artifact file is unavailable.")
+            remote_bytes = await storage_service.download_bytes(ev.file_path)
+        except Exception:
+            raise HTTPException(status_code=404, detail="Evidence artifact file not found on disk.")
         return Response(
-            content=file_bytes,
+            content=remote_bytes,
             media_type=media_type,
-            headers={"Content-Disposition": f'attachment; filename="{ev.filename}"'},
+            headers={"Content-Disposition": f'attachment; filename="{safe_filename(ev.filename, "evidence.bin")}"'},
         )
-
-    if os.path.isfile(ev.file_path):
-        from fastapi.responses import FileResponse
-        return FileResponse(
-            path=ev.file_path,
-            media_type=media_type,
-            filename=ev.filename,
-        )
-
-    raise HTTPException(status_code=404, detail="Evidence artifact file is unavailable.")
+    return FileResponse(
+        path=ev.file_path,
+        media_type=media_type,
+        filename=ev.filename
+    )
 
 
 @router.get("/crime-simulator/scenarios")
@@ -637,7 +555,7 @@ async def submit_crime_investigation(
         identified_root_cause=payload.identified_root_cause
     )
 
-@router.post("/metadata/extract")
+@router.post("/metadata/extract", dependencies=[limit_uploads])
 async def extract_file_metadata(
     file: UploadFile = File(...),
     current_user: User = Depends(forensics_guard)
@@ -646,13 +564,8 @@ async def extract_file_metadata(
     Real file metadata and EXIF extraction.
     Honest reporting of missing/stripped EXIF and media characteristics.
     """
-    contents = await file.read()
-    if not contents:
-        raise HTTPException(status_code=400, detail="Cannot inspect empty file.")
-    if len(contents) > 25 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File exceeds 25MB limit.")
-
-    filename = file.filename or "evidence.bin"
+    contents = await read_upload(file)
+    filename = safe_filename(file.filename, "evidence.bin")
     file_id = str(uuid.uuid4())
     temp_path = os.path.join(settings.UPLOAD_DIR, f"temp_{file_id}_{os.path.basename(filename)}")
 
@@ -668,6 +581,7 @@ async def extract_file_metadata(
         has_exif = bool(metadata.get("exif"))
         exif_tags = metadata.get("exif", {})
         image_details = metadata.get("image_details", {})
+        gps_info = metadata.get("gps", {"has_gps": False, "message": "No GPS geolocation metadata found in this evidence file."})
 
         return {
             "filename": filename,
@@ -677,12 +591,16 @@ async def extract_file_metadata(
             "extension_matches_signature": signature_info["extension_matches_signature"],
             "signature_warning": signature_info.get("warning"),
             "sha256": hashes["sha256"],
+            "sha1": hashes.get("sha1", ""),
             "md5": hashes["md5"],
+            "sha512": hashes.get("sha512", ""),
             "entropy": entropy,
             "has_exif": has_exif,
             "exif_status": "EXIF metadata tags present" if has_exif else "No EXIF tags detected (metadata was stripped or not embedded by device/camera).",
             "exif": exif_tags,
+            "gps": gps_info,
             "image_details": image_details,
+            "document_properties": metadata.get("document_properties", {}),
             "forensic_notes": [
                 "EXIF tags record device hardware, lens focal lengths, and capture timestamps when intact.",
                 "Modern messaging applications (WhatsApp, Telegram) and web uploaders routinely sanitize and strip EXIF for privacy.",
@@ -714,7 +632,7 @@ async def run_metadata_redaction_demonstration(
 @router.post("/steganography/demo-embed")
 async def run_steganography_demonstration(
     payload: StegoDemoRequest,
-    current_user: User = Depends(require_role(["digital_forensics", "cyber_defense", "admin"]))
+    current_user: User = Depends(require_role(["digital_forensics", "cyber_defense"]))
 ):
     """Demonstrates hiding a harmless text payload into an image carrier and verifies hash deviation."""
     return ForensicsSimulatorService.run_steganography_demo_embed(payload.secret_message)
@@ -798,26 +716,24 @@ async def hash_text(
     )
 
 
-@router.post("/hash/file", response_model=HashResultResponse)
+@router.post("/hash/file", response_model=HashResultResponse, dependencies=[limit_uploads])
 async def hash_file(
     file: UploadFile = File(...),
-    expected_hash: Optional[str] = Form(None),
+    expected_hash: Optional[Digest] = Form(None),
     current_user: User = Depends(forensics_guard)
 ):
     """
     Computes authentic cryptographic digests (MD5, SHA-1, SHA-256, SHA-512) for an uploaded file.
     Optionally compares against an expected digest to verify integrity.
     """
-    contents = await file.read()
-    if len(contents) == 0:
-        raise HTTPException(status_code=400, detail="Cannot compute hash of empty file.")
+    contents = await read_upload(file)
     hashes = ForensicsEngine.compute_hashes(contents)
     match_info = _evaluate_hash_match(hashes, expected_hash)
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
 
     return HashResultResponse(
         input_type="file",
-        source_identifier=file.filename or "uploaded.bin",
+        source_identifier=safe_filename(file.filename, "uploaded.bin"),
         length_bytes=len(contents),
         char_count=None,
         md5=hashes["md5"],
@@ -871,9 +787,9 @@ async def list_citizen_complaint_referrals(
     for c in complaints:
         triage_data = json.loads(c.classification_result or "{}")
         target = triage_data.get("target_portal", "")
-        if (target == "digital_forensics" or
-            "forensic" in (c.incident_type or "").lower() or
-            "image" in (c.incident_type or "").lower() or
+        if (target == "digital_forensics" or 
+            "forensic" in (c.incident_type or "").lower() or 
+            "image" in (c.incident_type or "").lower() or 
             "tamper" in (c.incident_type or "").lower() or
             "manipulat" in (c.description or "").lower()):
             referrals.append(c.to_dict())
@@ -885,6 +801,27 @@ async def list_citizen_complaint_referrals(
 # 9-STAGE PERSISTENT DIGITAL FORENSIC INVESTIGATION WORKFLOW
 # ============================================================================
 
+def _new_investigation(case: Case, user: User, case_type: Optional[str], assigned_team: Optional[str]) -> ForensicInvestigation:
+    """Holds only what was entered. All later stages start empty."""
+    return ForensicInvestigation(
+        case_id=case.id,
+        title=case.title,
+        case_type=case_type,
+        allegation=case.description,
+        investigator_name=user.full_name,
+        assigned_team=assigned_team,
+        priority=case.severity,
+        current_stage=1,
+        is_closed=False,
+        stage_status_json=json.dumps({"stage_1": {"status": "in_progress", "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}})
+    )
+
+
+async def _with_case_number(db: AsyncSession, inv: ForensicInvestigation) -> Dict[str, Any]:
+    case = await db.get(Case, inv.case_id)
+    return {**inv.to_dict(), "case_number": case.case_number if case else None}
+
+
 @router.get("/investigations/active")
 async def get_active_forensic_investigation(
     current_user: User = Depends(forensics_guard),
@@ -892,66 +829,44 @@ async def get_active_forensic_investigation(
 ):
     """
     Fetches the active 9-stage forensic investigation.
-    If none exists, seeds Operation GhostCollector.
+    If none exists, creates an empty one.
     """
     stmt = select(ForensicInvestigation).order_by(desc(ForensicInvestigation.created_at))
     res = await db.execute(stmt)
     inv = res.scalars().first()
 
     if not inv:
-        template = ForensicsSimulatorService.get_seeded_investigation_template()
         case = Case(
-            case_number=f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}",
-            title=template["title"],
-            description=template["allegation"],
+            case_number=f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}",
+            title="Untitled forensic investigation",
             portal_type="digital_forensics",
             status="active",
-            severity=template["priority"],
+            severity="medium",
             created_by_id=current_user.id
         )
         db.add(case)
         await db.flush()
-
-        inv = ForensicInvestigation(
-            case_id=case.id,
-            title=template["title"],
-            case_type=template["case_type"],
-            allegation=template["allegation"],
-            investigator_name=current_user.full_name,
-            assigned_team=template["assigned_team"],
-            priority=template["priority"],
-            current_stage=template["current_stage"],
-            is_closed=False,
-            stage_status_json=json.dumps({"stage_1": {"status": "in_progress", "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}}),
-            stage_1_intake_json=json.dumps(template["stage_1_intake"]),
-            stage_2_plan_json=json.dumps(template["stage_2_plan"]),
-            stage_3_evidence_ids_json=json.dumps([]),
-            stage_4_integrity_json=json.dumps({"events": [], "overall_status": "PENDING"}),
-            stage_5_examinations_json=json.dumps([]),
-            stage_6_timeline_json=json.dumps([]),
-            stage_7_hypotheses_json=json.dumps([]),
-            stage_8_findings_json=json.dumps({}),
-            stage_9_report_json=json.dumps({})
-        )
+        inv = _new_investigation(case, current_user, None, None)
         db.add(inv)
         await db.commit()
         await db.refresh(inv)
 
-    return inv.to_dict()
+    return await _with_case_number(db, inv)
 
 
-@router.post("/investigations/create")
+@router.post("/investigations/create", dependencies=[limit_new_cases])
 async def create_forensic_investigation(
     payload: Optional[ForensicInvestigationCreate] = None,
     current_user: User = Depends(forensics_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
-    case_num = f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}"
-    title = payload.title if payload else "Operation GhostCollector: UPI Reverse Payment Syndicate"
-    allegation = payload.allegation if payload else "Investigation initialized via Forensic Workbench"
+    case_num = f"FOR-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}"
+    title = payload.title if payload else "Untitled forensic investigation"
+    allegation = payload.allegation if payload else None
     priority = payload.priority if payload else "high"
-    case_type = payload.case_type if payload else "Financial Cybercrime & UPI Fraud"
-    assigned_team = payload.assigned_team if payload else "Digital Evidence Unit (DEU-01)"
+    case_type = payload.case_type if payload else None
+    assigned_team = payload.assigned_team if payload else None
 
     case = Case(
         case_number=case_num,
@@ -965,39 +880,19 @@ async def create_forensic_investigation(
     db.add(case)
     await db.flush()
 
-    template = ForensicsSimulatorService.get_seeded_investigation_template()
-    inv = ForensicInvestigation(
-        case_id=case.id,
-        title=title,
-        case_type=case_type,
-        allegation=allegation,
-        investigator_name=current_user.full_name,
-        assigned_team=assigned_team,
-        priority=priority,
-        current_stage=1,
-        is_closed=False,
-        stage_status_json=json.dumps({"stage_1": {"status": "in_progress", "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat()}}),
-        stage_1_intake_json=json.dumps(template["stage_1_intake"]),
-        stage_2_plan_json=json.dumps(template["stage_2_plan"]),
-        stage_3_evidence_ids_json=json.dumps([]),
-        stage_4_integrity_json=json.dumps({"events": [], "overall_status": "PENDING"}),
-        stage_5_examinations_json=json.dumps([]),
-        stage_6_timeline_json=json.dumps([]),
-        stage_7_hypotheses_json=json.dumps([]),
-        stage_8_findings_json=json.dumps({}),
-        stage_9_report_json=json.dumps({})
-    )
+    inv = _new_investigation(case, current_user, case_type, assigned_team)
     db.add(inv)
     await db.commit()
     await db.refresh(inv)
 
-    return inv.to_dict()
+    await audit.log("CASE_CREATED", "case", case.case_number, title=title, severity=priority)
+    return await _with_case_number(db, inv)
 
 
 @router.post("/investigations/{investigation_id}/stage/{stage_num}")
 async def update_forensic_investigation_stage(
     investigation_id: str,
-    stage_num: int,
+    stage_num: Annotated[int, Path(ge=1, le=9)],
     payload: ForensicInvestigationStageUpdate,
     request: Request = None,
     current_user: User = Depends(forensics_guard),
@@ -1023,13 +918,14 @@ async def update_forensic_investigation_stage(
         inv.stage_3_evidence_ids_json = json.dumps(data.get("evidence_ids", []))
     elif stage_num == 4:
         inv.stage_4_integrity_json = json.dumps(data)
-    elif stage_num == 5:
-        inv.stage_5_examinations_json = json.dumps(data.get("examinations", []))
-    elif stage_num == 6:
-        inv.stage_6_timeline_json = json.dumps(data.get("timeline", []))
-    elif stage_num == 7:
-        inv.stage_7_hypotheses_json = json.dumps(data.get("hypotheses", []))
-    elif stage_num == 8:
+    # The portal has 8 stages and this table 9. A save without this stage's own records must not erase them.
+    elif stage_num == 5 and "examinations" in data:
+        inv.stage_5_examinations_json = json.dumps(data["examinations"])
+    elif stage_num == 6 and "timeline" in data:
+        inv.stage_6_timeline_json = json.dumps(data["timeline"])
+    elif stage_num == 7 and "hypotheses" in data:
+        inv.stage_7_hypotheses_json = json.dumps(data["hypotheses"])
+    elif stage_num == 8 and data:
         inv.stage_8_findings_json = json.dumps(data)
     elif stage_num == 9:
         inv.stage_9_report_json = json.dumps(data)
@@ -1070,13 +966,13 @@ async def update_forensic_investigation_stage(
         request=request
     )
 
-    return inv.to_dict()
+    return await _with_case_number(db, inv)
 
 
 @router.post("/investigations/{investigation_id}/close")
 async def close_forensic_investigation(
     investigation_id: str,
-    closure_reason: Optional[str] = Form("Forensic findings finalized & statutory judicial report produced"),
+    closure_reason: Optional[Text] = Form(None),
     request: Request = None,
     current_user: User = Depends(forensics_guard),
     db: AsyncSession = Depends(get_db)
@@ -1102,7 +998,7 @@ async def close_forensic_investigation(
     report = SavedReport(
         report_type="digital_forensics_judicial",
         case_or_incident_id=inv.id,
-        title=f"Judicial Forensic Report - {inv.title}",
+        title=f"Forensic report - {inv.title}",
         created_by_id=current_user.id,
         created_by_name=current_user.full_name,
         report_data_json=inv.stage_9_report_json or "{}"
@@ -1121,7 +1017,7 @@ async def close_forensic_investigation(
         request=request
     )
 
-    return inv.to_dict()
+    return await _with_case_number(db, inv)
 
 
 # ============================================================================
@@ -1163,11 +1059,13 @@ async def search_evidence(
 @router.get("/evidence/export")
 async def export_evidence_inventory(
     current_user: User = Depends(forensics_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     stmt = select(EvidenceItem).order_by(desc(EvidenceItem.uploaded_at))
     res = await db.execute(stmt)
     items = res.scalars().all()
+    await audit.log("EVIDENCE_EXPORTED", "evidence", "inventory", items=len(items))
     return {
         "exported_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "exported_by": current_user.full_name,
@@ -1193,64 +1091,17 @@ async def verify_evidence_integrity(
     if not evidence:
         raise HTTPException(status_code=404, detail="Target evidence item not found.")
 
-    expected = evidence.file_hash_sha256.strip().lower()
-    calc = (payload.comparison_hash or expected).strip().lower()
-
-    is_match = (expected == calc)
-    result_str = "INTEGRITY_MATCH" if is_match else "INTEGRITY_MISMATCH"
-
-    rec = IntegrityVerificationRecord(
-        evidence_id=evidence.id,
-        comparison_filename=payload.comparison_filename or evidence.filename,
-        expected_hash=expected,
-        calculated_hash=calc,
-        result=result_str,
-        verified_by_id=current_user.id,
-        verified_by_name=current_user.full_name,
-        notes=f"Comparison: {'Hashes identical. Chain preserved.' if is_match else 'CRITICAL: Hash discrepancy detected!'}"
-    )
-    db.add(rec)
-
-    coc = ChainOfCustody(
-        evidence_id=evidence.id,
-        action="Integrity Verification Audit",
-        performed_by_id=current_user.id,
-        performed_by_name=current_user.full_name,
-        before_hash=expected,
-        after_hash=calc,
-        hash_verified=is_match,
-        notes=f"Audit verdict: {result_str}. Comparison file: {payload.comparison_filename}"
-    )
-    db.add(coc)
-    await db.commit()
-
-    await record_audit(
-        db=db,
-        action="EVIDENCE_INTEGRITY_VERIFICATION",
-        resource_type="evidence",
-        resource_id=evidence.id,
-        user=current_user,
-        details={"result": result_str, "is_match": is_match},
-        request=request
-    )
-
-    now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    explanation = (
-        f"Cryptographic hash comparison completed. Expected vault digest: {expected[:16]}... "
-        f"Calculated test digest: {calc[:16]}... "
-        f"Result: {result_str} ({'Cryptographic proof of non-tampering verified.' if is_match else 'Hash discrepancy indicates binary alteration.'})"
-    )
-
+    check = await _run_integrity_check(db, evidence, current_user, request)
     return IntegrityVerificationResponse(
         evidence_id=evidence.id,
-        comparison_filename=payload.comparison_filename or evidence.filename,
-        expected_hash=expected,
-        calculated_hash=calc,
-        result=result_str,
-        is_match=is_match,
+        comparison_filename=evidence.filename,
+        expected_hash=evidence.file_hash_sha256,
+        calculated_hash=check["calculated_hash"],
+        result=INTEGRITY_RESULTS[check["status"]],
+        is_match=check["passed"],
         verified_by_name=current_user.full_name,
-        timestamp=now_iso,
-        explanation=explanation
+        timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        explanation=check["detail"]
     )
 
 
@@ -1258,35 +1109,31 @@ async def verify_evidence_integrity(
 # FILE SIGNATURE (MAGIC BYTES) INSPECTION
 # ============================================================================
 
-@router.post("/tools/file-signature")
+@router.post("/tools/file-signature", dependencies=[limit_uploads])
 async def inspect_file_signature(
     file: UploadFile = File(...),
     current_user: User = Depends(forensics_guard)
 ):
-    contents = await file.read()
-    if len(contents) == 0:
-        raise HTTPException(status_code=400, detail="Cannot inspect empty file.")
-    diag = ForensicsEngine.identify_file_signature(contents, file.filename or "file.bin")
+    contents = await read_upload(file)
+    diag = ForensicsEngine.identify_file_signature(contents, safe_filename(file.filename, "file.bin"))
     diag["file_size_bytes"] = len(contents)
     import hashlib
     diag["sha256"] = hashlib.sha256(contents).hexdigest()
     return diag
 
 
-@router.post("/steganography/screen")
-@router.post("/tools/stego-scan")
+@router.post("/steganography/screen", dependencies=[limit_uploads])
+@router.post("/tools/stego-scan", dependencies=[limit_uploads])
 async def screen_file_steganography(
     file: UploadFile = File(...),
-    current_user: User = Depends(require_role(["digital_forensics", "cyber_defense", "admin"]))
+    current_user: User = Depends(require_role(["digital_forensics", "cyber_defense"]))
 ):
     """
     Screens an uploaded image carrier for structural EOF anomalies, lossless LSB payloads, and Shannon entropy.
     Clearly disclaims limitations: discloses forensic boundaries for transform-domain steganography.
     """
-    contents = await file.read()
-    if len(contents) == 0:
-        raise HTTPException(status_code=400, detail="Cannot screen empty file.")
-    res = ForensicsEngine.screen_steganography(contents, file.filename or "image.jpg")
+    contents = await read_upload(file)
+    res = ForensicsEngine.screen_steganography(contents, safe_filename(file.filename, "image.jpg"))
     res["file_size_bytes"] = len(contents)
     return res
 
@@ -1346,3 +1193,5 @@ async def get_forensic_database_analytics(
             {"category": k.replace("_", " ").title(), "count": v} for k, v in cat_counts.items()
         ]
     }
+
+

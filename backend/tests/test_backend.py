@@ -1,3 +1,5 @@
+from pathlib import Path
+from backend.app.config import settings
 import pytest
 from httpx import AsyncClient, ASGITransport
 from backend.app.main import app
@@ -23,7 +25,8 @@ async def test_demo_accounts_endpoint():
         roles = [acc["role"] for acc in data]
         assert "cyber_defense" in roles
         assert "digital_forensics" in roles
-        assert "public_safety" in roles
+        assert {"citizen", "investigator", "admin"} <= set(roles)
+        assert "public_safety" not in roles     # merged into citizen
         assert "steganography_analyst" in roles
 
 @pytest.mark.asyncio
@@ -42,11 +45,11 @@ async def test_demo_login_and_role_access():
         token_for = res_for.json()["access_token"]
         assert res_for.json()["user"]["role"] == "digital_forensics"
 
-        # 3. Login as public_safety
+        # 3. The former public_safety login is a citizen
         res_saf = await client.post("/api/auth/demo-login", json={"role": "public_safety"})
         assert res_saf.status_code == 200
         token_saf = res_saf.json()["access_token"]
-        assert res_saf.json()["user"]["role"] == "public_safety"
+        assert res_saf.json()["user"]["role"] == "citizen"
 
         # 4. Verify cyber_defense can access /api/defense/overview
         headers_def = {"Authorization": f"Bearer {token_def}"}
@@ -235,7 +238,7 @@ async def test_digital_forensics_crime_simulator():
         assert meta_res.json()["redacted_metadata"]["geolocation_data"]["gps_present"] is False
 
 @pytest.mark.asyncio
-async def test_safety_url_checker_and_game():
+async def test_safety_url_checker():
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         # 1. Safe domain
@@ -248,19 +251,6 @@ async def test_safety_url_checker_and_game():
         assert res_phish.status_code == 200
         assert res_phish.json()["verdict"] == "DANGEROUS"
         assert res_phish.json()["risk_score"] >= 60
-
-        # 3. Game levels & evaluation
-        levels_res = await client.get("/api/safety/game/levels")
-        assert levels_res.status_code == 200
-        levels = levels_res.json()
-        assert len(levels) >= 4
-
-        eval_res = await client.post("/api/safety/game/evaluate", json={
-            "answers": {"1": "B", "2": "B", "3": "B", "4": "B"}
-        })
-        assert eval_res.status_code == 200
-        assert eval_res.json()["score_percentage"] == 100.0
-        assert "Master" in eval_res.json()["badge"]
 
 @pytest.mark.asyncio
 async def test_crypto_laboratory_dual_mode():
@@ -452,7 +442,7 @@ async def test_9_stage_forensic_investigation_and_integrity_audit():
         res_act = await client.get("/api/forensics/investigations/active", headers=headers)
         assert res_act.status_code == 200
         inv = res_act.json()
-        assert "GhostCollector" in inv["title"] or "Physical Storage" in inv["title"] or inv["id"] is not None
+        assert inv["case_number"]
         inv_id = inv["id"]
 
         # 2. Update Stage 2 (Planning Checklist)
@@ -470,10 +460,9 @@ async def test_9_stage_forensic_investigation_and_integrity_audit():
         # 3. Evidence Search & Export
         ev_list = await client.get("/api/forensics/evidence", headers=headers)
         assert ev_list.status_code == 200
-        evidence_items = ev_list.json()
-        assert len(evidence_items) > 0
-        ev_id = evidence_items[0]["id"]
-        ev_hash = evidence_items[0]["file_hash_sha256"]
+        assert len(ev_list.json()) > 0
+        upload = await client.post("/api/forensics/evidence/upload", headers=headers, files={"file": ("invoice.txt", b"original invoice")})
+        ev_id = upload.json()["id"]
 
         export_res = await client.get("/api/forensics/evidence/export", headers=headers)
         assert export_res.status_code == 200
@@ -481,19 +470,17 @@ async def test_9_stage_forensic_investigation_and_integrity_audit():
 
         # 4. Cryptographic Integrity Audit - MATCH
         verif_match = await client.post("/api/forensics/evidence/verify-integrity", headers=headers, json={
-            "evidence_id": ev_id,
-            "comparison_filename": "invoice_copy.pdf",
-            "comparison_hash": ev_hash
+            "evidence_id": ev_id
         })
         assert verif_match.status_code == 200
         assert verif_match.json()["result"] == "INTEGRITY_MATCH"
         assert verif_match.json()["is_match"] is True
 
-        # 5. Cryptographic Integrity Audit - MISMATCH
+        # 5. Cryptographic Integrity Audit - MISMATCH (the stored file was changed)
+        stored = next(Path(settings.UPLOAD_DIR).glob(f"{ev_id}_*"))
+        stored.write_bytes(b"altered invoice")
         verif_mismatch = await client.post("/api/forensics/evidence/verify-integrity", headers=headers, json={
-            "evidence_id": ev_id,
-            "comparison_filename": "tampered_invoice.pdf",
-            "comparison_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+            "evidence_id": ev_id
         })
         assert verif_mismatch.status_code == 200
         assert verif_mismatch.json()["result"] == "INTEGRITY_MISMATCH"
@@ -749,7 +736,7 @@ async def test_public_safety_deepfake_audio_and_ssrf():
         assert aud_res.status_code == 200
         aud_data = aud_res.json()
         assert "verdict" in aud_data
-        assert "confidence_tier" in aud_data
+        assert aud_data["experimental"] is True
         assert "acoustic_checks" in aud_data
 
 
@@ -830,7 +817,7 @@ async def test_cyber_defense_steganography_demo_embed_access():
         import hashlib
         original_carrier_fixture = b"\xFF\xD8\xFF\xE0\x00\x10JFIF\x00\x01\x01\x01\x00H\x00H\x00\x00\xFF\xDB\xFF\xD9"
         hash_before = hashlib.sha256(original_carrier_fixture).hexdigest()
-
+        
         # Call the demo embedding multiple times
         for msg in ["TEST_1", "TEST_2", "TAMPER_PROBE"]:
             res_repeat = await client.post("/api/defense/steganography/demo-embed", json={"secret_message": msg}, headers=defense_headers)
@@ -840,3 +827,8 @@ async def test_cyber_defense_steganography_demo_embed_access():
 
         hash_after = hashlib.sha256(original_carrier_fixture).hexdigest()
         assert hash_before == hash_after, "Original carrier fixture must not be mutated"
+
+
+
+
+

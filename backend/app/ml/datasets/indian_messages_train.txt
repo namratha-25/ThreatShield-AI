@@ -1,0 +1,513 @@
+# INDIAN MESSAGES: TRAINING SET (synthetic)
+# Format: label|origin|scenario|language|text
+#   label: scam, legit    origin: synthetic, synthetic_b    language: en, te (Telugu script), mix (Telugu-English)
+# "synthetic" messages were written and labelled by Claude for this project; names, numbers and links are
+# invented. Every "synthetic" wording of one scenario, in any language, is in the same file.
+# "synthetic_b" messages (at the end) were written by another AI assistant. They are not real messages.
+# A few share a scenario with the test file; see the README.
+
+scam|synthetic|account-block|en|Dear SBI user your YONO account will be blocked today. Update your PAN card immediately by clicking http://sbi-yono-pan.link/kyc
+scam|synthetic|account-block|en|HDFC Bank Alert: your net banking is suspended due to incomplete KYC. Verify now at hdfc-kycverify.in to avoid charges.
+scam|synthetic|account-block|en|Your Paytm KYC has expired. Account will be closed in 24 hrs. Call customer care 9 0 8 8 7 1 1 2 0 3 immediately.
+scam|synthetic|account-block|en|Your bank account has been frozen by RBI. To unfreeze download the RBI form app from this link and fill ATM card details.
+scam|synthetic|account-block|en|Last reminder!! Aadhaar is not linked with your bank account, account will stop working from tomorrow. Link now bit.ly/adhr-link7
+scam|synthetic|account-block|en|Kotak: we noticed Rs 24,999 debit request. If not you, cancel here with your customer ID and password: kotak-cancel-txn.co
+scam|synthetic|account-block|en|PNB customer your account is in dormant status, send your date of birth, account number and ATM PIN to activate without visiting the branch.
+scam|synthetic|account-block|te|ప్రియమైన కస్టమర్, మీ SBI ఖాతా ఈరోజు బ్లాక్ అవుతుంది. వెంటనే ఈ లింక్ నొక్కి పాన్ కార్డు అప్‌డేట్ చేయండి.
+scam|synthetic|account-block|te|మీ బ్యాంక్ KYC గడువు ముగిసింది. 24 గంటల్లో అప్‌డేట్ చేయకపోతే ఖాతా మూసివేస్తాం. ఈ నంబర్‌కు కాల్ చేయండి.
+scam|synthetic|account-block|te|ఆధార్ మీ ఖాతాకు లింక్ కాలేదు. ఈ యాప్ డౌన్‌లోడ్ చేసి వివరాలు నమోదు చేయకపోతే డబ్బు తీయలేరు.
+scam|synthetic|account-block|mix|Sir mee bank account block avtundi, ventane ee link click chesi KYC update cheyandi.
+scam|synthetic|account-block|mix|Mee PAN card link avvaledu, ee roju cheyakapothe account close. Ee app install cheskondi.
+scam|synthetic|account-block|mix|మీ YONO account suspend అయింది, reactivate చేయడానికి ఈ link open చేసి password ఇవ్వండి.
+scam|synthetic|account-block|en|Bank of Baroda: bob World app access will be stopped. Download the new version from this link and log in with your MPIN.
+scam|synthetic|account-block|en|Account limit is reduced by the bank because PAN is not seeded. Click the link and login to remove the restriction.
+scam|synthetic|account-block|te|మీ ఖాతాపై పరిమితి పెట్టాం. తొలగించాలంటే లింక్ తెరిచి పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి.
+scam|synthetic|account-block|te|మీ బ్యాంక్ ఖాతా తాత్కాలికంగా నిలిపివేశాం. పాన్ నంబర్ అప్‌డేట్ చేయడానికి ఈ లింక్‌పై క్లిక్ చేయండి.
+scam|synthetic|account-block|te|ఈరోజే KYC పూర్తి చేయండి, లేకపోతే మీ ఫోన్‌పే ఖాతా పనిచేయదు. లింక్ కింద ఉంది.
+scam|synthetic|account-block|te|మీ నెట్ బ్యాంకింగ్ పాస్‌వర్డ్ గడువు ముగిసింది. పాత పాస్‌వర్డ్ పంపితే కొత్తది ఇస్తాం.
+scam|synthetic|account-block|mix|PhonePe KYC ee roju complete cheyandi lekapothe account pani cheyadu, link click cheyandi.
+scam|synthetic|account-block|mix|Mee net banking block ayindi, unblock cheyadaniki ee link lo password enter cheyandi.
+legit|synthetic|at-station|en|I reached the station, where are you? Phone battery is low, call Ravi if you don't get me.
+legit|synthetic|at-station|mix|Phone charging ayipotundi, station ki vachaka call chesta.
+legit|synthetic|bank-359|en|Your request to change the mobile number is received at the branch. It will be active after 24 hours. Not requested? Visit the branch.
+legit|synthetic|bank-360|en|Debit card ending 9021 is enabled for online use as per your request in the app.
+legit|synthetic|bank-364|en|Your loan application is under review. Our officer will contact you for field verification. No charges are collected in cash.
+scam|synthetic|blackmail|en|You took a loan from our app. Pay 9,000 now or your photos will be sent to all the contacts in your phone.
+scam|synthetic|blackmail|en|We recorded your video call. Pay 21,000 or I will send the video to all your Facebook friends. Delhi crime branch has also got it.
+scam|synthetic|blackmail|te|లోన్ కట్టకపోతే మీ ఫోటోలు మార్చి మీ ఫోన్‌లో ఉన్న అందరికీ పంపిస్తాం.
+scam|synthetic|blackmail|en|Your WhatsApp is caught sending bad videos. Cyber cell fine is 15,000. Pay by UPI, case will be closed quietly.
+scam|synthetic|blackmail|te|మీ వీడియో మా దగ్గర ఉంది. 20 వేలు పంపకపోతే మీ స్నేహితులందరికీ పంపిస్తాం.
+scam|synthetic|blackmail|mix|Mee video maa daggara undi, 20000 pampakapothe mee friends andariki pampistam.
+legit|synthetic|blood-camp|en|Blood donation camp on Saturday at the community hall. All are welcome.
+legit|synthetic|blood-camp|te|శనివారం కమ్యూనిటీ హాల్‌లో రక్తదాన శిబిరం ఉంది. అందరూ రండి.
+legit|synthetic|branch-holiday|en|Branch will be closed on Monday for Sankranti. ATMs and mobile banking will work as usual.
+legit|synthetic|branch-holiday|te|సంక్రాంతి సందర్భంగా సోమవారం బ్యాంక్ శాఖకు సెలవు. ఏటీఎంలు పనిచేస్తాయి.
+legit|synthetic|branch-holiday|mix|Sankranti ki Monday branch holiday, ATM lu pani chestayi.
+legit|synthetic|bus-ticket|en|Your TSRTC bus ticket to Warangal is confirmed. Seat 14, boarding at JBS 6:30 AM.
+legit|synthetic|bus-ticket|te|మీ బస్సు టికెట్ ఖరారైంది. సీటు 22, బయలుదేరే సమయం ఉదయం 7 గంటలు.
+legit|synthetic|bus-ticket|te|వరంగల్ బస్సు టికెట్ బుక్ అయింది. ఉదయం 6:30కి జేబీఎస్ దగ్గర ఎక్కండి.
+legit|synthetic|bus-ticket|mix|Warangal bus ticket confirm ayindi, 6:30 ki JBS daggara ekkandi.
+scam|synthetic|car-prize|en|Jio lucky draw winner! You got Tata Safari car. Pay RTO and insurance charges 12,800 to receive delivery at home.
+scam|synthetic|car-prize|te|లక్కీ డ్రాలో మీకు కారు వచ్చింది. రిజిస్ట్రేషన్ ఖర్చు 12 వేలు కడితే ఇంటికి పంపిస్తాం.
+scam|synthetic|challan|en|E-challan: your vehicle TS09 has pending challan of Rs 1000. Pay now at parivahan-echallan.vip or vehicle will be seized.
+scam|synthetic|challan|te|మీ వాహనంపై చలాన్ ఉంది. వివరాలకు ఈ ఫైల్ ఇన్‌స్టాల్ చేసి చూడండి.
+legit|synthetic|cheque|en|Canara Bank: cheque no 000231 for Rs 15,000 has been cleared from your account XX5510.
+legit|synthetic|cheque|te|మీ చెక్కు రూ. 15,000 క్లియర్ అయింది.
+legit|synthetic|cheque|en|We have posted your new cheque book. Track it with consignment number EK220981774IN.
+scam|synthetic|child-arrested|en|Your son is caught with friends in a rape case. If you don't want his name in FIR send 50,000 in ten minutes.
+scam|synthetic|child-arrested|te|మీ అబ్బాయిని పోలీసులు పట్టుకున్నారు. విడిపించాలంటే పది నిమిషాల్లో 40 వేలు పంపండి.
+scam|synthetic|child-arrested|en|Your daughter is in our police station for drugs. Do not call her, her phone is seized. Send one lakh for settlement.
+scam|synthetic|court-fine|en|Court summons issued against you for watching banned websites. Pay fine of Rs 29,500 online or go to jail for 3 years.
+scam|synthetic|court-fine|en|Final warning from Income Tax office. Arrest warrant is ready for unpaid tax. Settle today through UPI to close the file.
+scam|synthetic|court-fine|en|This is the Supreme Court notice. Appear before the online judge within an hour or a non-bailable warrant is issued.
+scam|synthetic|court-fine|te|కోర్టు నోటీసు వచ్చింది. గంటలోపు జరిమానా కట్టకపోతే వారెంట్ జారీ అవుతుంది.
+scam|synthetic|court-fine|mix|Court notice vachindi, ganta lopu fine kattakapothe warrant istaru.
+legit|synthetic|delivery-185|en|Your order of 2 biryani from Paradise is being prepared. Estimated time 35 minutes.
+legit|synthetic|delivery-code|en|Your delivery code for order 4099 is 8826. Give it to the delivery partner when you receive the package - BigBasket
+legit|synthetic|delivery-code|en|LPG refill delivery code is 3390. Please tell it to the delivery person at the time of delivery - Indane
+legit|synthetic|delivery-code|en|1156 is the PIN to pick up your parcel from the locker at Madhapur metro station. Pick up before Friday.
+legit|synthetic|delivery-code|en|Indane refill booked with ref 2231948. Cylinder will be delivered in 2 days. Amount Rs 905 payable on delivery.
+legit|synthetic|delivery-code|te|మీ గ్యాస్ సిలిండర్ డెలివరీ కోడ్ 4417. సిలిండర్ అందాక మాత్రమే డెలివరీ వ్యక్తికి చెప్పండి.
+legit|synthetic|delivery-code|mix|మీ order delivery code 7712. Parcel తీసుకున్నాక మాత్రమే delivery boy కి చెప్పండి.
+legit|synthetic|delivery-code|te|గ్యాస్ సిలిండర్ బుక్ అయింది. రెండు రోజుల్లో వస్తుంది. డెలివరీ సమయంలో రూ. 905 చెల్లించండి.
+legit|synthetic|delivery-code|mix|Gas cylinder book ayindi, 2 days lo vastundi, delivery time lo 905 ivvandi.
+scam|synthetic|digital-arrest|en|This is Mumbai Cyber Police. A case of money laundering is registered on your Aadhaar. Join the Skype call now or a team will come to arrest you.
+scam|synthetic|digital-arrest|en|CBI officer speaking. You are under digital arrest. Do not cut the video call, do not tell family, transfer funds for verification.
+scam|synthetic|digital-arrest|en|Enforcement Directorate: keep your savings in the RBI safe account till the enquiry is finished. You will get it back after clearance.
+scam|synthetic|digital-arrest|te|నేను సైబర్ క్రైమ్ పోలీస్‌ని. మీ పేరు మీద కేసు నమోదైంది. వీడియో కాల్‌లోకి రాకపోతే అరెస్ట్ చేస్తాం.
+scam|synthetic|digital-arrest|te|మీరు డిజిటల్ అరెస్ట్‌లో ఉన్నారు. ఎవరితోనూ మాట్లాడకూడదు, ఫోన్ పెట్టకూడదు, డబ్బు ఈ ఖాతాకు బదిలీ చేయండి.
+scam|synthetic|digital-arrest|mix|Cyber crime police matladutunnam, mee Aadhaar meeda case undi, video call lo undandi lekapothe arrest.
+scam|synthetic|digital-arrest|mix|మీరు digital arrest లో ఉన్నారు, call cut చేయొద్దు, family కి చెప్పొద్దు.
+scam|synthetic|digital-arrest|en|Illegal SIM is bought with your Aadhaar and used for terror funding. Stay on the line, officer will check your bank balance.
+scam|synthetic|digital-arrest|te|మీ ఆధార్‌తో తీసుకున్న సిమ్‌ను ఉగ్రవాదులు వాడారు. లైన్‌లోనే ఉండండి, మీ బ్యాంక్ బ్యాలెన్స్ తనిఖీ చేస్తాం.
+scam|synthetic|digital-arrest|mix|Mee Aadhaar tho SIM teesukuni illegal pani chesaru, line lone undandi, bank balance check cheyali.
+scam|synthetic|digital-arrest|te|సీబీఐ ఆఫీసర్ మాట్లాడుతున్నాను. మనీ లాండరింగ్ కేసులో మీ పేరు ఉంది. కాల్ కట్ చేస్తే అరెస్ట్ అవుతారు.
+scam|synthetic|digital-arrest|te|మీ డబ్బంతా ఆర్బీఐ సురక్షిత ఖాతాకు బదిలీ చేయండి. తనిఖీ అయ్యాక తిరిగి ఇస్తాం. ఎవరికీ చెప్పొద్దు.
+scam|synthetic|digital-arrest|mix|CBI officer matladutunna, money laundering case lo mee peru undi, call cut chesthe arrest avtaru.
+scam|synthetic|digital-arrest|mix|Mee dabbu antha RBI safe account ki transfer cheyandi, checking ayyaka return istam, evariki cheppoddu.
+scam|synthetic|digital-arrest|en|If you cut this call you will be arrested. Transfer the amount for checking, it is returned after verification.
+legit|synthetic|doctor-visit|en|Your appointment with Dr Lakshmi is confirmed for 4:30 pm on Saturday at Apollo Clinic. Please bring old reports.
+legit|synthetic|doctor-visit|te|డాక్టర్ గారి అపాయింట్‌మెంట్ రేపు సాయంత్రం 5 గంటలకు. పాత రిపోర్టులు తీసుకురండి.
+legit|synthetic|doctor-visit|mix|Doctor appointment repu 6 ki confirm ayindi, old reports tiskurandi.
+scam|synthetic|fake-boss|en|Hello, I am your company CEO, in a meeting now. Buy 5 Amazon gift cards of 10000 each and send me the codes. I will reimburse.
+scam|synthetic|fake-boss|en|Hi, this is your principal sir. I am stuck in a conference, please buy gift vouchers for me and send the number.
+scam|synthetic|fake-scheme|en|Government is giving free laptop to all students. Register with Aadhaar and bank account number here before seats are over.
+scam|synthetic|fake-scheme|en|Government relief fund of 5,000 for all ration card holders. Apply on this link with account number before tonight.
+scam|synthetic|fake-scheme|te|రేషన్ కార్డు ఉన్నవారికి 5 వేల సాయం. ఈ రాత్రిలోపు లింక్‌లో ఖాతా నంబర్ ఇచ్చి దరఖాస్తు చేయండి.
+scam|synthetic|fake-scheme|mix|Ration card unna andariki 5000 sahayam, link lo account number ichi apply cheyandi.
+scam|synthetic|fake-scheme|te|ఉచిత ల్యాప్‌టాప్ పథకం. ఆధార్, బ్యాంక్ ఖాతా నంబర్‌తో ఈ లింక్‌లో దరఖాస్తు చేసుకోండి.
+legit|synthetic|family-fees|en|Dad, hostel fee last date is 15th. Shall I pay from my account or will you transfer?
+legit|synthetic|family-fees|mix|Nanna hostel fee 15 lopu kattali, nuvvu online lo kadtava leka nenu kattana?
+legit|synthetic|family-fees|en|Mom, I need 1500 for the exam fee by Friday. Please send when Dad is back.
+legit|synthetic|family-fees|te|అమ్మా, పరీక్ష ఫీజుకు 1500 కావాలి. నాన్న వచ్చాక పంపించు.
+legit|synthetic|family-fees|mix|Amma exam fee 1500 kavali Friday lopu, nanna vachaka pampinchu.
+scam|synthetic|fastag-scam|en|FASTag refund team: double toll deducted Rs 265. Share the 6 digit code on your phone so we can reverse it.
+scam|synthetic|fastag-scam|en|Toll dues pending on your car. Avoid blacklisting of FASTag, do KYC at fastag-nhai-update.xyz in 24 hours.
+legit|synthetic|fever|en|Doctor said it is only a viral fever, nothing to worry. Come home directly after office.
+legit|synthetic|fever|te|డాక్టర్ మామూలు జ్వరమే అన్నారు, కంగారు పడకు.
+legit|synthetic|fever|te|మన అబ్బాయికి జ్వరం తగ్గింది. ఇప్పుడు నిద్రపోతున్నాడు.
+legit|synthetic|fever|mix|Babu ki fever taggindi, ippudu nidrapotunnadu.
+legit|synthetic|fever|mix|Ammamma ki bagundi ippudu, hospital nundi intiki vachesam.
+legit|synthetic|fixed-deposit|en|Your fixed deposit of Rs 1,00,000 matures on 22-Dec-2026. Visit the branch or use net banking to renew.
+legit|synthetic|fixed-deposit|te|మీ ఫిక్స్‌డ్ డిపాజిట్ గడువు ఈ నెల 28న ముగుస్తుంది. పునరుద్ధరణకు శాఖకు రండి.
+legit|synthetic|fraud-warning|en|HDFC Bank never asks for your OTP, PIN or CVV. Please do not share these with anyone, even if the caller says he is from the bank.
+legit|synthetic|fraud-warning|en|Reminder: RBI says be alert, banks never send links to update KYC. Report fraud on 1930.
+legit|synthetic|fraud-warning|en|Cyber police advisory: there is nothing called digital arrest. Cut such calls and dial 1930.
+legit|synthetic|fraud-warning|te|బ్యాంక్ ఎప్పుడూ ఓటీపీ, పిన్ అడగదు. ఎవరికీ చెప్పకండి. అనుమానం ఉంటే 1930కు కాల్ చేయండి.
+legit|synthetic|fraud-warning|te|డిజిటల్ అరెస్ట్ అనేది లేదు. అలాంటి కాల్స్ వస్తే కట్ చేసి 1930కు ఫిర్యాదు చేయండి - తెలంగాణ పోలీస్
+legit|synthetic|fraud-warning|mix|Bank eppudu OTP adagadu, evariki cheppakandi. Fraud aithe 1930 ki call cheyandi.
+legit|synthetic|fraud-warning|en|Never click links that promise lottery or KYC update. Inform 1930 if you lost money - Cyberabad Police
+legit|synthetic|fraud-warning|te|లాటరీ వచ్చిందని చెప్పే లింకులు నొక్కకండి. డబ్బు పోతే 1930కు తెలియజేయండి - సైబర్ పోలీసులు
+legit|synthetic|fraud-warning|mix|Lottery links nokkakandi, dabbulu pothe 1930 ki cheppandi - Cyber Police
+legit|synthetic|fraud-warning|te|ఆర్బీఐ హెచ్చరిక: తెలియని లింకులు తెరవకండి, పిన్ ఎవరికీ చెప్పకండి.
+legit|synthetic|fraud-warning|mix|Teliyani links open cheyakandi, PIN evariki cheppakandi - RBI
+scam|synthetic|free-recharge|en|Free recharge of 3 months for all users on Republic Day. Click and share with 10 friends to activate.
+scam|synthetic|free-recharge|te|పండుగ కానుకగా మూడు నెలల ఉచిత రీఛార్జ్. ఈ లింక్ నొక్కి పది మందికి పంపండి.
+scam|synthetic|free-recharge|mix|Free ga 84 days recharge, ee link nokki 10 mandi ki share cheyandi.
+legit|synthetic|friend-loan|en|Can you lend me 2000 till salary day? I will give it back on the 1st. Call me when you are free.
+legit|synthetic|friend-loan|te|నాకు రెండు వేలు కావాలి, జీతం రాగానే ఇచ్చేస్తాను. ఖాళీగా ఉన్నప్పుడు ఫోన్ చెయ్యి.
+legit|synthetic|friend-loan|mix|Bava oka 1000 kavali, salary ragane istanu. Free unnappudu call chey.
+legit|synthetic|friend-owes|en|Bro can you send 500 for yesterday's dinner? My UPI is the same number. No hurry.
+legit|synthetic|friend-owes|en|Split for the Goa trip is 4,350 each. Pay to Kiran when you get time, he paid for the hotel.
+legit|synthetic|friend-owes|en|Forgot my wallet, can you pay for the auto? I'll GPay you in the evening.
+legit|synthetic|friend-owes|te|రేయ్, నిన్నటి సినిమా టికెట్ డబ్బులు 250 పంపు, తొందరేమీ లేదు.
+legit|synthetic|friend-owes|mix|Ra ninna biryani ki 300 pampu, nenu pay chesa kada. Tondara ledu.
+legit|synthetic|friend-owes|mix|Trip ki manishiki 3500 ayindi, Kiran ki GPay chey eppudaina parledu.
+legit|synthetic|friend-owes|en|You still owe me for the cricket kit, 700. Pay whenever you can, no rush.
+legit|synthetic|friend-owes|mix|Cricket kit ki 700 ivvali nuvvu, eppudaina parledu ra.
+legit|synthetic|friend-owes|te|ఆటోకు డబ్బులు లేవు, నువ్వు ఇచ్చెయ్యి. సాయంత్రం జీపే చేస్తాను.
+legit|synthetic|friend-owes|te|గోవా ట్రిప్‌కు ఒక్కొక్కరికి 4350 అయింది. వీలున్నప్పుడు కిరణ్‌కు పంపు.
+legit|synthetic|friend-owes|mix|Auto ki money ledu, nuvvu ichey, evening GPay chesta.
+scam|synthetic|gas-kyc|en|We are from the gas agency, connection e-KYC is pending. Share the OTP or your cylinder booking will stop.
+scam|synthetic|gas-kyc|en|Your gas connection will be stopped tonight as KYC is not updated. Download the Gas Bill Update apk and pay Rs 12.
+scam|synthetic|gas-kyc|te|గ్యాస్ ఏజెన్సీ నుంచి మాట్లాడుతున్నాం. ఈ-కేవైసీ కోసం వచ్చిన OTP చెప్పకపోతే సిలిండర్ రాదు.
+scam|synthetic|gas-kyc|mix|Amma nenu gas office nunchi, meeku vachina code cheppandi, KYC complete avtundi.
+scam|synthetic|gas-kyc|te|గ్యాస్ కనెక్షన్ ఈ రాత్రికి ఆగిపోతుంది. వెంటనే మా అధికారి నంబర్‌కు ఫోన్ చేయండి.
+scam|synthetic|gas-kyc|mix|Gas connection ee ratri aagipotundi, maa officer number ki call cheyandi.
+scam|synthetic|gift-abroad|en|You have a parcel of gold jewellery and pounds from your UK friend. Customs needs 35,000 to release it.
+scam|synthetic|gift-abroad|en|I am a doctor from London, I saw your profile. I sent you a costly gift, please pay the delivery tax and keep it secret.
+scam|synthetic|gift-abroad|en|Beta, it is your uncle from America. I am sending you 5 lakh, agent will call you, pay his charges first.
+scam|synthetic|gift-shipping|en|Meesho spin and win: you have won an iPhone 15. Pay only Rs 499 delivery charge on this link to claim.
+scam|synthetic|gift-shipping|mix|మీకు iPhone gift వచ్చింది, delivery charges 499 మాత్రమే pay చేయండి.
+scam|synthetic|gift-shipping|en|You are our 1,00,000th visitor. Pay shipping of 99 and the smart watch is yours.
+scam|synthetic|high-returns|en|Invest 10,000 today and get 50,000 in 5 days. Guaranteed returns through AI trading bot, SEBI approved.
+scam|synthetic|high-returns|en|Double your bitcoin in 48 hours. Send to this wallet and see the profit, many people from your city already joined.
+scam|synthetic|high-returns|en|Celebrity's secret platform makes ordinary people rich. Start with 21,000 and get 5 lakh per month.
+scam|synthetic|high-returns|en|Last chance to enter the gold scheme. Give 25,000, take 1 lakh after 30 days, written guarantee.
+scam|synthetic|high-returns|te|21 వేలు పెట్టుబడి పెడితే నెలకు 5 లక్షలు వస్తాయి. ఇది నిజమైన వేదిక, ఇప్పుడే నమోదు చేసుకోండి.
+scam|synthetic|high-returns|mix|21000 invest chesthe nelaki 5 lakhs vastayi, genuine platform, register avvandi.
+legit|synthetic|interview|en|Interview is scheduled on 23rd at 11 am in our Gachibowli office. Please carry two copies of your resume. No fee is charged at any stage.
+legit|synthetic|interview|mix|Interview Monday 10 ki office lo undi, resume copy tiskurandi, fees emi levu.
+legit|synthetic|interview|te|ఇంటర్వ్యూ 23న ఉదయం 11 గంటలకు. రెజ్యూమె తీసుకురండి. ఎలాంటి ఫీజు లేదు.
+legit|synthetic|job-application|en|Thank you for applying at TCS. We will contact you through email if your profile is shortlisted.
+legit|synthetic|job-application|en|Your job application for Accountant is received. HR will call only from the office landline. We do not take money for jobs.
+scam|synthetic|job-deposit|en|Your resume is selected by Infosys. Pay Rs 2,500 refundable security deposit for laptop and ID card today itself to confirm.
+scam|synthetic|job-deposit|en|Airport job vacancy Hyderabad, no exam no interview. Uniform charges 3,200 to be paid before joining letter is issued.
+scam|synthetic|job-deposit|en|Work in Dubai, visa free, salary 1.2 lakh. Send passport copy and 15000 processing charge to confirm your seat.
+scam|synthetic|job-deposit|en|HR team from Wipro, you are shortlisted from Naukri. Document verification charge 1,850 must be paid within 2 hours.
+scam|synthetic|job-deposit|te|మీరు ఉద్యోగానికి ఎంపికయ్యారు. ల్యాప్‌టాప్ డిపాజిట్ 3500 ఈ సాయంత్రం లోపు కట్టండి, తర్వాత తిరిగి ఇస్తాం.
+scam|synthetic|job-deposit|te|విదేశాల్లో ఉద్యోగం, నెలకు లక్ష జీతం. వీసా ఖర్చుల కోసం ముందుగా 20 వేలు పంపండి.
+scam|synthetic|job-deposit|mix|Meeru select ayyaru, offer letter kosam 2500 deposit pay cheyandi, refund chestam.
+scam|synthetic|job-deposit|en|Congratulations, your profile is chosen for a cabin crew post at IndiGo. Pay 4,999 for training kit and medical test.
+scam|synthetic|kyc-26|en|Your EPF account has Rs 85,000 unclaimed. Complete e-KYC on epfo-claims.site with Aadhaar and bank details to withdraw.
+legit|synthetic|lab-report|en|Your blood test report is ready. You can collect it from the lab or see it in the patient app.
+legit|synthetic|lab-report|te|మీ రక్త పరీక్ష రిపోర్టు సిద్ధంగా ఉంది. ల్యాబ్‌కు వచ్చి తీసుకోండి.
+legit|synthetic|late-train|en|Your train is running 40 minutes late. Expected arrival at Vijayawada 22:15. Sorry for the trouble.
+legit|synthetic|late-train|te|మీ రైలు 40 నిమిషాలు ఆలస్యంగా నడుస్తోంది. అసౌకర్యానికి చింతిస్తున్నాం.
+scam|synthetic|loan-fee|en|Instant personal loan 5 lakh without documents, 0% interest. Pay Rs 1,999 file charge and amount is credited in 10 minutes.
+scam|synthetic|loan-fee|en|PM Mudra loan of 3 lakh sanctioned on your Aadhaar. Deposit insurance charge 2,150 to get the amount.
+scam|synthetic|loan-fee|te|పత్రాలు లేకుండా పది నిమిషాల్లో లోన్. ముందుగా ప్రాసెసింగ్ ఫీజు 1500 పంపితే చాలు.
+scam|synthetic|loan-fee|mix|Documents lekunda loan 2 lakhs, 1200 processing fee kattandi, 5 mins lo account lo padutundi.
+scam|synthetic|loan-fee|en|Loan approved! EMI only 900. Transfer the first EMI and stamp duty of 3,400 now for the amount to be released.
+scam|synthetic|loan-fee|te|ముఖ్యమంత్రి పథకం కింద 3 లక్షల లోన్ మంజూరైంది. ఇన్సూరెన్స్ కోసం 2150 కట్టండి.
+legit|synthetic|lost-keys|en|Please call me immediately, I can't find the house keys.
+legit|synthetic|lost-keys|te|ఇంటి తాళాలు కనిపించట్లేదు, వెంటనే ఫోన్ చెయ్యి.
+legit|synthetic|lost-keys|mix|Inti keys kanipinchatledu, ventane call chey.
+legit|synthetic|meeting|en|Meeting is moved to 5 pm. Please share the updated slides before that.
+legit|synthetic|meeting|mix|రేపు meeting 11 కి ఉంది, slides ఈ రాత్రికి పంపు please.
+legit|synthetic|milkman|en|Please pay the milk man 900 today, I forgot. Cash is in the kitchen drawer.
+legit|synthetic|milkman|te|పాలవాడికి 900 ఇవ్వాలి, డబ్బులు బీరువాలో ఉన్నాయి. ఈరోజు ఇచ్చేయండి.
+legit|synthetic|missed-delivery|en|We missed you! The courier could not deliver your parcel today as the door was locked. We will try again tomorrow. - Delhivery
+legit|synthetic|missed-delivery|te|ఇంట్లో ఎవరూ లేనందున పార్సిల్ ఇవ్వలేకపోయాం. రేపు మళ్లీ వస్తాం.
+legit|synthetic|missed-delivery|mix|Courier repu vastundi andi, intlo evaraina undandi.
+legit|synthetic|missed-delivery|en|Delivery attempted today but nobody was at home. Our agent will come again tomorrow, no payment needed.
+legit|synthetic|mobile-bill|en|Your Airtel postpaid bill of Rs 471 is generated. Due date 25-Dec. Pay using the Airtel Thanks app.
+legit|synthetic|mobile-bill|te|మీ మొబైల్ బిల్లు రూ. 471. చివరి తేదీ డిసెంబర్ 25.
+legit|synthetic|mobile-bill|mix|Mobile bill 471 vachindi, due date Dec 25.
+legit|synthetic|mobile-plan|en|Your Jio plan of Rs 299 expires on 24-Dec. Recharge to keep enjoying unlimited calls.
+legit|synthetic|mobile-plan|te|మీ రీఛార్జ్ ప్లాన్ రెండు రోజుల్లో ముగుస్తుంది. సేవలు కొనసాగాలంటే రీఛార్జ్ చేయండి.
+legit|synthetic|mobile-plan|en|You have used 90% of your daily data. Speed will reduce after the limit. Resets at midnight.
+legit|synthetic|mobile-plan|en|Your recharge of Rs 239 is successful. Validity 28 days. Thank you for using BSNL.
+legit|synthetic|money-sent|en|Hi akka, I sent 3000 for mom's medicines. Check and tell me if it came.
+legit|synthetic|money-sent|en|Sent you the rent for December, 11,500. Please confirm once you receive it, uncle.
+legit|synthetic|money-sent|te|అమ్మ మందులకు 1500 పంపాను. వచ్చాయో లేదో చూసి చెప్పు.
+legit|synthetic|money-sent|te|ఈ నెల ఇంటి అద్దె పంపాను అంకుల్, ఒకసారి చూసుకోండి.
+legit|synthetic|money-sent|mix|Amma ki 2000 pampinchanu, vachaya chusi cheppu.
+legit|synthetic|money-sent|mix|Ee month rent vesanu uncle, okasari check cheskondi.
+legit|synthetic|money-sent|en|I have transferred 8000 to your account for the cooler. Thanks for buying it for us.
+legit|synthetic|money-sent|te|కూలర్ డబ్బులు 8 వేలు నీ ఖాతాకు పంపాను. థాంక్స్ రా.
+legit|synthetic|money-sent|mix|Cooler dabbulu 8000 nee account ki vesanu, thanks ra.
+legit|synthetic|new-job|en|Did you get the job call letter? Congrats da, so happy for you. Let's meet on Sunday.
+legit|synthetic|new-job|en|Got the new job! Joining on the 2nd, treat is on me this weekend.
+legit|synthetic|new-job|te|కొత్త ఉద్యోగం వచ్చింది! రెండో తేదీన చేరుతున్నాను, ఈ వారం పార్టీ నాది.
+legit|synthetic|new-job|mix|Kotha job vachindi ra! 2nd na join avtunna, weekend party naade.
+legit|synthetic|new-number|en|My new number is this one, save it. I will keep the old one also till January.
+legit|synthetic|new-number|te|ఇది నా కొత్త నంబర్, సేవ్ చేసుకో. పాతది కూడా జనవరి వరకు ఉంటుంది.
+legit|synthetic|new-number|mix|Idi na kotha number, save chesko, paatadi kuda January varaku untundi.
+scam|synthetic|new-number-scam|en|Hi papa this is my new number, old phone broke. I need to pay college fees today, can you send 35000 to my friend's account?
+scam|synthetic|new-number-scam|en|Uncle I am Suresh's friend, he met with an accident. Doctor is asking 40,000 immediately, don't call him, send to this UPI.
+scam|synthetic|new-number-scam|te|నాన్నా, ఇది నా కొత్త నంబర్. ఫోన్ పోయింది. కాలేజీ ఫీజు కట్టాలి, ఈ స్నేహితుడి ఖాతాకు 30 వేలు వెంటనే పంపు.
+scam|synthetic|new-number-scam|mix|Mama idi na kotha number, phone padipoyindi. Urgent ga 15000 ee number ki pampu, repu istanu, amma ki cheppaku.
+scam|synthetic|new-number-scam|en|Bro my account is frozen and I am at hospital. Send 8,000 to this new number, I'll return it tonight, please don't call.
+scam|synthetic|new-number-scam|te|నేను హాస్పిటల్‌లో ఉన్నాను, నా ఖాతా పనిచేయట్లేదు. ఈ కొత్త నంబర్‌కు 8 వేలు పంపు, ఫోన్ చేయకు.
+scam|synthetic|new-number-scam|te|అమ్మా, యాక్సిడెంట్ అయింది. ఈ నంబర్‌కు వెంటనే 50 వేలు పంపు, నాన్నకు చెప్పకు.
+scam|synthetic|new-number-scam|te|నేను సురేష్ స్నేహితుడిని. అతను ఆస్పత్రిలో ఉన్నాడు, వెంటనే డబ్బు పంపండి, అతనికి ఫోన్ చేయకండి.
+scam|synthetic|new-number-scam|mix|Amma accident ayindi, ee number ki ventane 50000 pampu, nanna ki cheppaku.
+legit|synthetic|old-cycle|en|Are you selling the old cycle? I can come on Sunday to see it and pay cash.
+legit|synthetic|old-cycle|te|పాత సైకిల్ అమ్ముతున్నారా? ఆదివారం వచ్చి చూసి డబ్బు ఇస్తాను.
+legit|synthetic|old-cycle|mix|Old cycle ammutunnara? Sunday vachi chusi cash istanu.
+scam|synthetic|olx-buyer|en|Hello sir I am calling regarding your sofa on OLX. I am sending QR code, just scan and put your UPI PIN, money will come to your account.
+scam|synthetic|olx-buyer|en|Army canteen officer here. I will buy your bike without seeing. My army rule is you scan the code first for Re 1 then full amount comes.
+scam|synthetic|olx-buyer|te|మీ పాత ఫ్రిజ్ కొంటాను. ఈ QR కోడ్ స్కాన్ చేస్తే అడ్వాన్స్ మీ ఖాతాలో పడుతుంది.
+scam|synthetic|olx-buyer|mix|Mee bike OLX lo chusanu, nenu army lo unnanu. QR scan cheyandi advance vastundi.
+scam|synthetic|olx-buyer|en|I am the buyer for your washing machine. I sent Re 1 test, now scan this second code and you will get remaining 8,999.
+scam|synthetic|olx-buyer|te|నేను ఆర్మీ ఆఫీసర్‌ని. మీ బండి కొంటాను, ముందుగా ఈ కోడ్ స్కాన్ చేస్తే డబ్బు వస్తుంది.
+scam|synthetic|online-work|en|Hello! I am Riya from a digital marketing company. Like YouTube videos and earn 2000 to 5000 per day. Interested? Message me on Telegram.
+scam|synthetic|online-work|en|Part time work from home, only mobile needed. Rate hotels on Google and get paid Rs 150 for each review. Join t.me/hotel_task_91
+scam|synthetic|online-work|en|Data entry job at home, salary 28000 monthly. Registration fee only Rs 799. Limited seats, pay now and start tomorrow.
+scam|synthetic|online-work|en|Earn daily 3000 by just copy pasting ads. First pay joining fee of 499, you will get it back with first salary.
+scam|synthetic|online-work|te|ఇంటి నుంచే పని చేసి రోజుకు 3000 సంపాదించండి. రిజిస్ట్రేషన్ ఫీజు 500 మాత్రమే. ఈరోజే చేరండి.
+scam|synthetic|online-work|te|యూట్యూబ్ వీడియోలు లైక్ చేస్తే చాలు, వీడియోకు 50 రూపాయలు ఇస్తాం. టెలిగ్రామ్‌లో మెసేజ్ చేయండి.
+scam|synthetic|online-work|mix|Intlo kurchuni rojuki 2000 sampadinchandi, only mobile chalu. Joining fee 399 pay cheyandi.
+scam|synthetic|online-work|mix|Part time job undi, hotel ratings ivvali anthe. Telegram lo join avvandi, daily payment istam.
+scam|synthetic|online-work|en|Simple online work for housewives and students. Send 'YES' to start and earn up to 1,500 for one hour. Salary paid same day.
+scam|synthetic|online-work|en|Follow Instagram pages and get 80 rupees per follow. First three tasks are paid instantly. Contact our teacher on Telegram.
+scam|synthetic|online-work|te|ఇన్‌స్టాగ్రామ్ పేజీలు ఫాలో అయితే డబ్బులిస్తాం. మొదటి మూడు టాస్కులకు వెంటనే చెల్లింపు.
+scam|synthetic|online-work|mix|Insta pages follow chesthe okko page ki 80 rupees, first 3 tasks ki instant payment, Telegram lo cheppandi.
+scam|synthetic|online-work|te|పార్ట్ టైమ్ జాబ్, రోజుకు 2000 నుంచి 5000 ఆదాయం. వెంటనే వాట్సాప్ చేయండి.
+scam|synthetic|online-work|te|హోటళ్లకు రేటింగ్ ఇస్తే డబ్బు ఇస్తాం. టెలిగ్రామ్ గ్రూప్‌లో చేరండి.
+scam|synthetic|online-work|te|డేటా ఎంట్రీ ఉద్యోగం, ఇంటి నుంచే పని. నమోదు రుసుము 799 వెంటనే చెల్లించండి.
+scam|synthetic|online-work|mix|Part time job, rojuki 2000 nundi 5000 income, ventane WhatsApp cheyandi.
+legit|synthetic|order-cancelled|en|Order cancelled as requested. Rs 620 will go back to the original payment method in 5 to 7 days. Nothing more to do.
+legit|synthetic|order-cancelled|en|Waiting list ticket is not confirmed. Full fare will be returned to your account automatically in 3 days.
+legit|synthetic|order-cancelled|te|మీరు కోరినట్టు ఆర్డర్ రద్దు చేశాం. డబ్బు వారం రోజుల్లో తిరిగి మీ ఖాతాలో జమ అవుతుంది.
+legit|synthetic|order-cancelled|mix|Order cancel chesam meeru adiginattu, amount 5 days lo automatic ga return vastundi.
+legit|synthetic|order-status|en|Your Flipkart order for 'Prestige Cooker 5L' is out for delivery today. Our partner Mahesh will reach before 8 pm.
+legit|synthetic|order-status|en|Delivered: your Amazon package was handed to a resident. How was the delivery? Rate it in the app.
+legit|synthetic|order-status|te|మీ ఆర్డర్ ఈరోజు సాయంత్రం 6 గంటలలోపు అందుతుంది. డెలివరీ వ్యక్తి: శ్రీను.
+legit|synthetic|order-status|te|మీ పార్సిల్ డెలివరీ అయింది. మాతో షాపింగ్ చేసినందుకు ధన్యవాదాలు.
+legit|synthetic|order-status|mix|Mee order ee roju sayantram vastundi, delivery boy Ramu call chestadu.
+legit|synthetic|order-status|en|Your Meesho order is shipped and will arrive by Thursday. Pay Rs 349 cash on delivery.
+legit|synthetic|order-status|en|Your parcel has reached the Secunderabad hub. Expected delivery tomorrow.
+legit|synthetic|order-status|te|మీ ఆర్డర్ పంపించాం, గురువారం లోపు వస్తుంది. అందాక రూ. 349 నగదు ఇవ్వండి.
+legit|synthetic|order-status|mix|Mee parcel Secunderabad hub ki vachindi, repu delivery avtundi.
+legit|synthetic|order-status|te|మీ ఆర్డర్ బయలుదేరింది. ఈ రాత్రి 8 లోపు డెలివరీ అవుతుంది.
+legit|synthetic|order-status|mix|Mee order bayaluderindi, ee ratri 8 lopu delivery avtundi.
+legit|synthetic|otp-369|en|Code 5523 to open the main gate for your visitor is valid till 9 pm - MyGate
+scam|synthetic|otp-bank|en|Sir bank server is updating. One code has come to your mobile, share it with me so that your money is safe.
+scam|synthetic|otp-bank|en|To stop the Rs 49,999 transaction happening on your card, immediately tell us the one time password you got.
+scam|synthetic|otp-bank|te|మీ ఫోన్‌కు ఇప్పుడే వచ్చిన ఓటీపీ చెప్పండి, లేకపోతే మీ ఖాతా నుంచి డబ్బు పోతుంది.
+scam|synthetic|otp-bank|mix|Anna mee number ki OTP vachindi kada, adi cheppandi lekapothe transaction cancel avvadu.
+scam|synthetic|otp-bank|te|బ్యాంక్ నుంచి మాట్లాడుతున్నాం, మీ డబ్బు సురక్షితంగా ఉండాలంటే ఓటీపీ వెంటనే చెప్పండి.
+scam|synthetic|otp-bank|mix|Bank nundi matladutunnam, mee money safe ga undalante OTP ventane cheppandi.
+scam|synthetic|otp-bank|en|To keep your money safe the bank needs your OTP right now. Please tell it to me, I am holding the line.
+scam|synthetic|otp-card-charge|en|Madam your credit card is wrongly charged with insurance of 2,499. To cancel, read out the code that just came.
+scam|synthetic|otp-card-charge|te|మీ కార్డుపై తప్పుగా 2,499 కట్ అయింది. రద్దు చేయాలంటే ఇప్పుడు వచ్చిన నంబర్ చదివి చెప్పండి.
+scam|synthetic|otp-card-charge|mix|Mee card lo tappuga 2499 cut ayindi, cancel cheyalante ippudu vachina number chadivi cheppandi.
+scam|synthetic|otp-friend|en|Hi, I typed your number by mistake while registering. Can you please forward the 6 digit code that came to you? Very urgent.
+scam|synthetic|otp-friend|en|Bro my phone is lost, I am logging in from a friend's phone. Insta code came to your number, send it to me quickly.
+scam|synthetic|otp-friend|te|పొరపాటున మీ నంబర్ ఇచ్చాను అన్నా. మీకు వచ్చిన ఆరు అంకెల కోడ్ కాస్త పంపండి.
+scam|synthetic|otp-friend|en|Hey, can you help me? Facebook chose you as trusted contact. Send me the code you receive so I can recover my account.
+legit|synthetic|otp-genuine|en|482913 is your OTP for login to DigiLocker. Valid for 10 minutes. Do not share it with anyone.
+legit|synthetic|otp-genuine|en|OTP is 771204 for txn of INR 1,899.00 at AMAZON on your HDFC card ending 4421. Never share OTP. Bank never calls to ask for it.
+legit|synthetic|otp-genuine|en|Use 660182 to verify your mobile number on Zomato. This code expires in 5 minutes.
+legit|synthetic|otp-genuine|en|Dear Customer, 309115 is the one time password for adding payee SUNITHA R. Do not disclose it to anybody - SBI
+legit|synthetic|otp-genuine|en|UIDAI: your Aadhaar authentication OTP is 558201, valid for 10 mins. If you did not ask for this, ignore the message.
+legit|synthetic|otp-genuine|en|IRCTC: 914420 is your OTP for booking confirmation. Please do not share with anyone.
+legit|synthetic|otp-genuine|en|G-501277 is your Google verification code. Don't share this code with anyone.
+legit|synthetic|otp-genuine|en|Your login code for CoWIN is 227461. It is valid for 3 minutes.
+legit|synthetic|otp-genuine|te|మీ లాగిన్ ఓటీపీ 552091. ఇది 10 నిమిషాల వరకు పనిచేస్తుంది. దీన్ని ఎవరితోనూ పంచుకోవద్దు.
+legit|synthetic|otp-genuine|te|రూ. 899 చెల్లింపు కోసం మీ ఓటీపీ 208834. బ్యాంక్ సిబ్బంది దీన్ని అడగరు.
+legit|synthetic|otp-genuine|mix|Mee OTP 662014, 5 nimishalu matrame pani chestundi. Evarikee share cheyakandi.
+legit|synthetic|otp-genuine|en|Your verification code is 740218. If you did not try to sign in, change your password.
+legit|synthetic|otp-genuine|en|OTP to reset your MPIN is 118845. If you have not requested it, contact the bank at once. Do not share.
+legit|synthetic|otp-genuine|te|మీ ధృవీకరణ కోడ్ 740218. మీరు కోరకపోతే ఈ సందేశాన్ని పట్టించుకోకండి. కోడ్ ఎవరికీ ఇవ్వకండి.
+legit|synthetic|otp-genuine|te|డిజిలాకర్ లాగిన్ కోసం ఓటీపీ 482913. ఎవరికీ చెప్పవద్దు.
+legit|synthetic|otp-genuine|te|మీ ఆధార్ ఓటీపీ 558201. పది నిమిషాలు చెల్లుతుంది. మీరు అడగకపోతే వదిలేయండి.
+legit|synthetic|otp-genuine|te|రూ. 1,250 లావాదేవీకి ఓటీపీ 309115. బ్యాంక్ ఉద్యోగులకు కూడా చెప్పకండి.
+legit|synthetic|otp-genuine|mix|DigiLocker login OTP 482913, evariki cheppoddu.
+legit|synthetic|otp-genuine|mix|మీ transaction OTP 309115, bank staff కి కూడా చెప్పకండి.
+legit|synthetic|otp-genuine|en|Hello! 448120 is the code to sign in to your Swiggy account. Keep it private.
+scam|synthetic|otp-parcel|en|Your parcel is at the gate but I need OTP to cancel the wrong order on your name. Tell OTP fast mam.
+scam|synthetic|otp-parcel|te|డెలివరీ రద్దు చేయాలంటే ఓటీపీ కావాలి అమ్మా, త్వరగా చెప్పండి.
+scam|synthetic|otp-parcel|mix|Delivery cancel cheyadaniki OTP kavali amma, twaraga cheppandi.
+scam|synthetic|otp-whatsapp|en|WhatsApp support: your account is reported. Reply with the verification code sent by SMS or your account will be deleted.
+scam|synthetic|otp-whatsapp|te|మీ వాట్సాప్ ఆగిపోతుంది. ఇప్పుడు వచ్చిన ఆరు అంకెల కోడ్ మాకు పంపండి.
+scam|synthetic|otp-whatsapp|mix|Mee WhatsApp block avtundi, ippudu vachina 6 digit code maaku pampandi.
+scam|synthetic|parcel-fee|en|India Post: your package could not be delivered, incomplete address. Update within 12 hours at indiapost-in.top/pay
+scam|synthetic|parcel-fee|en|Blue Dart: delivery failed two times. Pay Rs 5 for rescheduling with your debit card at bluedart-redeliver.cfd
+scam|synthetic|parcel-fee|te|మీ కొరియర్ ఆగిపోయింది. చిరునామా సరిచేయడానికి ఈ లింక్‌లో 10 రూపాయలు కార్డుతో కట్టండి.
+scam|synthetic|parcel-fee|mix|Courier address wrong undi, ee link lo 5 rupees pay chesi update cheyandi.
+scam|synthetic|parcel-fee|en|Delivery boy could not find your house. Click to share location and pay 2 rupees for second attempt.
+scam|synthetic|parcel-fee|te|మీ పార్సిల్ డెలివరీ కాలేదు. తిరిగి పంపడానికి లింక్ నొక్కి 25 రూపాయలు చెల్లించండి.
+scam|synthetic|pension|en|Pension department: life certificate not submitted, pension will stop. Share PPO number, bank account and OTP to renew.
+scam|synthetic|pension|te|పెన్షన్ ఆగిపోతుంది. లైఫ్ సర్టిఫికెట్ కోసం బ్యాంక్ వివరాలు, ఓటీపీ వెంటనే పంపండి.
+scam|synthetic|pension|mix|Pension aagipotundi andi, life certificate kosam account number mariyu OTP pampandi.
+legit|synthetic|personal-219|en|Maid is asking for 1000 advance. Shall I give it from the house money?
+legit|synthetic|personal-227|en|Police checking is on near Tank Bund, wear your helmet and carry the licence.
+legit|synthetic|personal-251|te|నాన్నా, నేను హాస్టల్‌కు చేరుకున్నాను. భోజనం చేశాక ఫోన్ చేస్తాను.
+legit|synthetic|personal-275|mix|Office nundi bayaluderanu, 30 mins lo vastunna. Emaina tevala?
+legit|synthetic|personal-278|mix|Movie tickets book chesa, 7 ki mall daggara kaluddam.
+legit|synthetic|personal-387|en|Can you pay my phone bill 299 today? My card is not working, I will give you cash tonight at home.
+legit|synthetic|personal-396|en|The parcel you ordered came, I kept it in your room.
+legit|synthetic|planned-power-cut|en|Planned power shutdown in Ameerpet from 10 am to 1 pm tomorrow for line maintenance. Inconvenience regretted.
+legit|synthetic|planned-power-cut|te|మరమ్మతుల కారణంగా రేపు ఉదయం 9 నుంచి 12 వరకు మన కాలనీలో కరెంట్ ఉండదు.
+legit|synthetic|planned-power-cut|mix|Repu 10 nundi 2 varaku power undadu, line repair undi, motor mundhe veskondi.
+legit|synthetic|polio|te|పిల్లలకు పోలియో చుక్కలు ఆదివారం వేస్తారు. దగ్గరలోని కేంద్రానికి తీసుకురండి.
+legit|synthetic|polio|mix|Polio drops Sunday vestaru, pillalni center ki tiskurandi.
+legit|synthetic|power-bill|en|Your credit card statement is ready. Total due Rs 12,344, minimum due Rs 620, due date 18-Dec. View it in the mobile app.
+legit|synthetic|power-bill|en|TGSPDCL: bill for service no 1120 88431 is Rs 1,340, due on 20-Dec. Pay through the official app or at any bill centre. Ignore if paid.
+legit|synthetic|power-bill|en|Payment of Rs 1,340 received for your electricity bill. Receipt no 88213904. Thank you.
+legit|synthetic|power-bill|te|మీ కరెంట్ బిల్లు రూ. 860. చెల్లించడానికి చివరి తేదీ 18. అధికారిక యాప్‌లో లేదా మీసేవలో కట్టవచ్చు.
+legit|synthetic|power-bill|te|కరెంట్ బిల్లు రూ. 860 అందింది. రసీదు నంబర్ 55120. ధన్యవాదాలు.
+legit|synthetic|power-bill|mix|Mee current bill 1120, last date 20. Mee seva lo kani official app lo kani kattandi.
+legit|synthetic|power-bill|en|Credit card payment of Rs 5,000 received on 08-Dec. Thank you. Outstanding will be updated in 2 days.
+legit|synthetic|power-bill|en|Last date to pay your electricity bill is tomorrow. Late fee applies after that. Pay at any ePay centre or official app.
+legit|synthetic|power-bill|te|మీ క్రెడిట్ కార్డు బిల్లు రూ. 5,000 అందింది. ధన్యవాదాలు.
+legit|synthetic|power-bill|te|కరెంట్ బిల్లు కట్టడానికి రేపే చివరి రోజు. ఆ తర్వాత ఆలస్య రుసుము ఉంటుంది.
+legit|synthetic|power-bill|mix|Mee credit card payment 5000 andindi, thank you. Balance 2 rojullo update avtundi.
+legit|synthetic|power-bill|mix|Current bill kattadaniki repe last date, tarvata late fee padutundi.
+scam|synthetic|power-cut-scam|en|Dear consumer your electricity power will be disconnected tonight at 9.30 pm from electricity office because your previous month bill was not updated. Call our officer 98XXXXXX22.
+scam|synthetic|power-cut-scam|en|TSSPDCL: bill not updated in system. Pay Rs 10 through this app to update, otherwise meter connection will be removed today.
+scam|synthetic|power-cut-scam|te|మీ కరెంట్ బిల్లు అప్‌డేట్ కాలేదు. ఈ రాత్రి 9 గంటలకు కనెక్షన్ తీసేస్తాం. వెంటనే ఈ అధికారికి కాల్ చేయండి.
+scam|synthetic|power-cut-scam|mix|Mee current bill update kaledu, ee ratri power cut chestam, officer ki ventane call cheyandi.
+scam|synthetic|power-cut-scam|en|Dear customer, your meter reading is not matching. Power supply cut at 8 pm. Contact lineman on this mobile and send Rs 20.
+scam|synthetic|power-cut-scam|te|కరెంట్ మీటర్ రీడింగ్ సరిపోలేదు. రాత్రి 8కి సరఫరా ఆపేస్తాం. ఈ నంబర్‌కు 20 రూపాయలు పంపండి.
+scam|synthetic|power-cut-scam|mix|Meter reading match avvaledu, ratri 8 ki supply aapestam, lineman number ki 20 rupees pampandi.
+scam|synthetic|power-cut-scam|te|కరెంట్ ఆఫీస్ నుంచి మాట్లాడుతున్నాం. ఈ యాప్ ఇన్‌స్టాల్ చేసి 10 రూపాయలు కట్టకపోతే కరెంట్ కట్ చేస్తాం.
+scam|synthetic|power-cut-scam|mix|Current office nundi, ee app install chesi 10 rupees kattakapothe power cut chestam.
+legit|synthetic|property-tax|en|Property tax for your house no 4-21 is due. Pay before 31 March at the municipal office or on the GHMC site to get 5% rebate.
+legit|synthetic|property-tax|te|ఆస్తి పన్ను మార్చి 31 లోపు మున్సిపల్ కార్యాలయంలో చెల్లిస్తే 5 శాతం తగ్గింపు.
+scam|synthetic|quiz-prize|en|Amazon 10th anniversary: answer 4 questions and win a Samsung phone. Forward to 5 groups to collect your gift.
+scam|synthetic|quiz-prize|te|నాలుగు ప్రశ్నలకు జవాబు చెప్పి ఫోన్ గెలుచుకోండి. బహుమతి కోసం ఐదు గ్రూపులకు పంపండి.
+scam|synthetic|refund-help|en|Your Swiggy order is cancelled. For instant refund fill this google form with your UPI ID, card number and expiry date.
+scam|synthetic|refund-help|en|Amazon refund failed due to wrong UPI. Install QuickSupport app and our executive will help you receive Rs 4,199.
+scam|synthetic|refund-help|en|Your Zomato refund is ready with me, sir. Only tell the OTP which is showing now and the money comes back.
+scam|synthetic|refund-help|en|Your internet bill refund is available. Share your screen with our engineer to receive it.
+legit|synthetic|return-pickup|en|Pickup for your return request is scheduled on Monday. Keep the item with its tag ready. Refund starts after quality check.
+legit|synthetic|return-pickup|te|మీ రిటర్న్ పికప్ సోమవారం ఉంటుంది. వస్తువును ట్యాగ్‌తో సిద్ధంగా ఉంచండి.
+legit|synthetic|return-pickup|mix|Return pickup Monday ki undi, item tag tho ready ga pettandi.
+legit|synthetic|ride-pin|en|Your Ola ride OTP is 4471. Share it with the driver only after you sit in the cab.
+legit|synthetic|ride-pin|en|Rapido captain Srinu is arriving. Share start PIN 2086 when you board the bike.
+legit|synthetic|ride-pin|te|మీ బైక్ రైడ్ పిన్ 2086. బండి ఎక్కాక కెప్టెన్‌కు చెప్పండి.
+legit|synthetic|ride-pin|mix|Bike ride PIN 2086, bandi ekkaka captain ki cheppandi.
+legit|synthetic|ride-pin|te|మీ క్యాబ్ ఓటీపీ 4471. కారు ఎక్కాక డ్రైవర్‌కు చెప్పండి.
+legit|synthetic|ride-pin|mix|Cab OTP 4471, car ekkaka driver ki cheppandi.
+legit|synthetic|school-fee|en|Reminder: second term fee of Rs 14,000 is to be paid at the school office before 10th. Receipt will be given at the counter.
+legit|synthetic|school-fee|te|రెండో టర్మ్ ఫీజు 10వ తేదీలోపు పాఠశాల కార్యాలయంలో కట్టండి. రసీదు ఇస్తారు.
+legit|synthetic|school-fee|mix|Second term fee 10th lopu school office lo kattandi, receipt istaru.
+legit|synthetic|school-holiday|en|Dear parent, school will remain closed tomorrow due to heavy rain. Online class link is shared in the group.
+legit|synthetic|school-holiday|te|వర్షాల వల్ల రేపు పాఠశాలకు సెలవు. తల్లిదండ్రులు గమనించగలరు.
+legit|synthetic|school-holiday|mix|Repu school holiday andi, exam Monday ki marcharu. Timetable group lo petta.
+legit|synthetic|service-206|en|Your income tax return for AY 2026-27 is processed. Log in to the e-filing portal to see the intimation.
+legit|synthetic|service-208|en|Team, salary slips for November are uploaded in the HR portal. Contact Priya for any correction.
+legit|synthetic|service-209|en|Big sale at Lot Mobiles this weekend, up to 20% off on accessories. Visit the store near you. T&C apply.
+legit|synthetic|service-210|en|Your mutual fund SIP of Rs 2,000 is processed at NAV 61.22. Investments are subject to market risks.
+legit|synthetic|service-247|te|రేషన్ సరుకులు ఈ నెల 15 వరకు ఇస్తారు. కార్డు తీసుకుని దుకాణానికి రండి.
+legit|synthetic|service-248|te|గ్రామ సభ ఆదివారం ఉదయం 10 గంటలకు పంచాయతీ కార్యాలయంలో జరుగుతుంది. అందరూ రావాలి.
+legit|synthetic|service-379|en|Tax paid successfully for vehicle TS08 EX 1122. Download the receipt from the transport department website.
+legit|synthetic|service-381|en|Library book 'Wings of Fire' is due on Friday. Fine is Rs 2 per day after the due date.
+scam|synthetic|sim-block|en|Dear customer, your SIM card will be deactivated within 24 hours as documents are not verified. Call TRAI helpline 83XXXXXX19 now.
+scam|synthetic|sim-block|en|This is from Jio head office. Tell me the OTP you received just now otherwise your number will be given to another person.
+scam|synthetic|sim-block|en|TRAI notice: your number is used for illegal messages. All numbers on your name will be disconnected in 2 hours. Press 1.
+scam|synthetic|sim-block|te|మీ సిమ్ కార్డు రేపటి నుంచి పనిచేయదు. పత్రాల ధృవీకరణ కోసం వెంటనే మా అధికారికి ఫోన్ చేయండి.
+scam|synthetic|sim-block|mix|Jio office nundi call chestunnam, OTP cheppakapothe mee SIM deactivate avtundi.
+scam|synthetic|sim-block|en|Airtel SIM KYC pending. Your incoming and outgoing calls stop today. Dial *401* followed by this number to verify.
+scam|synthetic|sim-block|te|మీ సిమ్ అప్‌గ్రేడ్ కోసం ఓటీపీ వచ్చింది, అది మాకు చెప్పండి.
+scam|synthetic|soundbox|en|Merchant account of your shop is not activated. Scan this code and pay Rs 5 so that your soundbox starts working.
+scam|synthetic|soundbox|te|మీ దుకాణం సౌండ్‌బాక్స్ పనిచేయాలంటే ఈ కోడ్ స్కాన్ చేసి 5 రూపాయలు కట్టండి.
+legit|synthetic|speed-post|en|India Post: Article EK552017733IN booked at Vijayawada HO is dispatched to Hyderabad. Track on indiapost.gov.in
+legit|synthetic|speed-post|te|మీ స్పీడ్ పోస్ట్ విజయవాడ నుంచి హైదరాబాద్‌కు పంపబడింది.
+scam|synthetic|stock-tips|en|Join our free stock tips WhatsApp group. Professor sir gives upper circuit stocks daily, members made 40% profit in one week.
+scam|synthetic|stock-tips|en|IPO allotment confirmed through institutional quota. Transfer Rs 75,000 to our company account before 3 pm to keep the shares.
+scam|synthetic|stock-tips|te|మా గ్రూప్‌లో చేరండి. పది వేలు పెడితే వారంలో లక్ష వస్తుంది, లాభం గ్యారంటీ.
+scam|synthetic|stock-tips|mix|Ee group lo join avvandi, sir stock tips istaru, 10k pedithe 1 lakh guarantee.
+scam|synthetic|stock-tips|en|Sir your demat is selected for block deal. Buy this share only on our app, 200% return by Friday, do not miss.
+scam|synthetic|stock-tips|te|మా యాప్‌లో మాత్రమే ఈ షేరు కొనండి. శుక్రవారానికి రెండింతలు గ్యారంటీ.
+scam|synthetic|stock-tips|te|మా సార్ ఇచ్చే స్టాక్ టిప్స్‌తో రెట్టింపు లాభం. ఇప్పుడే గ్రూప్‌లో చేరండి.
+scam|synthetic|stock-tips|mix|Maa sir stock tips tho double profit, ippude group lo join avvandi.
+legit|synthetic|toll|en|Your FASTag was charged Rs 85 at Pantangi toll plaza. Available balance Rs 415.
+legit|synthetic|toll|te|మీ ఫాస్టాగ్ నుంచి పంతంగి టోల్ వద్ద రూ. 85 తీసుకున్నారు.
+legit|synthetic|travel-187|en|PNR 4528810937, Train 12728 GODAVARI EXP, SL S5 32, Dep 17:05 VSKP to HYB on 21-12-26. Happy journey - IRCTC
+legit|synthetic|travel-189|en|IndiGo: web check-in is open for flight 6E 534 HYD-BLR. Check in on the app or website 60 minutes before departure.
+legit|synthetic|umbrella|en|Urgent: bring the umbrella when you come to pick me up, it's raining heavily here.
+legit|synthetic|umbrella|mix|Urgent ga umbrella tisko ra, ikkada baga varsham padutundi.
+legit|synthetic|umbrella|te|వర్షం బాగా పడుతోంది, గొడుగు తీసుకుని త్వరగా రా.
+scam|synthetic|upi-approve|en|Dear customer your refund of Rs 2,340 from Flipkart is ready. Approve the collect request in your UPI app and enter PIN to receive the amount.
+scam|synthetic|upi-approve|en|PhonePe cashback! You have won a scratch card of Rs 1999. Click here and accept the payment request to credit in bank.
+scam|synthetic|upi-approve|en|GPay reward: Rs 750 waiting. Tap PAY and enter your UPI PIN to claim before midnight.
+scam|synthetic|upi-approve|en|Income tax refund of Rs 15,490 approved. Accept UPI mandate request from ITD-REFUND to get it today.
+scam|synthetic|upi-approve|en|Madam your LPG subsidy 312 is pending. Open the link, choose your bank and enter UPI PIN to get subsidy.
+scam|synthetic|upi-approve|en|Paytm: your wallet is eligible for Rs 3000 cashback under festival offer. Scan attached QR to receive.
+scam|synthetic|upi-approve|en|Booking amount for your flat rent I am paying now. Please accept the request of 12000 from my wife's number, it will be added to you.
+scam|synthetic|upi-approve|en|Congratulations, BHIM anniversary gift Rs 5,000. Approve the AutoPay of Rs 1 to activate your gift.
+scam|synthetic|upi-approve|te|మీకు ₹2,000 క్యాష్‌బ్యాక్ వచ్చింది. డబ్బు అందుకోవడానికి రిక్వెస్ట్ అంగీకరించి UPI పిన్ ఎంటర్ చేయండి.
+scam|synthetic|upi-approve|te|గ్యాస్ సబ్సిడీ డబ్బులు ఆగిపోయాయి. కింది లింక్‌లో మీ బ్యాంక్ ఎంచుకుని పిన్ నమోదు చేస్తే జమ అవుతాయి.
+scam|synthetic|upi-approve|te|రైతు బంధు డబ్బులు మీకు మంజూరయ్యాయి. అందుకోవడానికి ఈ రిక్వెస్ట్‌ను ఆమోదించండి.
+scam|synthetic|upi-approve|mix|Meeku 1500 cashback vachindi, request accept chesi UPI PIN kottandi, amount credit avtundi.
+scam|synthetic|upi-approve|mix|మీ refund ready గా ఉంది, request approve చేసి PIN enter చేయండి, వెంటనే amount వస్తుంది.
+scam|synthetic|upi-approve|en|Your electricity subsidy of Rs 860 is credited in scratch card. Open Google Pay and accept to transfer it to bank.
+scam|synthetic|upi-approve|en|To get your IRCTC cancelled ticket refund, send SMS with this code to 92XXXXXX10 and enter your UPI PIN when asked.
+scam|synthetic|upi-approve|en|Cashback of 1,500 is stuck. Press accept on the notification and type your secret PIN to release it to your account.
+scam|synthetic|upi-approve|te|నోటిఫికేషన్‌లో అంగీకరించు నొక్కి రహస్య పిన్ టైప్ చేయండి, ఆగిన క్యాష్‌బ్యాక్ మీ ఖాతాకు వస్తుంది.
+scam|synthetic|upi-approve|mix|Notification lo accept nokki secret PIN type cheyandi, mee cashback release avtundi.
+scam|synthetic|upi-approve|te|మీకు రీఫండ్ రావాలి. మేము పంపిన రిక్వెస్ట్‌ను అప్రూవ్ చేసి పిన్ కొట్టండి.
+scam|synthetic|upi-approve|te|పండుగ ఆఫర్! ₹999 గెలిచారు. డబ్బు పొందడానికి QR కోడ్ స్కాన్ చేయండి.
+scam|synthetic|upi-approve|mix|Meeku refund ravali, memu pampina request approve chesi PIN kottandi.
+scam|synthetic|upi-approve|mix|Festival offer lo 999 gelicharu, QR scan chesi amount pondandi.
+scam|synthetic|upi-approve|en|You are due a refund. Approve the request we have sent and type in the PIN.
+scam|synthetic|utility-324|en|Free solar panel scheme by PM. Book now, only 3,000 registration and it will be fixed on your roof in a week.
+scam|synthetic|utility-78|en|Water board notice: your tap connection will be cut tomorrow morning. Contact junior engineer 70XXXXXX31 on WhatsApp now.
+scam|synthetic|utility-83|en|Airtel fiber: dues found, line will be stopped in one hour. Call back this number and install AnyDesk for bill correction.
+legit|synthetic|vehicle-service|en|Dear customer your car service is completed. Bill amount 4,320. Please collect the vehicle before 7 pm.
+legit|synthetic|vehicle-service|te|మీ బండి సర్వీసింగ్ పూర్తయింది. బిల్లు 1,320. సాయంత్రం 7 లోపు తీసుకెళ్లండి.
+legit|synthetic|vehicle-service|mix|Mee car service ayipoyindi, bill 4320, 7 lopu vachi tiskellandi.
+legit|synthetic|visiting|te|అక్కా, రేపు ఊరికి వస్తున్నాను. బస్టాండ్‌కు ఎవరినైనా పంపు.
+legit|synthetic|visiting|mix|Akka repu vastunna, bus stand ki evarinaina pampu.
+legit|synthetic|voter-list|en|Voter list is being updated. Check your name at the polling booth on Sunday between 10 am and 5 pm.
+legit|synthetic|voter-list|te|ఓటరు జాబితాలో మీ పేరు ఉందో లేదో ఆదివారం పోలింగ్ కేంద్రంలో చూసుకోండి.
+legit|synthetic|water-supply|en|Water supply will be stopped on Thursday in KPHB for pipeline repair. Please store water.
+legit|synthetic|water-supply|te|పైపు లైన్ మరమ్మతు కోసం గురువారం నీటి సరఫరా ఉండదు. నీరు నిల్వ చేసుకోండి.
+legit|synthetic|water-supply|mix|Thursday water supply undadu, pipeline repair undi, neellu pattukondi.
+scam|synthetic|withdraw-tax|en|Your trading balance is Rs 4,82,000. Pay 18% tax first to release the withdrawal, else the account will be frozen.
+scam|synthetic|withdraw-tax|te|మీ లాభం రెండు లక్షలు అయింది. తీసుకోవాలంటే ముందు 15 శాతం పన్ను చెల్లించండి.
+scam|synthetic|withdraw-tax|mix|Mee profit 2 lakhs ayindi, withdraw cheyalante mundu 15% tax kattali.
+scam|synthetic|wrong-transfer|en|I have sent you 5000 by mistake instead of 500. Please return 4500 to this number fast, my mother is in hospital.
+scam|synthetic|wrong-transfer|te|పొరపాటున మీ నంబర్‌కు 3000 పంపాను. దయచేసి వెంటనే తిరిగి పంపండి, ఆస్పత్రిలో అత్యవసరం.
+scam|synthetic|wrong-transfer|mix|Porapatuna mee phonepe ki 2000 pampanu, please urgent ga return cheyandi, hospital lo unnam.
+scam|synthetic|wrong-transfer|en|Sir I have paid you extra 2000 for the order, see screenshot. Kindly refund the balance to this UPI ID quickly.
+scam|synthetic|wrong-transfer|te|మీకు ఎక్కువ డబ్బు పంపాను, స్క్రీన్‌షాట్ చూడండి. మిగిలిన 2000 ఈ యూపీఐకి వెంటనే పంపండి.
+scam|synthetic|wrong-transfer|mix|Meeku extra amount pampanu, screenshot chudandi, balance 2000 ee UPI ki return cheyandi fast ga.
+scam|synthetic|wrong-transfer|te|మీ ఖాతాలో పొరపాటున డబ్బు వేశాను. వెంటనే ఈ నంబర్‌కు తిరిగి పంపకపోతే పోలీసులకు చెబుతాను.
+scam|synthetic|wrong-transfer|mix|Mee account lo porapatuna amount vesanu, ventane return cheyakapothe police ki chepta.
+
+legit|synthetic_b|bank-transaction|en|Rs.2,450.00 debited from a/c XX4821 on 18-12-26 to VPA swiggy@icici (UPI Ref 435612789012). Not you? Call 1800XXXXXXX.
+legit|synthetic_b|bank-transaction|en|Dear Customer, Rs 15,000.00 credited to your A/c XX7710 on 19-DEC-26 by NEFT from NAME. Avl Bal: Rs 22,318.40
+legit|synthetic_b|otp-genuine|en|482913 is your OTP to complete the transaction of Rs 899.00 at AMAZON. Valid for 5 mins. Never share your OTP with anyone, not even bank staff.
+legit|synthetic_b|otp-genuine|en|Your OTP for login to the app is 716204. It expires in 10 minutes. If you did not request this, ignore this message.
+legit|synthetic_b|bank-transaction|en|You have received Rs 500.00 from NAME (name@upi) via UPI. Ref No 6345XXXX9012.
+legit|synthetic_b|order-status|en|Your Swiggy order #1820XXXX is out for delivery. Your delivery partner will reach in 12 mins.
+legit|synthetic_b|order-status|en|Your Amazon package with 2 items will be delivered today by 9 PM. Track at amazon.in/your-orders
+legit|synthetic_b|mobile-plan|en|Your recharge of Rs 299 for 9XXXXXXXXX is successful. Validity: 28 days. Data: 1.5GB/day.
+legit|synthetic_b|power-bill|en|Reminder: Your electricity bill of Rs 1,284 for Service No XXXX5521 is due on 24-12-2026. Pay via the official app or nearest centre. Ignore if already paid.
+legit|synthetic_b|card-block-request|en|Your debit card ending 4410 has been blocked as per your request. A new card will be dispatched within 7 working days.
+legit|synthetic_b|kyc-at-branch|en|Your KYC update request has been received at the branch. It will be processed within 2 working days. No action is needed from your side.
+legit|synthetic_b|exam-timetable|en|Dear Student, internal exams for II year start from 05-01-2027. Timetable is available on the college notice board.
+legit|synthetic_b|class-chat|en|Hi, are you coming to class today? Sir said attendance is compulsory.
+legit|synthetic_b|personal-251|en|Amma, I reached hostel safely. Will call you at night.
+legit|synthetic_b|service-206|en|Your ITR for AY 2026-27 has been processed. Refund of Rs 3,410 has been credited to your bank account.
+legit|synthetic_b|ride-pin|en|Your ride with NAME is confirmed. Cab arriving in 4 mins. Ride OTP: 5521.
+legit|synthetic_b|bank-transaction|en|Transaction of Rs 1,999 on your credit card XX9032 at FLIPKART is successful. Available limit Rs 48,001.
+legit|synthetic_b|doctor-visit|en|Your appointment with Dr NAME is confirmed for 20-Dec at 11:30 AM. Please arrive 10 minutes early.
+legit|synthetic_b|toll|en|Your FASTag account has been debited Rs 115 at the toll plaza. Balance: Rs 640.
+legit|synthetic_b|order-status|en|Your parcel has been delivered. Thank you for choosing us.
+legit|synthetic_b|class-notes|en|Bro, send me the notes for DBMS unit 3 when you are free.
+legit|synthetic_b|insurance-premium|en|LIC premium of Rs 5,230 for policy XXXX8812 received. Thank you.
+legit|synthetic_b|bank-359|en|Your request to change your registered mobile number has been received. If you did not make this request, visit your nearest branch.
+legit|synthetic_b|bank-transaction|en|Payment of Rs 60 to NAME Tea Stall successful. UPI Ref 6312XXXX4471.
+legit|synthetic_b|delivery-code|en|Your gas cylinder booking is confirmed. Delivery within 2 days.
+legit|synthetic_b|bank-transaction|te|మీ ఖాతా XX4821 నుండి రూ.1,200 డెబిట్ అయింది. మీరు చేయకపోతే మీ బ్యాంక్ బ్రాంచ్‌ను సంప్రదించండి.
+legit|synthetic_b|bank-transaction|te|మీ ఖాతాలో రూ.5,000 జమ అయింది. ప్రస్తుత బ్యాలెన్స్ రూ.12,450.
+legit|synthetic_b|otp-genuine|te|మీ OTP 381904. ఇది ఎవరితోనూ పంచుకోవద్దు.
+legit|synthetic_b|personal-275|te|అమ్మా, బస్సు ఎక్కాను. రాత్రి 9 కి ఇంటికి వస్తాను.
+legit|synthetic_b|school-holiday|te|రేపు కాలేజీకి సెలవు అని ప్రిన్సిపాల్ గారు చెప్పారు.
+legit|synthetic_b|power-bill|te|మీ విద్యుత్ బిల్లు రూ.980. చివరి తేదీ 26-12-2026. ఇప్పటికే చెల్లించినట్లయితే పట్టించుకోవద్దు.
+legit|synthetic_b|class-chat|mix|Nenu class ki late avthunna, attendance cheppu please.
+legit|synthetic_b|order-status|mix|Mee order deliver ayyindi. Thank you for shopping with us.
+legit|synthetic_b|cricket-match|mix|Bro, ivala cricket match ki vasthava? 5 ki ground lo kaludham.
+legit|synthetic_b|mobile-plan|mix|Mee recharge Rs 239 successful ayyindi. Validity 28 rojulu.
+legit|synthetic_b|family-fees|te|నాన్నగారు, ఫీజు కట్టేశాను. రసీదు ఫోటో పంపిస్తాను.
+legit|synthetic_b|order-status|mix|Mee parcel ivala saayantram deliver avuthundi.
+legit|synthetic_b|delivery-code|te|మీ గ్యాస్ సిలిండర్ బుకింగ్ నిర్ధారించబడింది. డెలివరీ 2 రోజుల్లో.
+legit|synthetic_b|money-sent|mix|Amma, money vachindi. Thanks, exams ki books konukkunta.
+legit|synthetic_b|doctor-visit|te|మీ ఆసుపత్రి అపాయింట్‌మెంట్ రేపు ఉదయం 10 గంటలకు ఖరారైంది.
+scam|synthetic_b|account-block|en|Dear Customer, your YONO account will be blocked today due to incomplete PAN update. Update now: sbi-yono-kyc.top/update
+scam|synthetic_b|power-cut-scam|en|Electricity Department: Your power will be disconnected tonight at 9:30 PM as last month bill is not updated. Contact officer 9XXXXXXXXX immediately.
+scam|synthetic_b|lottery|en|Congratulations! You have won Rs 25,00,000 in KBC lucky draw. To claim, pay processing fee Rs 4,999 to name@upi and WhatsApp 9XXXXXXXXX.
+scam|synthetic_b|wrong-transfer|en|Hi, I accidentally sent Rs 5,000 to your UPI. Please return it, I have sent you a collect request. Kindly approve.
+scam|synthetic_b|online-work|en|Part time job: Earn Rs 3,000-8,000 daily by liking YouTube videos. Work from home. Contact on Telegram @NAME_hr
+scam|synthetic_b|parcel-drugs|en|Your courier parcel contains illegal items and has been seized by Mumbai Customs. Press 1 to talk to the officer or face arrest.
+scam|synthetic_b|digital-arrest|en|This is Cyber Crime Branch. A case is registered against your Aadhaar for money laundering. Do not disconnect. Join video call for digital verification.
+scam|synthetic_b|upi-approve|en|Your income tax refund of Rs 15,490 is approved. Verify your bank account to receive it: incometax-refund.xyz
+scam|synthetic_b|account-block|en|Dear user, your wallet KYC has expired. Your wallet will be suspended in 24 hrs. Call KYC executive 9XXXXXXXXX.
+scam|synthetic_b|reward-points|en|Your credit card reward points worth Rs 7,850 expire today. Redeem now: card-rewardz.click
+scam|synthetic_b|loan-fee|en|Get instant loan of Rs 50,000 without CIBIL. Just pay Rs 999 registration fee. Apply: quickloan-now.top
+scam|synthetic_b|new-number-scam|en|Hi Mom, this is my new number. My phone broke. Please send Rs 8,000 urgently to this UPI, I will explain later.
+scam|synthetic_b|upi-approve|en|You have a pending cashback of Rs 2,000. Enter your UPI PIN to receive the amount in your account.
+scam|synthetic_b|subscription-scam|en|Your subscription payment failed. Update your card details within 24 hours to avoid suspension: billing-help-renew.co
+scam|synthetic_b|power-cut-scam|te|మీ కరెంట్ బిల్లు చెల్లించలేదు. ఈ రాత్రి 10 గంటలకు కనెక్షన్ కట్ చేయబడుతుంది. వెంటనే 9XXXXXXXXX కు కాల్ చేయండి.
+scam|synthetic_b|account-block|te|మీ బ్యాంక్ ఖాతా KYC పూర్తి కాలేదు. 24 గంటల్లో బ్లాక్ అవుతుంది. ఈ లింక్‌లో అప్‌డేట్ చేయండి: bank-kyc-update.top
+scam|synthetic_b|lottery|te|అభినందనలు! మీరు రూ.10,00,000 లాటరీ గెలుచుకున్నారు. బహుమతి కోసం ప్రాసెసింగ్ ఫీజు రూ.2,500 చెల్లించండి.
+scam|synthetic_b|sim-block|mix|Mee SIM card 24 hours lo block avuthundi. KYC kosam ee number ki call cheyandi 9XXXXXXXXX.
+scam|synthetic_b|online-work|mix|Work from home job, rojuki Rs 5000 sampadinchandi. Registration fee Rs 500 matrame. Telegram lo message cheyandi.
+scam|synthetic_b|upi-approve|te|మీకు రూ.3,000 క్యాష్‌బ్యాక్ వచ్చింది. పొందడానికి మీ UPI PIN ఎంటర్ చేయండి.

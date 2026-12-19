@@ -1,50 +1,39 @@
 #!/bin/bash
+# One-command start on Mac/Linux:  ./run_dev.sh
+# Creates .venv if missing, installs the backend and frontend dependencies when needed,
+# then starts the API on http://127.0.0.1:8000 and the web app on http://localhost:5173.
+# (On Windows use .\start.ps1.) Settings come from .env (optional in development, see .env.example).
 set -e
-
-echo "=========================================================="
-echo "🛡️  ThreatShield-AI: Unified Cyber Defense, Forensics & Safety"
-echo "    'Detect the Threat. Trace the Evidence. Protect the Trust.'"
-echo "=========================================================="
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
-# 1. Check Python virtual environment
 if [ ! -d ".venv" ]; then
-    echo "Creating Python virtual environment..."
+    echo "Creating .venv ..."
     python3 -m venv .venv
+fi
+
+# Backend packages: the first time and whenever requirements.txt changes
+if [ ! -f ".venv/.requirements-installed" ] || [ "backend/requirements.txt" -nt ".venv/.requirements-installed" ]; then
+    echo "Installing backend dependencies ..."
     .venv/bin/pip install -r backend/requirements.txt
+    touch .venv/.requirements-installed
 fi
 
-# 2. Check Frontend node_modules
+# Frontend packages (npm ci keeps package-lock.json unchanged)
 if [ ! -d "frontend/node_modules" ]; then
-    echo "Installing frontend dependencies..."
-    npm --prefix frontend install
+    echo "Installing frontend dependencies ..."
+    npm --prefix frontend ci
 fi
 
-echo ""
-echo "🚀 Starting ThreatShield-AI Backend on http://localhost:8000..."
+echo "Starting the API on http://127.0.0.1:8000 and the web app on http://localhost:5173 ..."
 PYTHONPATH=. .venv/bin/uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload &
 BACKEND_PID=$!
-
-echo "✨ Starting ThreatShield-AI Frontend on http://localhost:5173..."
 npm --prefix frontend run dev &
 FRONTEND_PID=$!
 
-trap "kill $BACKEND_PID $FRONTEND_PID 2>/dev/null || true" EXIT
+trap "kill $BACKEND_PID $FRONTEND_PID 2>/dev/null || true" EXIT INT TERM
 
 echo ""
-echo "=========================================================="
-echo "✅ ThreatShield-AI is live!"
-echo "   • Web Terminal: http://localhost:5173"
-echo "   • Core API:     http://localhost:8000/api"
-echo "   • Interactive Docs: http://localhost:8000/docs"
-echo ""
-echo "🔑 Pre-Provisioned Judge Demo Accounts:"
-echo "   1. Cyber Defense:   defense@threatshield.demo   / TS-Defense-Demo-2026!"
-echo "   2. Forensics:       forensics@threatshield.demo / TS-Forensics-Demo-2026!"
-echo "   3. Public Safety:   safety@threatshield.demo    / TS-Safety-Demo-2026!"
-echo "=========================================================="
-echo "Press CTRL+C to stop both servers."
-
+echo "Open http://localhost:5173   (API docs: http://127.0.0.1:8000/docs)   Press Ctrl+C to stop."
 wait

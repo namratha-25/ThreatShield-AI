@@ -1,188 +1,106 @@
-# 🛡️ ThreatShield-AI
+# ThreatShield-AI
 
-> **“Detect the Threat. Trace the Evidence. Protect the Trust.”**
->
-> *Theme: Cybersecurity, Fintech & Digital Trust*
+*Detect the threat. Trace the evidence. Protect the trust.*
 
-ThreatShield-AI is a unified, judge-ready cyber-intelligence and digital-trust platform built for hackathon demonstration. It integrates security incident triage, cryptographic digital forensics, and citizen scam prevention into one cohesive application with shared role-based authentication, an explainable AI pipeline, and an immutable security audit ledger.
+A cybercrime platform with three roles: **citizens** scan links, files and messages for scams, report fraud, take
+quizzes and get weekly scam alerts; **investigators** (police) open cases, upload evidence, extract phones, UPI IDs
+and URLs, see links between cases and export a PDF report; **admins** view the audit log and send scam alerts.
+The screens are in English, Telugu and Hindi, with results read aloud.
 
----
+FastAPI + async SQLAlchemy backend, React 18 + Vite + Tailwind frontend, SQLite by default.
 
-## 🏛️ System Architecture
+## Run it
 
-ThreatShield-AI brings together **three specialized portals** under one consistent command-center design system (`#080D18` midnight canvas):
+You need Python 3.10+ and Node.js 18+.
 
+```powershell
+.\start.ps1          # Windows
 ```
-+-----------------------------------------------------------------------------------+
-|                                 THREATSHIELD-AI                                   |
-|                     Shared JWT Authentication & Role-Based RBAC                   |
-+--------------------------+------------------------------+-------------------------+
-|        PORTAL 1          |           PORTAL 2           |        PORTAL 3         |
-|     AI Cyber Defense     |     AI Digital Forensics     |  AI Public Cyber Safety |
-+--------------------------+------------------------------+-------------------------+
-| • SOC Incident Triage    | • Evidence Vault Intake      | • AI Scam Checker       |
-| • Security Log Parser    | • SHA-256 Hash Verification  | • 3-Stage UPI Shield    |
-| • MITRE ATT&CK Mapping   | • Immutable Chain of Custody | • Awareness Curriculum  |
-| • Facts vs. Hypotheses   | • Stego & Deepfake Screening | • Interactive Quizzes   |
-| • Simulated Containment  | • Investigation Reports      | • Saved Citizen Cases   |
-+--------------------------+------------------------------+-------------------------+
-|                           Backend API (FastAPI + Python 3.12)                     |
-|           Async SQLite / PostgreSQL Database • Immutable Audit Ledger             |
-+-----------------------------------------------------------------------------------+
-```
-
----
-
-## 🔑 Demo Credentials (Judge Access)
-
-The platform includes **pre-provisioned demo accounts** for immediate evaluation without requiring cloud setup or manual signup:
-
-| Portal | Role | Email | Password | Target Dashboard |
-| :--- | :--- | :--- | :--- | :--- |
-| **Portal 1: Cyber Defense** | `cyber_defense` | `defense@threatshield.demo` | `TS-Defense-Demo-2026!` | `/defense` |
-| **Portal 2: Digital Forensics** | `digital_forensics` | `forensics@threatshield.demo` | `TS-Forensics-Demo-2026!` | `/forensics` |
-| **Portal 3: Public Cyber Safety** | `public_safety` | `safety@threatshield.demo` | `TS-Safety-Demo-2026!` | `/safety` |
-
-> 💡 **Quick Sign-In Feature**: On the `/login` page, click **"Instant Demo Sign In"** on any card to authenticate server-side and enter that portal immediately.
-
----
-
-## 🌟 Portals & Capabilities
-
-### 1. AI Cyber Defense (`/defense`)
-- **8-Stage Persistent Incident Investigation Workstation** (Primary Workflow):
-  - Persistent SQLite storage for 8 sequential stages: (1) Intake & Triage, (2) Telemetry & IOC Correlator, (3) Evidence & Memory Preservation, (4) Technical Analysis & MITRE ATT&CK Mapping, (5) Attack Vector & Hypothesis, (6) Perimeter Containment & Policy, (7) Verification & Traffic Re-Testing, and (8) Post-Mortem & Closure Report.
-  - Advance or edit stages, attach real logs, test synthetic packets, and officially close/archive incidents with statutory compliance summaries.
-- **Dual-Mode Cryptography Laboratory**:
-  - Independent tool supporting both Encryption and Decryption for:
-    - Classical Caesar Substitution (custom shift 1–25)
-    - Polyalphabetic Vigenère Cipher (passphrase-based)
-    - Modern AES-GCM Authenticated Encryption (128/256-bit key derivation, dynamic/custom IV/nonce, ciphertext + authentication tag validation with tamper protection).
-- **Simulated Perimeter Firewall Console**:
-  - Dynamic CRUD for perimeter rules (IP, domain, CIDR) with priorities and allow/deny decisions.
-  - Synthetic packet injection testing (`/defense/firewall/test`) with latency metrics, rule match explanations, and real-time audit ledger logging.
-- **Log Triage Console & Steganography Lab**:
-  - Ingests raw Syslog, Auth.log, or Nginx web logs; extracts IOCs and maps MITRE ATT&CK techniques (`T1110`, `T1059`).
-  - Option to attach analyzed logs directly to active incident investigations as forensic artifacts.
-
-### 2. AI Digital Forensics (`/forensics`)
-- **9-Stage Persistent Digital Forensics Workbench** (Primary Workflow):
-  - Pre-seeded with *Operation GhostCollector* (UPI Payment Gateway Memory Scraping & Offshore Exfiltration).
-  - 9 Persistent Stages: (1) Case Registration, (2) Planning & Search Warrant Checklist, (3) Evidence Acquisition & Intake, (4) Preservation & Cryptographic Integrity Audit, (5) Forensic Examination & Keyword Analysis, (6) Timeline Correlation, (7) Hypotheses & Evidence Matrix, (8) Findings Formulation & Reconstruction, and (9) Judicial Forensic Report & Admissibility Sign-off.
-- **Digital Crime Simulator** (Housed directly inside Digital Forensics):
-  - Playable investigation scenarios: *The Phantom UPI Collect Fraud* and *Corporate Executive Account Takeover*.
-  - Clickable forensic artifacts (disguised QR codes, bank SMS alerts, WhatsApp audio transcripts, memory dumps).
-  - Interactive chronological timeline ordering, suspect culpability attribution, and automated scoring (*Expert Forensic Investigator*).
-- **Digital Evidence Organiser & Cryptographic Integrity Audit**:
-  - Categorized vault (disk, memory, network, media, document) with keyword/hash search.
-  - Interactive Cryptographic Integrity Audit: Verifies current SHA-256 hash against custody baseline, with a dedicated "Test Tamper Alarm" button that proves the alert triggers upon hash mismatch.
-  - Complete chain-of-custody transfer workflow and CSV inventory export.
-- **File Signature Inspector (Magic Bytes)**:
-  - Deep binary header inspection recognizing magic bytes (PNG, JPEG, PDF, ZIP, ELF, EXE, PCAP).
-  - Flags dangerous file extension mismatches (e.g. an executable `.exe` disguised as an innocent `.pdf`).
-- **Forensic Ciphers & Base64/Hex/Caesar Decoder**:
-  - Quickly decode evidentiary tokens, byte dumps, and rotated payloads.
-- **Real Database-Backed Analytics**:
-  - Direct SQL queries computing actual numbers: Total Cases, Vault Storage Bytes, Chain of Custody Records, Integrity Audit Matches/Mismatches, and Category Distributions (Zero fabricated metrics).
-
-### 3. AI Public Cyber Safety (`/safety`)
-- **AI Scam Checker**:
-  - Scans pasted SMS, WhatsApp messages, employment offers, and phishing emails.
-  - Highlights suspect tokens across 5 categories: false urgency, monetary lures, sensitive credential demands, institutional impersonation, and unverified links.
-  - Transparent risk score ($0-100$), confidence level, and actionable safety steps.
-- **Password Strength Analyser (100% In-Browser)**:
-  - Zero network transmission or server persistence (strictly evaluated client-side).
-  - Shannon entropy calculation in bits, brute-force crack time estimates, dictionary checks, and Diceware passphrase generator.
-- **Fake Website & URL Detector**:
-  - Identifies typosquatting, lookalike domains, deceptive subdomains, raw IP hosts, and risky TLDs (`.xyz`, `.top`).
-  - Educational HTTPS caveat banner: *"The green padlock only indicates encryption in transit; it does NOT guarantee the site owner is trustworthy."*
-- **3-Stage UPI Fraud Shield**:
-  - **Stage 1 (Before Payment)**: Evaluates payment context against NPCI rules. Flags the cardinal axiom: **"RECEIVING MONEY NEVER REQUIRES ENTERING A UPI PIN"**.
-  - **Stage 2 (During Payment)**: 5-point interactive safety gate before entering PIN.
-  - **Stage 3 (After Payment)**: Immediate containment playbook featuring the National Cybercrime Helpline **1930** and direct guidance for **https://cybercrime.gov.in**.
-- **Playable Cyber Awareness Game**:
-  - Interactive scenario-based roleplaying game across 4 levels (delivery phish, Telegram job scam, voice clone scam, power bill cutoff) with personalized report card.
-
----
-
-## 🚀 Quickstart & Local Setup
-
-### Prerequisites
-- **Node.js** v18+ (tested on v24)
-- **Python** 3.10+ (tested on 3.12)
-- **Git**
-
-### 1. One-Command Launch
 ```bash
-./run_dev.sh
-```
-This automatically initializes the Python virtual environment, installs dependencies, seeds the database, and launches:
-- **Frontend**: [http://localhost:5173](http://localhost:5173)
-- **Backend API**: [http://localhost:8000/api](http://localhost:8000/api)
-- **Swagger Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
-
-### 2. Manual Step-by-Step
-
-**Backend:**
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r backend/requirements.txt
-PYTHONPATH=. uvicorn backend.app.main:app --port 8000 --reload
+./run_dev.sh         # Mac / Linux
 ```
 
-**Frontend:**
-```bash
-cd frontend
-npm install
-npm run dev
+The script creates the virtual environment (`.venv-win` or `.venv`) if missing, installs the backend and frontend
+packages when needed, and starts both servers. Then open **http://localhost:5173** (API docs: http://127.0.0.1:8000/docs).
+Stop with Ctrl+C. Health check: `GET http://127.0.0.1:8000/api/health`.
+
+## Settings (`.env`)
+
+Optional in development: without a `.env` the app runs on SQLite with demo accounts. Copy `.env.example` to `.env`
+to change anything. Secrets live only in `.env`, which git ignores.
+
+| Variable | Meaning |
+| --- | --- |
+| `ENVIRONMENT` | `development` (default) or `production`. Production turns demo mode off and requires a real `JWT_SECRET` |
+| `DEMO_MODE` | Demo logins and OTP display. On unless `ENVIRONMENT=production` |
+| `JWT_SECRET`, `JWT_ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES` | Token signing. In production the secret must be 32+ characters |
+| `DATABASE_URL` | Default `sqlite+aiosqlite:///./data/threatshield.db` |
+| `PORT`, `VITE_API_URL` | API port and the API address the frontend calls |
+| `TRUST_PROXY_HEADERS` | `true` only behind a reverse proxy that sets `X-Forwarded-For` |
+| `VIRUSTOTAL_API_KEY` | Optional threat intelligence for the scanner. Blank: local lists only |
+| `GEMINI_API_KEY`, `OPENAI_API_KEY` | Optional. Blank: rule-based explanations |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Optional. Blank: local SQLite |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Optional email for weekly scam alerts. Blank: in-app alerts only |
+| `ENABLE_DEMO_PREFILL` | Fills demo data in forms |
+
+## Demo logins
+
+With demo mode on, the login page has one-click demo accounts (`GET /api/auth/demo-accounts`). Passwords:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Citizen | `9876543210@citizen.threatshield.demo` | `TS-Citizen-2026!` |
+| Investigator | `investigator@threatshield.demo` | `TS-Investigator-Demo-2026!` |
+| Admin | `admin@threatshield.demo` | `TS-Admin-Demo-2026!` |
+
+More investigator accounts: `defense@`, `soc001@`, `supervisor@`, `forensics@`, `stego@threatshield.demo`
+(see `backend/app/services/seeder.py`). These are demo data, not real people.
+
+## Tests, coverage and speed
+
+Run from the project root. On Windows use `.\.venv-win\Scripts\python.exe`, on Mac/Linux `.venv/bin/python`.
+
+```powershell
+$env:PYTHONPATH='.'
+python -m pytest backend/tests -q                                   # all tests, one command
+python -m pytest backend/tests -q --cov=backend/app --cov-report=term   # with coverage (fails under 60%)
+python -m backend.scripts.measure_scan                               # 50 scans: average, 95th percentile, slowest
+npm --prefix frontend run check:i18n                                 # no hard-coded English on screens
+cd frontend; npx tsc --noEmit                                        # type check
 ```
 
----
+The tests share one database (`./data/threatshield.db`). To keep your data safe, set
+`$env:DATABASE_URL='sqlite+aiosqlite:///./data/test.db'` first (`DATABASE_URL=... python -m pytest ...` on Mac/Linux).
 
-## 🧪 Verification & Testing
+**Measured on 2026-12-20** (Windows 11, SQLite, in-process client, VirusTotal answered by a fake, so no network time):
 
-Run the automated integration test suite (14 test cases covering all workflows):
-```bash
-python3 -m pytest backend/tests/test_backend.py -v
-```
+| | Result |
+| --- | --- |
+| Tests | 564 passed |
+| Coverage of `backend/app` | **71%** (limit 60%) |
+| Scan time, 50 scans (20 messages, 20 links, 10 files of 128 KB to 1.3 MB) | average **53 ms**, 95th percentile **68 ms**, slowest **520 ms** (the first scan, which warms up the classifier) |
+| Limit | under 3000 ms |
 
-Test coverage includes:
-- System health check & demo accounts provisioning
-- RBAC role enforcement (blocks unauthorized access to defense/forensics)
-- AI Scam scoring & suspect token highlighting
-- UPI cardinal rule check ("receiving money never requires PIN")
-- 8-stage cyber incident investigation workflow & closure
-- Dual-mode cryptography suite (Caesar, Vigenère, AES-GCM roundtrips)
-- Simulated firewall rule CRUD, packet test dropping, and audit logging
-- 9-stage digital forensics investigation workflow & chain of custody
-- Cryptographic integrity verification & tamper alarm detection
-- Real database-backed analytics queries
+With a real VirusTotal key, the call to VirusTotal is cut off so a verdict still comes back in under 3 seconds:
+`backend/tests/test_unified_scan.py::test_scan_returns_within_three_seconds_when_virustotal_hangs`
+(messages, a very long message, links and a 10 MB file, with VirusTotal never answering).
 
-Verify the frontend build:
-```bash
-cd frontend && npm run build
-```
+**End-to-end test of the main flow:** `backend/tests/test_r2_demo_flow.py::test_investigator_demo_flow` signs in as an
+investigator, creates cases, uploads evidence, extracts phones, UPI IDs and URLs, checks the links between cases and
+exports the PDF report. The role rules (403 for the wrong role) are checked for every route in `test_role_matrix.py`.
 
----
+## Deploying
 
-## 🎨 Design System Palette
+Set `ENVIRONMENT=production`, `DEMO_MODE=false`, a `JWT_SECRET` of 32+ characters, `DATABASE_URL` and
+`VITE_API_URL=https://<backend-host>/api`. `vercel.json` rewrites the single-page app routes to `index.html`.
+Work still to port from GitHub `main` (Supabase Storage, Postgres support) is in `PORTING-TODO.md`.
 
-Adheres to a professional cyber-intelligence command-center theme:
-- **Midnight Background**: `#080D18`
-- **Secondary Background**: `#101827`
-- **Card Background**: `#151F31`
-- **Electric Cyan (Actions/Defense)**: `#28D7F2`
-- **Shield Violet (Forensics)**: `#8B5CF6`
-- **Shield Success (Safety)**: `#35D49A`
-- **Shield Warning (Alerts)**: `#FFB84D`
-- **Shield Critical (Threats)**: `#FF5364`
-- **Borders & Dividers**: `#28364B`
+## More
 
----
+- Requirements and demos: `REQUIREMENTS-PHASE2.md`. Translation review list: `translations/REVIEW.md`.
+- Accessibility reports (Lighthouse): `docs/lighthouse/`.
 
-## ⚖️ Ethical & Safety Standards
-1. **Simulated Containment**: All firewall/IP-blocking actions are executed in a safe software sandbox and clearly tagged `[SIMULATED]`.
-2. **Heuristic Labeling**: AI analysis engines and heuristic fallbacks are transparently identified as `"ThreatShield Behavioral Heuristic Engine v1.2"`.
-3. **No Credential Harvesting**: The UPI Fraud Shield strictly analyzes risk patterns and NEVER requests or stores UPI PINs, passwords, or OTPs.
-4. **Fictional Data**: Demonstration datasets are explicitly tagged with `[DEMO DATA]`.
+## Third-party data
+
+- **Phishing blocklist** (`backend/app/ml/threat_feeds/phishing_domains.txt.gz`): a snapshot of [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database), (c) 2018-2025 Mitchell Krog, Nissar Chababy and Phishing.Database Contributors, used under the [MIT licence](backend/app/ml/threat_feeds/phishing_domains.LICENSE.txt).
+- **Classifier training data:** sources and licences are listed in [backend/app/ml/README.md](backend/app/ml/README.md#data).

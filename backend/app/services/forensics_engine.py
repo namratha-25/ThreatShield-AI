@@ -42,7 +42,7 @@ class ForensicsEngine:
         byte_counts = [0] * 256
         for b in file_bytes:
             byte_counts[b] += 1
-
+        
         entropy = 0.0
         total_len = len(file_bytes)
         for count in byte_counts:
@@ -52,16 +52,32 @@ class ForensicsEngine:
         return round(entropy, 4)
 
     @staticmethod
-    def _convert_dms_to_dd(dms, ref: str) -> Optional[float]:
+    def _parse_rational(val) -> float:
+        """Converts EXIF rational tuple (num, den), IFDRational, or scalar to float safely."""
+        if isinstance(val, (tuple, list)) and len(val) == 2:
+            num, den = float(val[0]), float(val[1])
+            if den == 0:
+                raise ZeroDivisionError("Zero denominator in EXIF rational")
+            return num / den
+        return float(val)
+
+    @classmethod
+    def _convert_dms_to_dd(cls, dms, ref) -> Optional[float]:
         """Converts Degrees, Minutes, Seconds tuple to decimal degrees with N/S, E/W sign."""
         try:
             if not dms or len(dms) < 3:
                 return None
-            deg = float(dms[0])
-            mins = float(dms[1])
-            secs = float(dms[2])
-            dd = deg + (mins / 60.0) + (secs / 3600.0)
-            if ref in ['S', 'W', 's', 'w']:
+            deg = cls._parse_rational(dms[0])
+            mins = cls._parse_rational(dms[1])
+            secs = cls._parse_rational(dms[2])
+            if math.isnan(deg) or math.isnan(mins) or math.isnan(secs):
+                return None
+            dd = abs(deg) + (abs(mins) / 60.0) + (abs(secs) / 3600.0)
+            if isinstance(ref, bytes):
+                ref_str = ref.decode("utf-8", errors="ignore").strip("\x00 ").upper()
+            else:
+                ref_str = str(ref).strip("\x00 ").upper()
+            if ref_str in ("S", "W") or deg < 0:
                 dd = -dd
             return round(dd, 6)
         except Exception:
@@ -110,28 +126,42 @@ class ForensicsEngine:
         lon_dms = gps_dict.get("GPSLongitude")
         lon_ref = gps_dict.get("GPSLongitudeRef", "E")
 
-        lat_dd = cls._convert_dms_to_dd(lat_dms, str(lat_ref))
-        lon_dd = cls._convert_dms_to_dd(lon_dms, str(lon_ref))
+        lat_dd = cls._convert_dms_to_dd(lat_dms, lat_ref)
+        lon_dd = cls._convert_dms_to_dd(lon_dms, lon_ref)
+
+        def _clean_ref(r) -> str:
+            if isinstance(r, bytes):
+                return r.decode("utf-8", errors="ignore").strip("\x00 ").upper() or "?"
+            return str(r).strip("\x00 ").upper() or "?"
 
         if lat_dd is not None and lon_dd is not None:
             # Format serializable representation
             serializable_gps = {}
             for k, v in gps_dict.items():
-                if isinstance(v, (str, int, float)):
+                if isinstance(v, bytes):
+                    serializable_gps[k] = v.decode("utf-8", errors="ignore").strip("\x00 ")
+                elif isinstance(v, (str, int, float)):
                     serializable_gps[k] = v
                 elif isinstance(v, (tuple, list)):
                     serializable_gps[k] = [float(x) if hasattr(x, '__float__') else str(x) for x in v]
                 else:
                     serializable_gps[k] = str(v)
 
+            alt_val = None
+            if gps_dict.get("GPSAltitude") is not None:
+                try:
+                    alt_val = round(cls._parse_rational(gps_dict["GPSAltitude"]), 2)
+                except Exception:
+                    alt_val = None
+
             return {
                 "has_gps": True,
                 "latitude": lat_dd,
                 "longitude": lon_dd,
-                "latitude_ref": str(lat_ref),
-                "longitude_ref": str(lon_ref),
+                "latitude_ref": _clean_ref(lat_ref),
+                "longitude_ref": _clean_ref(lon_ref),
                 "coordinates_str": f"{lat_dd:.6f}, {lon_dd:.6f}",
-                "altitude": float(gps_dict.get("GPSAltitude", 0.0)) if gps_dict.get("GPSAltitude") else None,
+                "altitude": alt_val,
                 "map_url": f"https://www.openstreetmap.org/?mlat={lat_dd}&mlon={lon_dd}#map=16/{lat_dd}/{lon_dd}",
                 "gps_metadata": serializable_gps
             }
@@ -185,7 +215,7 @@ class ForensicsEngine:
                         "width": img.width,
                         "height": img.height
                     }
-
+                    
                     # Real EXIF Extraction
                     exif_data = img.getexif()
                     if exif_data:
@@ -221,7 +251,7 @@ class ForensicsEngine:
                 raw_text = file_bytes.decode("latin1", errors="ignore")
                 pdf_ver_match = re.match(r"%PDF-(\d+\.\d+)", raw_text)
                 pdf_ver = pdf_ver_match.group(1) if pdf_ver_match else "1.4"
-
+                
                 doc_props = {"pdf_version": pdf_ver}
                 for field in ["Title", "Author", "Subject", "Creator", "Producer", "CreationDate", "ModDate"]:
                     m = re.search(rf"/{field}\s*\((.*?)\)", raw_text)
@@ -389,7 +419,7 @@ class ForensicsEngine:
 
                 if not has_camera_make and img.width > 1024 and img.height > 1024:
                     indicators.append("High-resolution portrait/image lacks authentic hardware sensor metadata (Make/Model).")
-
+                    
         except Exception:
             pass
 

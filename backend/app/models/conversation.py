@@ -1,14 +1,14 @@
-from backend.app.database_types import UTCDateTime
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Text, Boolean
+from sqlalchemy import Column, String, DateTime, Text, Boolean
+from backend.app.database_types import UTCDateTime
 from backend.app.database import Base
 
 
 class CaseMessage(Base):
     """
     Message or timeline update inside a Complaint or Case conversation thread.
-
+    
     Privacy Guard:
     - If `is_internal` is True, this note is visible ONLY to authenticated investigators
       (roles: cyber_defense, digital_forensics, admin).

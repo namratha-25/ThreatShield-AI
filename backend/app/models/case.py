@@ -1,9 +1,28 @@
-from backend.app.database_types import UTCDateTime
 import uuid
 import json
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Text, ForeignKey
+from sqlalchemy import Column, String, DateTime, Text, ForeignKey
+from backend.app.database_types import UTCDateTime
 from backend.app.database import Base
+
+# Reports saved before this version contain invented findings, sign-offs and recommendations
+REPORT_CONTENT_VERSION = 2
+OUTDATED_REPORT = "This report was written by an earlier version and contained sample text, so its sections are hidden. Generate a new report."
+_REPORT_FACTS = ("report_id", "version", "format", "generated_at", "investigator_name", "custom_notes", "submitted_by", "submitted_at",
+                 "reviewed_by", "supervisor_decision", "supervisor_notes", "reviewed_at")
+
+
+def visible_reports(reports: list) -> list:
+    """The saved reports, without the sections of those that contain invented text."""
+    shown = []
+    for report in reports:
+        if report.get("content_version") != REPORT_CONTENT_VERSION:
+            status = report.get("review_status")
+            if status == "Approved":    # was copied from the case status, nobody reviewed it
+                status = "Draft"
+            report = {**{k: report[k] for k in _REPORT_FACTS if k in report}, "review_status": status, "notice": OUTDATED_REPORT, "sections": []}
+        shown.append(report)
+    return shown
 
 
 class Case(Base):
@@ -38,7 +57,7 @@ class Case(Base):
     assigned_investigator_name = Column(String, nullable=True)
     assigned_investigator_badge = Column(String, nullable=True)
     assigned_by_id = Column(String, nullable=True)
-    assigned_by_name = Column(String, default="Lead Supervisor Inspector Vikram Rathore")
+    assigned_by_name = Column(String, nullable=True)
     assigned_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
     acknowledgement_status = Column(String, default="pending")  # 'pending', 'acknowledged'
     acknowledged_at = Column(UTCDateTime, nullable=True)
@@ -96,7 +115,7 @@ class Case(Base):
             "assigned_investigator_name": self.assigned_investigator_name or self.assigned_investigator,
             "assigned_investigator_badge": self.assigned_investigator_badge,
             "assigned_by_id": self.assigned_by_id,
-            "assigned_by_name": self.assigned_by_name or "Lead Supervisor Inspector Vikram Rathore",
+            "assigned_by_name": self.assigned_by_name,
             "assigned_at": self.assigned_at.isoformat() if self.assigned_at else None,
             "acknowledgement_status": self.acknowledgement_status or "pending",
             "acknowledged_at": self.acknowledged_at.isoformat() if self.acknowledged_at else None,
@@ -106,7 +125,7 @@ class Case(Base):
             "checklist_tasks": parse_json(self.checklist_tasks, []),
             "recon_results": parse_json(self.recon_results, []),
             "ai_analysis": parse_json(self.ai_analysis, {}),
-            "reports": parse_json(self.reports, []),
+            "reports": visible_reports(parse_json(self.reports, [])),
             "investigation_process_stages": parse_json(self.investigation_process_stages, {}),
             "usb_acquisitions": parse_json(self.usb_acquisitions, []),
             "attack_path_graph": parse_json(self.attack_path_graph, {}),

@@ -1,8 +1,9 @@
 import json
-from fastapi import APIRouter, Depends, HTTPException, status, Request, UploadFile, File
+import uuid
+from fastapi import APIRouter, Depends, HTTPException, Path, status, Request, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
-from typing import List, Optional, Dict, Any
+from typing import Annotated, List, Optional, Dict, Any
 import datetime
 
 from backend.app.database import get_db
@@ -34,7 +35,8 @@ from backend.app.schemas.defense import (
     FirewallTestRequest,
     FirewallTestResponse,
 )
-from backend.app.core.dependencies import require_role, record_audit
+from backend.app.core.dependencies import AuditTrail, limit_new_cases, limit_uploads, require_role, record_audit
+from backend.app.core.uploads import IMAGES, read_upload, safe_filename
 from backend.app.services.ai_engine import ThreatShieldAIEngine
 from backend.app.services.defense_simulator import DefenseSimulatorService
 from backend.app.services.forensics_engine import ForensicsEngine
@@ -43,13 +45,15 @@ from backend.app.schemas.forensics import StegoDemoRequest
 
 router = APIRouter(prefix="/defense", tags=["AI Cyber Defense"])
 
-# Role protection: Only cyber_defense, supervisor, or admin users
-defense_guard = require_role(["cyber_defense", "supervisor", "admin"])
-investigator_guard = require_role(["cyber_defense", "supervisor", "digital_forensics", "admin"])
+# General investigators and admin are let in by each of these (see role_allowed)
+defense_guard = require_role(["cyber_defense", "supervisor"])
+# Log analysis and reading incidents. Firewall, containment and closing incidents stay with defense_guard.
+monitoring_guard = require_role(["cyber_defense", "soc_analyst", "supervisor"])
+stego_tools_guard = require_role(["cyber_defense", "supervisor", "digital_forensics"])
 
 @router.get("/overview")
 async def get_defense_overview(
-    current_user: User = Depends(defense_guard),
+    current_user: User = Depends(monitoring_guard),
     db: AsyncSession = Depends(get_db)
 ):
     """Provides high-level SOC dashboard metrics and active threat telemetry."""
@@ -90,14 +94,14 @@ async def get_defense_overview(
 @router.get("/incidents")
 async def list_incidents(
     severity: Optional[str] = None,
-    current_user: User = Depends(defense_guard),
+    current_user: User = Depends(monitoring_guard),
     db: AsyncSession = Depends(get_db)
 ):
     """Lists cyber defense incidents with optional severity filter."""
     stmt = select(Incident).order_by(desc(Incident.created_at))
     if severity and severity != "all":
         stmt = stmt.where(Incident.severity == severity)
-
+    
     result = await db.execute(stmt)
     incidents = result.scalars().all()
     return [i.to_dict() for i in incidents]
@@ -105,7 +109,7 @@ async def list_incidents(
 @router.get("/incidents/{incident_id}")
 async def get_incident(
     incident_id: str,
-    current_user: User = Depends(defense_guard),
+    current_user: User = Depends(monitoring_guard),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = select(Incident).where(Incident.id == incident_id)
@@ -119,7 +123,7 @@ async def get_incident(
 async def analyze_security_logs(
     payload: LogAnalysisRequest,
     request: Request,
-    current_user: User = Depends(defense_guard),
+    current_user: User = Depends(monitoring_guard),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -134,7 +138,7 @@ async def analyze_security_logs(
     if payload.save_as_incident:
         # Create Case first
         case = Case(
-            case_number=f"INC-{datetime.datetime.now().strftime('%Y%m%d%H%M')}",
+            case_number=f"INC-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}",
             title=payload.title or "Security Log Incident",
             description=analysis["summary"],
             portal_type="cyber_defense",
@@ -184,6 +188,7 @@ async def analyze_security_logs(
         observed_facts=analysis["observed_facts"],
         attack_hypothesis=analysis["attack_hypothesis"],
         recommended_containment=analysis["recommended_containment"],
+        alerts=analysis.get("alerts", []),
         analysis_engine=analysis["analysis_engine"],
         timestamp=analysis["timestamp"]
     )
@@ -271,7 +276,7 @@ async def get_investigation_scenario(
 ):
     if scenario_id == "active":
         return await get_active_investigation(current_user=current_user, db=db)
-
+    
     # Check if scenario_id matches an Incident in the database
     stmt = select(Incident).where((Incident.id == scenario_id) | (Incident.case_id == scenario_id))
     res = await db.execute(stmt)
@@ -345,7 +350,7 @@ async def get_active_investigation(
 
     if not incident:
         case = Case(
-            case_number=f"INC-{datetime.datetime.now().strftime('%Y%m%d%H%M')}",
+            case_number=f"INC-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}",
             title=template["title"],
             description=template["category"],
             portal_type="cyber_defense",
@@ -418,16 +423,17 @@ async def get_active_investigation(
     return incident.to_dict()
 
 
-@router.post("/investigations/create")
+@router.post("/investigations/create", dependencies=[limit_new_cases])
 async def create_investigation(
     payload: Optional[IncidentCreate] = None,
     current_user: User = Depends(defense_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """
     Creates a new 8-stage incident investigation.
     """
-    case_num = f"INC-{datetime.datetime.now().strftime('%Y%m%d%H%M')}"
+    case_num = f"INC-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}"
     title = payload.title if payload and payload.title else "Operation ShadowVault: FinTech API Security Assessment"
     desc = payload.description if payload and payload.description else "Case-driven security assessment initialized via workbench"
     severity = payload.severity if payload and payload.severity else "critical"
@@ -499,13 +505,14 @@ async def create_investigation(
     await db.commit()
     await db.refresh(incident)
 
+    await audit.log("CASE_CREATED", "case", case.case_number, title=title, severity=severity, incident=incident.id)
     return incident.to_dict()
 
 
 @router.post("/investigations/{incident_id}/stage/{stage_num}")
 async def update_investigation_stage(
     incident_id: str,
-    stage_num: int,
+    stage_num: Annotated[int, Path(ge=1, le=8)],
     payload: IncidentStageUpdate,
     request: Request = None,
     current_user: User = Depends(defense_guard),
@@ -713,7 +720,8 @@ async def create_firewall_rule(
     payload: FirewallRuleCreate,
     request: Request = None,
     current_user: User = Depends(defense_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     rule = FirewallRule(
         rule_name=payload.rule_name,
@@ -728,16 +736,17 @@ async def create_firewall_rule(
     db.add(rule)
     await db.flush()
 
-    audit = FirewallAuditLog(
+    entry = FirewallAuditLog(
         rule_id=rule.id,
         action="CREATED",
         performed_by_name=current_user.full_name,
         details_json=json.dumps({"target": rule.target_value, "action": rule.action, "priority": rule.priority})
     )
-    db.add(audit)
+    db.add(entry)
     await db.commit()
     await db.refresh(rule)
 
+    await audit.log("FIREWALL_RULE_CREATED", "firewall_rule", rule.id, target=rule.target_value, rule_action=rule.action, simulated=True)
     return rule.to_dict()
 
 
@@ -747,7 +756,8 @@ async def update_firewall_rule(
     payload: FirewallRuleUpdate,
     request: Request = None,
     current_user: User = Depends(defense_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     stmt = select(FirewallRule).where(FirewallRule.id == rule_id)
     res = await db.execute(stmt)
@@ -761,16 +771,17 @@ async def update_firewall_rule(
     if payload.is_active is not None: rule.is_active = payload.is_active
     if payload.match_reason is not None: rule.match_reason = payload.match_reason
 
-    audit = FirewallAuditLog(
+    entry = FirewallAuditLog(
         rule_id=rule.id,
         action="UPDATED",
         performed_by_name=current_user.full_name,
         details_json=json.dumps({"is_active": rule.is_active, "action": rule.action, "priority": rule.priority})
     )
-    db.add(audit)
+    db.add(entry)
     await db.commit()
     await db.refresh(rule)
 
+    await audit.log("FIREWALL_RULE_UPDATED", "firewall_rule", rule.id, target=rule.target_value, rule_action=rule.action, active=rule.is_active, simulated=True)
     return rule.to_dict()
 
 
@@ -779,7 +790,8 @@ async def delete_firewall_rule(
     rule_id: str,
     request: Request = None,
     current_user: User = Depends(defense_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     stmt = select(FirewallRule).where(FirewallRule.id == rule_id)
     res = await db.execute(stmt)
@@ -787,16 +799,17 @@ async def delete_firewall_rule(
     if not rule:
         raise HTTPException(status_code=404, detail="Firewall rule not found.")
 
-    audit = FirewallAuditLog(
+    entry = FirewallAuditLog(
         rule_id=rule.id,
         action="DELETED",
         performed_by_name=current_user.full_name,
         details_json=json.dumps({"target": rule.target_value, "rule_name": rule.rule_name})
     )
-    db.add(audit)
+    db.add(entry)
     await db.delete(rule)
     await db.commit()
 
+    await audit.log("FIREWALL_RULE_DELETED", "firewall_rule", rule_id, target=rule.target_value, simulated=True)
     return {"success": True, "deleted_rule_id": rule_id}
 
 
@@ -904,8 +917,6 @@ async def crypto_encrypt(
         return CryptoEncryptResponse(**res)
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Encryption error: {str(e)}")
 
 
 @router.post("/crypto/decrypt", response_model=CryptoDecryptResponse)
@@ -925,18 +936,16 @@ async def crypto_decrypt(
         return CryptoDecryptResponse(**res)
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Decryption error: {str(e)}")
 
 
 # ============================================================================
 # STEGANOGRAPHY INSPECTION LABORATORY (CYBER DEFENSE ONLY)
 # ============================================================================
 
-@router.post("/steganography/scan", response_model=StegoScanResponse)
+@router.post("/steganography/scan", response_model=StegoScanResponse, dependencies=[limit_uploads])
 async def scan_steganography_carrier(
     file: UploadFile = File(...),
-    current_user: User = Depends(investigator_guard)
+    current_user: User = Depends(stego_tools_guard)
 ):
     """
     Analyzes uploaded image for steganographic anomalies:
@@ -946,13 +955,8 @@ async def scan_steganography_carrier(
     - Deterministic classification: CLEAN, APPENDED_PAYLOAD, LSB_PAYLOAD, MODIFIED_IRRELEVANT_BYTES, MALFORMED_UNSUPPORTED
     - Honest forensic limitations disclosure
     """
-    contents = await file.read()
-    if not contents:
-        raise HTTPException(status_code=400, detail="Cannot analyze empty file.")
-    if len(contents) > 20 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File size exceeds 20MB limit.")
-
-    filename = file.filename or "carrier.png"
+    contents = await read_upload(file, IMAGES, max_mb=20)
+    filename = safe_filename(file.filename, "carrier.png")
     result = ForensicsEngine.screen_steganography(contents, filename)
     return StegoScanResponse(
         filename=filename,
@@ -964,7 +968,7 @@ async def scan_steganography_carrier(
 @router.post("/steganography/demo-embed")
 async def run_defense_steganography_demonstration(
     payload: StegoDemoRequest,
-    current_user: User = Depends(investigator_guard)
+    current_user: User = Depends(stego_tools_guard)
 ):
     """
     Demonstrates hiding a harmless text payload into an isolated test copy of an image carrier
@@ -975,7 +979,7 @@ async def run_defense_steganography_demonstration(
 
 @router.get("/steganography/fixtures")
 async def list_steganography_fixtures(
-    current_user: User = Depends(investigator_guard)
+    current_user: User = Depends(stego_tools_guard)
 ):
     """Returns catalog of 5 ground-truth steganography test fixtures."""
     from backend.app.services.steganography_service import SteganographyService
@@ -994,7 +998,7 @@ async def list_steganography_fixtures(
 @router.get("/steganography/fixtures/{fixture_id}/scan")
 async def scan_steganography_fixture(
     fixture_id: str,
-    current_user: User = Depends(investigator_guard)
+    current_user: User = Depends(stego_tools_guard)
 ):
     """Scans one of the 5 ground-truth test fixtures directly and returns forensic analysis."""
     from backend.app.services.steganography_service import SteganographyService
@@ -1026,7 +1030,7 @@ async def scan_steganography_fixture(
 async def attach_logs_to_incident(
     payload: AttachLogToIncidentRequest,
     request: Request = None,
-    current_user: User = Depends(defense_guard),
+    current_user: User = Depends(monitoring_guard),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = select(Incident).where(Incident.id == payload.incident_id)
@@ -1041,7 +1045,7 @@ async def attach_logs_to_incident(
         incident.raw_logs = payload.raw_logs
 
     existing_iocs = json.loads(incident.parsed_iocs_json or "[]")
-    new_iocs = payload.parsed_analysis.get("iocs_detected", [])
+    new_iocs = payload.parsed_analysis.iocs_detected
     seen = {f"{i.get('type')}:{i.get('value')}" for i in existing_iocs}
     for i in new_iocs:
         key = f"{i.get('type')}:{i.get('value')}"
@@ -1064,3 +1068,4 @@ async def attach_logs_to_incident(
     )
 
     return incident.to_dict()
+

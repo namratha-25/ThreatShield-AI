@@ -1,0 +1,228 @@
+/* Live Scam Room. The phone stays dark in both site themes. All classes are prefixed .srm */
+
+.srm {
+  --ink: #0c1210;
+  --panel: #16201b;
+  --bubble: #202d26;
+  --mine: #2c5a40;
+  --line: #2f3f36;
+  --text: #edf4ef;
+  --muted: #a5b8ab;
+  --danger: #ff8378;
+  --danger-deep: #b3261e;
+  --amber: #f5bd58;
+  --good: #7ddc9c;
+  --ray: #7de6da;
+  width: 100%;
+  max-width: 400px;
+  min-width: 0;
+  margin: 0 auto;
+  font-family: 'Inter', 'Noto Sans Telugu', 'Noto Sans Devanagari', 'Nirmala UI', system-ui, sans-serif;
+}
+.srm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.srm-head h3 { font-size: 18px; font-weight: 800; color: var(--text-heading); line-height: 1.3; }
+.srm-tools { display: flex; gap: 6px; flex-shrink: 0; }
+.srm-tool {
+  min-width: 44px; height: 44px; padding: 0 10px; border-radius: 12px;
+  border: 1px solid var(--border-shield-strong); color: var(--text-heading); background: var(--bg-card);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
+}
+.srm button:focus-visible, .srm a:focus-visible, .srm [role='button']:focus-visible,
+.srm select:focus-visible, .srm textarea:focus-visible { outline: 3px solid var(--ray); outline-offset: 2px; }
+.srm .srm-tool:focus-visible { outline-color: var(--accent-primary); }
+
+/* Phone */
+.srm-phone {
+  position: relative; height: 660px; max-height: calc(100vh - 24px); min-height: 540px;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--ink); color: var(--text);
+  border: 8px solid #050807; border-radius: 38px;
+  box-shadow: 0 0 0 1px var(--line), 0 24px 48px -24px rgba(0, 0, 0, 0.55);
+}
+.srm-phone.is-loss { animation: srm-shake 0.45s ease-in-out; }
+.srm-status {
+  display: flex; justify-content: space-between; gap: 8px; padding: 9px 20px 7px;
+  font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.srm-progress { display: flex; gap: 4px; padding: 0 18px 8px; }
+.srm-progress i { flex: 1; height: 3px; border-radius: 2px; background: var(--line); }
+.srm-progress i.done { background: var(--good); }
+.srm-progress i.wrong { background: var(--danger); }
+.srm-progress i.here { background: var(--text); }
+.srm-screen { flex: 1; min-height: 0; display: flex; flex-direction: column; animation: srm-fade 0.25s ease-out both; }
+.srm-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 16px; overscroll-behavior: contain; }
+.srm-title { font-size: 23px; font-weight: 800; line-height: 1.3; outline: none; }
+.srm-body { font-size: 15px; line-height: 1.6; }
+.srm-note { font-size: 13px; line-height: 1.55; color: var(--muted); }
+.srm-stack { display: flex; flex-direction: column; gap: 14px; }
+.srm-center { justify-content: center; min-height: 100%; }
+
+.srm-btn {
+  min-height: 48px; width: 100%; padding: 10px 14px; border-radius: 14px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 15px; font-weight: 700; line-height: 1.25; text-align: center;
+  border: 1px solid var(--line); background: var(--panel); color: var(--text);
+  transition: background-color 0.15s, transform 0.1s;
+}
+.srm-btn svg { flex: none; }
+.srm-btn:hover:not(:disabled) { background: var(--bubble); }
+.srm-btn:active:not(:disabled) { transform: scale(0.98); }
+.srm-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.srm-btn.primary { background: var(--text); color: var(--ink); border-color: var(--text); }
+.srm-btn.primary:hover:not(:disabled) { background: #fff; }
+.srm-btn.danger, .srm-btn.danger:hover { background: var(--danger-deep); border-color: var(--danger-deep); color: #fff; }
+.srm-foot { padding: 12px 14px 16px; border-top: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; gap: 8px; }
+.srm-foot .srm-btn:not(.primary) { background: var(--bubble); }
+
+/* Telugu stacks vowel signs and conjuncts, so lines need more room. */
+.srm:lang(te) .srm-title, .srm:lang(te) .srm-btn { line-height: 1.5; }
+
+/* Lock screen */
+.srm-banner {
+  width: 100%; text-align: left; display: flex; gap: 12px; align-items: center; padding: 14px;
+  background: var(--bubble); border: 1px solid var(--line); border-radius: 18px;
+  animation: srm-drop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.1) 0.25s both;
+}
+.srm-banner strong { display: block; font-size: 14px; overflow-wrap: anywhere; }
+.srm-banner-text { display: block; font-size: 14px; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
+.srm-avatar {
+  flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--line); color: var(--text); font-weight: 800; font-size: 16px;
+}
+
+/* Chat */
+.srm-contact { display: flex; align-items: center; gap: 10px; padding: 8px 14px 10px; border-bottom: 1px solid var(--line); }
+.srm-contact > div:nth-child(2) { flex: 1; min-width: 0; }
+.srm-contact strong { display: block; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.srm-contact small { font-size: 12px; color: var(--muted); }
+.srm-balance { text-align: right; font-size: 12px; color: var(--muted); }
+.srm-balance b { display: block; font-size: 14px; color: var(--text); font-variant-numeric: tabular-nums; }
+.srm-chat { display: flex; flex-direction: column; gap: 10px; }
+.srm-msg {
+  max-width: 88%; align-self: flex-start; padding: 10px 13px; border-radius: 4px 16px 16px 16px;
+  background: var(--bubble); font-size: 15px; line-height: 1.7; overflow-wrap: anywhere;
+  animation: srm-pop 0.25s ease-out both; transform-origin: left top;
+}
+.srm-msg.mine { align-self: flex-end; background: var(--mine); border-radius: 16px 4px 16px 16px; transform-origin: right top; }
+.srm-sys {
+  align-self: center; font-size: 13px; color: var(--muted); text-align: center; padding: 6px 12px;
+  border: 1px solid var(--line); border-radius: 12px; animation: srm-pop 0.25s ease-out both;
+}
+.srm-typing { display: inline-flex; gap: 5px; align-items: center; min-height: 40px; }
+.srm-typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: srm-bounce 1s infinite; }
+.srm-typing i:nth-child(2) { animation-delay: 0.15s; }
+.srm-typing i:nth-child(3) { animation-delay: 0.3s; }
+.srm-tap { cursor: pointer; border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 2px 0; }
+@media (hover: hover) { .srm-tap:hover { background: rgba(255, 255, 255, 0.1); } }
+.srm-tap[aria-pressed='true'] { background: var(--amber); color: #1b1300; }
+.srm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.srm-actions .wide { grid-column: 1 / -1; }
+
+/* Money flow */
+.srm-flow { align-items: center; justify-content: center; gap: 26px; padding: 20px; text-align: center; }
+.srm-flow.bad { background: radial-gradient(circle at 50% 45%, rgba(179, 38, 30, 0.42), transparent 68%); }
+.srm-track { position: relative; width: 100%; display: flex; justify-content: space-between; align-items: flex-start; }
+.srm-track::before { content: ''; position: absolute; left: 70px; right: 70px; top: 28px; border-top: 2px dashed var(--muted); }
+.srm-party { width: 84px; font-size: 13px; font-weight: 700; line-height: 1.35; z-index: 1; }
+.srm-party div { width: 56px; height: 56px; margin: 0 auto 6px; border-radius: 50%; display: grid; place-items: center; background: var(--bubble); border: 2px solid var(--line); }
+.srm-flow.bad .srm-party:last-child div { border-color: var(--danger); color: var(--danger); animation: srm-pulse 0.5s 0.7s 4 alternate; }
+.srm-flow.good .srm-party:last-child div { border-color: var(--good); color: var(--good); }
+.srm-coin {
+  position: absolute; top: 15px; left: 60px; width: 27px; height: 27px; border-radius: 50%; opacity: 0;
+  display: grid; place-items: center; font-size: 14px; font-weight: 800; background: var(--amber); color: #2a1c00;
+  animation: srm-fly 1s cubic-bezier(0.45, 0, 0.6, 1) both;
+}
+.srm-big { font-size: 36px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+
+/* Result */
+.srm-verdict { border-radius: 18px; padding: 16px; border: 1px solid var(--line); background: var(--panel); }
+.srm-verdict.good { border-color: var(--good); }
+.srm-verdict.good .srm-title { color: var(--good); }
+.srm-verdict.bad { border-color: var(--danger); }
+.srm-verdict.bad .srm-title { color: var(--danger); }
+.srm-verdict.warn { border-color: var(--amber); }
+.srm-verdict.warn .srm-title { color: var(--amber); }
+.srm-points { font-size: 16px; font-weight: 800; }
+
+/* X-ray */
+.srm-xray { position: relative; }
+.srm-xray .srm-msg { background: #10201d; border: 1px solid #28514b; max-width: 100%; }
+.srm-beam {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 2; overflow: hidden;
+  animation: srm-beam-on 1.5s linear both;
+}
+.srm-beam::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 90px;
+  background: linear-gradient(to bottom, transparent, rgba(125, 230, 218, 0.28)); border-bottom: 2px solid var(--ray);
+  animation: srm-beam 1.5s linear both;
+}
+.srm-mark {
+  background: var(--danger); color: #240503; border-radius: 4px; padding: 2px 3px; font-weight: 700;
+  box-decoration-break: clone; -webkit-box-decoration-break: clone; animation: srm-burn 0.45s ease-out both;
+}
+.srm-mark sup { font-size: 11px; font-weight: 800; margin-left: 3px; }
+.srm-why { list-style: none; margin: 8px 0 4px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.srm-why li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; animation: srm-fade 0.4s ease-out both; }
+.srm-why li > b { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--danger); color: #240503; }
+.srm-why small { display: block; font-size: 12px; font-weight: 700; color: var(--amber); }
+.srm-why small.hit { color: var(--good); }
+.srm-signs { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.srm-signs li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; font-size: 14px; line-height: 1.55; }
+.srm-signs svg { color: var(--good); margin-top: 3px; }
+
+/* Real-message checker */
+.srm-input {
+  width: 100%; min-height: 120px; resize: vertical; border-radius: 14px; padding: 12px; font-size: 16px; line-height: 1.5;
+  background: var(--panel); color: var(--text); border: 1px solid #66796d;
+}
+.srm-input::placeholder { color: var(--muted); }
+.srm-error { font-size: 14px; color: var(--danger); line-height: 1.5; }
+.srm-scan-text { white-space: pre-wrap; }
+
+/* Golden hour */
+.srm-golden { border-radius: 18px; padding: 16px; background: #241a08; border: 1px solid #7a5a1d; display: flex; flex-direction: column; gap: 12px; }
+.srm-golden h4 { font-size: 17px; font-weight: 800; color: var(--amber); }
+.srm-clock { display: flex; align-items: center; gap: 14px; }
+.srm-ring {
+  flex: none; width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(closest-side, #241a08 84%, transparent 85%), conic-gradient(var(--amber) calc(var(--left) * 1%), #4d3a17 0);
+  font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.srm-clock label { flex: 1; min-width: 0; font-size: 13px; line-height: 1.45; }
+.srm-clock select {
+  display: block; width: 100%; min-height: 44px; margin-top: 6px; padding: 0 8px; border-radius: 10px;
+  background: var(--ink); color: var(--text); border: 1px solid #8f743b; font-size: 14px;
+}
+.srm-act { text-align: left; justify-content: flex-start; }
+.srm-act small { display: block; font-size: 12px; font-weight: 500; }
+
+@keyframes srm-fade { from { opacity: 0; } }
+@keyframes srm-pop { from { opacity: 0; transform: scale(0.9) translateY(6px); } }
+@keyframes srm-drop { from { opacity: 0; transform: translateY(-60px); } }
+@keyframes srm-bounce { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-5px); } }
+@keyframes srm-fly {
+  0% { opacity: 0; left: 60px; transform: translateY(0); }
+  15% { opacity: 1; }
+  50% { transform: translateY(-26px); }
+  85% { opacity: 1; }
+  100% { opacity: 0; left: calc(100% - 87px); transform: translateY(0); }
+}
+@keyframes srm-pulse { to { transform: scale(1.12); } }
+@keyframes srm-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@keyframes srm-beam-on { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes srm-beam { from { top: -90px; } to { top: 100%; } }
+@keyframes srm-burn { from { background: var(--ray); } }
+
+@media (max-width: 420px) {
+  .srm-phone { border-width: 4px; border-radius: 28px; }
+  .srm-scroll { padding: 14px 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .srm *, .srm *::before, .srm *::after, .srm .srm-phone {
+    animation: none !important;
+    transition: none !important;
+  }
+  /* The dashed line, labels and amounts still tell the money-flow story. */
+  .srm-coin, .srm-beam { display: none; }
+}

@@ -4,6 +4,7 @@ import time
 from datetime import timedelta
 from httpx import AsyncClient, ASGITransport
 from backend.app.main import app
+from backend.tests.test_r2_demo_flow import pdf_text
 from backend.app.core.security import create_access_token
 
 
@@ -54,7 +55,7 @@ async def test_df_lab_report_pdf_download_bearer_and_query_token():
         assert res_bearer.status_code == 200
         assert "application/pdf" in res_bearer.headers.get("content-type", "")
         assert res_bearer.content.startswith(b"%PDF-1.4")
-        assert b"DIGITAL FORENSIC EXAMINATION REPORT" in res_bearer.content
+        assert "Digitalforensicexaminationreport" in pdf_text(res_bearer.content)
         assert "attachment" in res_bearer.headers.get("content-disposition", "")
 
         # 2. Test query parameter ?token= download
@@ -80,12 +81,21 @@ async def test_steganography_pdf_and_payload_downloads():
         token = login_res.json()["access_token"]
         headers = {"Authorization": f"Bearer {token}"}
 
-        # Get list of investigations
+        # Create this test's own investigation from a demo fixture with an extractable
+        # payload, so the test does not depend on data left by other tests or runs.
+        analyze_res = await client.post(
+            "/api/steganography/demo-fixtures/fixture_lsb_encoded/analyze", headers=headers
+        )
+        assert analyze_res.status_code == 200, f"Analysis failed: {analyze_res.text}"
+        inv = analyze_res.json()["investigation"]
+        assert inv["payload_extraction"]["extracted"] is True
+        inv_id = inv["id"]
+
+        # The new investigation must appear in the analyst's list
         invs_res = await client.get("/api/steganography/investigations", headers=headers)
         assert invs_res.status_code == 200
         inv_list = invs_res.json()["investigations"]
-        assert len(inv_list) > 0
-        inv_id = inv_list[0]["id"]
+        assert any(i["id"] == inv_id for i in inv_list)
 
         # 1. Download Judicial PDF Dossier via Bearer
         pdf_res = await client.get(f"/api/steganography/investigations/{inv_id}/report/pdf", headers=headers)

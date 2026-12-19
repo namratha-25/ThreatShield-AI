@@ -1,225 +1,206 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Network, Share2 } from 'lucide-react';
-import { Badge } from '../ui/Badge';
 
-interface Node {
+import { apiRequest } from '../../api/client';
+import { Badge } from '../ui/Badge';
+import { useLabel } from '../../i18n';
+
+type EntityType = 'phone' | 'upi_id' | 'url' | 'file_hash';
+
+interface GraphNode {
   id: string;
   label: string;
-  type: string;
-  severity?: string;
-  confidence?: number;
+  type: EntityType | 'case';
+  title?: string;
 }
 
-interface Edge {
-  source: string;
-  target: string;
-  relation: string;
+interface GraphEdge {
+  source: string; // entity
+  target: string; // case
+  found_in: string[];
 }
 
-interface Correlation {
-  ioc_type: string;
-  indicator: string;
-  confidence_score: number;
-  syndicate_cluster: string;
-  linked_cases: string[];
-  summary: string;
+interface LinkAnalysis {
+  case_number: string | null;
+  total_shared_entities: number;
+  graph: { nodes: GraphNode[]; edges: GraphEdge[] };
+  correlations: { type: EntityType; value: string; linked_cases: string[] }[];
+}
+
+const TYPE_NAMES: Record<EntityType, string> = {
+  phone: 'Phone', upi_id: 'UPI ID', url: 'Link', file_hash: 'Same file',
+};
+const FILTERS = ['all', 'phone', 'upi_id', 'url', 'file_hash'] as const;
+
+const WIDTH = 640;
+const ROW = 56;
+const short = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
+function Graph({ nodes, edges, selected, onSelect }: {
+  nodes: GraphNode[]; edges: GraphEdge[]; selected: string | null; onSelect: (id: string) => void;
+}) {
+  const label = useLabel();
+  const { t } = useTranslation();
+  const cases = nodes.filter(n => n.type === 'case');
+  const entities = nodes.filter(n => n.type !== 'case');
+  const height = Math.max(cases.length, entities.length) * ROW + 16;
+  const place = (list: GraphNode[], x: number) =>
+    list.map((n, i) => [n.id, { x, y: (height / (list.length + 1)) * (i + 1) }] as const);
+  const at = new Map([...place(cases, 110), ...place(entities, WIDTH - 150)]);
+
+  return (
+    <div className="overflow-auto max-h-[32rem] rounded-lg bg-secondaryBg/40 border border-shieldBorder">
+      <svg width="100%" viewBox={`0 0 ${WIDTH} ${height}`} className="min-w-[560px]" role="group" aria-label={t('cross.casesOnTheLeftWhatThey')}>
+        {edges.map(e => {
+          const from = at.get(e.target), to = at.get(e.source);
+          if (!from || !to) return null;
+          const active = selected === e.source || selected === e.target;
+          return <line key={`${e.source} ${e.target}`} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
+            stroke="#526D50" strokeWidth={active ? 3 : 1.5} opacity={selected && !active ? 0.25 : 1} />;
+        })}
+        {nodes.map(n => {
+          const p = at.get(n.id)!;
+          const isCase = n.type === 'case';
+          const half = isCase ? 80 : 130;
+          return (
+            <g key={n.id} transform={`translate(${p.x}, ${p.y})`} className="cursor-pointer" role="button" tabIndex={0}
+              aria-pressed={selected === n.id}
+              aria-label={`${n.type === 'case' ? t('cross.case') : TYPE_NAMES[n.type]} ${n.label}`}
+              onClick={() => onSelect(n.id)}
+              onKeyDown={ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onSelect(n.id); } }}>
+              <rect x={-half} y={-19} width={half * 2} height={38} rx={8} strokeWidth={selected === n.id ? 3 : 1.5}
+                stroke="#526D50" fill={isCase ? '#344C38' : '#DCE5D4'} />
+              <text textAnchor="middle" dy={isCase ? 4 : -3} fontSize={isCase ? 12 : 10} fontWeight="bold" fill={isCase ? '#FFFFFF' : '#3D5A45'}>
+                {n.type === 'case' ? short(n.label, 22) : label(TYPE_NAMES[n.type])}
+              </text>
+              {!isCase && <text textAnchor="middle" dy={11} fontSize={12} fontWeight="600" fill="#26392D">{short(n.label, 34)}</text>}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
 }
 
 export const CrossCaseIntelligenceView: React.FC<{ activeCaseId?: string }> = ({ activeCaseId }) => {
-  const [data, setData] = useState<{ graph: { nodes: Node[]; edges: Edge[] }; correlations: Correlation[] } | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [selectedNode, setSelectedNode] = useState<Node | null>(null);
-  const [filterType, setFilterType] = useState<string>('all');
+  const label = useLabel();
+  const { t } = useTranslation();
+  const [data, setData] = useState<LinkAnalysis | null>(null);
+  const [error, setError] = useState('');
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all');
+  const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchCorrelations = async () => {
-      try {
-        const token = localStorage.getItem('token');
-        const res = await fetch('/api/intelligence/correlations', {
-          headers: token ? { Authorization: `Bearer ${token}` } : {}
-        });
-        if (res.ok) {
-          const json = await res.json();
-          setData(json);
-        }
-      } catch (err) {
-        console.error('Failed to load correlations', err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchCorrelations();
+    let current = true;
+    setData(null);
+    setError('');
+    setSelected(null);
+    const query = activeCaseId ? `?case_id=${encodeURIComponent(activeCaseId)}` : '';
+    apiRequest<LinkAnalysis>(`/intelligence/correlations${query}`)
+      .then(answer => { if (current) setData(answer); })
+      .catch(err => { if (current) setError(err instanceof Error ? err.message : t('cross.theLinksCouldNotBeLoaded')); });
+    return () => { current = false; };
   }, [activeCaseId]);
 
-  if (isLoading) {
+  if (error) {
+    return <p role="alert" className="rounded-lg border border-statusRedBorder bg-statusRedBg text-statusRedText p-4 text-sm">{error}</p>;
+  }
+  if (!data) {
     return (
-      <div className="p-8 text-center bg-cardBg border border-shieldBorder rounded-xl space-y-3">
+      <div className="p-8 text-center bg-cardBg border border-shieldBorder rounded-xl space-y-3" role="status">
         <div className="w-8 h-8 mx-auto border-2 border-electricCyan/30 border-t-electricCyan rounded-full animate-spin" />
-        <p className="text-xs text-secondaryText font-medium">Computing multi-tenant IOC correlations across regional crime registries...</p>
+        <p className="text-sm text-secondaryText">{t('cross.lookingForLinksBetweenCases')}</p>
       </div>
     );
   }
 
-  const correlations = data?.correlations || [];
-  const nodeCount = data?.graph?.nodes?.length || 0;
-  const edgeCount = data?.graph?.edges?.length || 0;
-
-  const filteredCorrelations = filterType === 'all'
-    ? correlations
-    : correlations.filter(c => c.ioc_type.toLowerCase() === filterType.toLowerCase());
+  const correlations = data.correlations.filter(c => filter === 'all' || c.type === filter);
+  const shownEntities = new Set(correlations.map(c => `${c.type}:${c.value}`));
+  const edges = data.graph.edges.filter(e => shownEntities.has(e.source));
+  const shownCases = new Set(edges.map(e => e.target));
+  const nodes = data.graph.nodes.filter(n => shownEntities.has(n.id) || shownCases.has(n.id));
+  const node = nodes.find(n => n.id === selected);
+  const labels = new Map(data.graph.nodes.map(n => [n.id, n.label]));
 
   return (
     <div className="space-y-6">
-
-      {/* Top Banner */}
-      <div className="p-5 rounded-xl bg-gradient-to-r from-secondaryBg/80 to-cardBg border border-shieldBorder shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-5 rounded-xl bg-cardBg border border-shieldBorder shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-lg bg-electricCyan/10 border border-electricCyan/20 text-electricCyan">
-            <Network className="w-6 h-6" />
+            <Network className="w-6 h-6" aria-hidden="true" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-primaryText">Cross-Case Intelligence Network</h3>
-              <Badge variant="cyan">Syndicate Detected</Badge>
-            </div>
-            <p className="text-xs text-secondaryText mt-0.5">
-              Correlates shared UPI VPAs, C2 IP addresses, file hashes, and fraud domains across active investigations ({nodeCount} entities, {edgeCount} linkages mapped)
+            <h3 className="text-base font-bold text-primaryText">{t('cross.crossCaseLinks')}</h3>
+            <p className="text-sm text-secondaryText mt-0.5">
+              {data.case_number
+                ? t('cross.itemSInAlsoAppearIn', { total_shared_entities: data.total_shared_entities, case_number: data.case_number })
+                : t('cross.itemSAppearInMoreThan', { total_shared_entities: data.total_shared_entities })}
+              {data.total_shared_entities > data.correlations.length && t('cross.theMostSharedAreShown', { count: data.correlations.length })}
             </p>
           </div>
         </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-secondaryText">Filter:</span>
-          {['all', 'vpa', 'ip', 'domain'].map((t) => (
-            <button
-              key={t}
-              onClick={() => setFilterType(t)}
-              className={`px-2.5 py-1 text-xs font-semibold rounded-lg capitalize transition ${
-                filterType === t
-                  ? 'bg-electricCyan text-white shadow-xs'
+        <div className="flex items-center gap-2 flex-wrap" role="group" aria-label={t('cross.filterByType')}>
+          {FILTERS.map(type => (
+            <button key={type} type="button" aria-pressed={filter === type} onClick={() => { setFilter(type); setSelected(null); }}
+              className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition ${
+                filter === type
+                  ? 'bg-[#344C38] dark:bg-[#415746] text-white'
                   : 'bg-secondaryBg text-secondaryText hover:text-primaryText border border-shieldBorder'
-              }`}
-            >
-              {t}
+              }`}>
+              {type === 'all' ? t('cross.all') : label(TYPE_NAMES[type])}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Visual Relationship Graph (Canvas / SVG Visualization) */}
-      <div className="bg-cardBg border border-shieldBorder rounded-xl p-5 shadow-sm space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Share2 className="w-4 h-4 text-electricCyan" />
-            <h4 className="text-sm font-bold text-primaryText">Relationship Topology Graph</h4>
-          </div>
-          <span className="text-[11px] text-secondaryText">Interactive node inspection</span>
-        </div>
-
-        {/* SVG Graph View */}
-        <div className="relative w-full h-72 rounded-lg bg-secondaryBg/40 border border-shieldBorder overflow-hidden flex items-center justify-center p-4">
-          <svg className="w-full h-full" viewBox="0 0 600 240">
-            {/* Draw Relationship Lines */}
-            <line x1="120" y1="120" x2="300" y2="60" stroke="var(--color-shieldBorder, #D5DCCF)" strokeWidth="2" strokeDasharray="4" />
-            <line x1="120" y1="120" x2="300" y2="120" stroke="var(--color-shieldBorder, #D5DCCF)" strokeWidth="2" />
-            <line x1="120" y1="120" x2="300" y2="180" stroke="var(--color-shieldBorder, #D5DCCF)" strokeWidth="2" strokeDasharray="4" />
-            <line x1="480" y1="120" x2="300" y2="60" stroke="var(--color-shieldBorder, #D5DCCF)" strokeWidth="2" />
-            <line x1="480" y1="120" x2="300" y2="120" stroke="var(--color-shieldBorder, #D5DCCF)" strokeWidth="2" />
-
-            {/* Left Case Node: CAS-2026-7820 */}
-            <g transform="translate(120, 120)" className="cursor-pointer" onClick={() => setSelectedNode({ id: 'CAS-2026-7820', label: 'Operation Apex Phish (CAS-2026-7820)', type: 'case' })}>
-              <circle r="28" fill="#526D50" className="hover:opacity-90 transition-opacity" />
-              <text textAnchor="middle" dy="4" fill="#FFFFFF" fontSize="10" fontWeight="bold">CAS-7820</text>
-              <text textAnchor="middle" dy="42" fill="var(--color-primaryText, #26392D)" fontSize="10" fontWeight="bold">Operation Apex</text>
-            </g>
-
-            {/* Middle Shared IOC 1: VPA quickrefunder99@okaxis */}
-            <g transform="translate(300, 60)" className="cursor-pointer" onClick={() => setSelectedNode({ id: 'quickrefunder99@okaxis', label: 'UPI VPA: quickrefunder99@okaxis', type: 'vpa', confidence: 0.96 })}>
-              <rect x="-65" y="-16" width="130" height="32" rx="8" fill="#DCE5D4" stroke="#526D50" strokeWidth="1.5" />
-              <text textAnchor="middle" dy="4" fill="#26392D" fontSize="10" fontWeight="600">VPA: quickrefunder99</text>
-              <text textAnchor="middle" dy="28" fill="#526D50" fontSize="9" fontWeight="bold">96% Match</text>
-            </g>
-
-            {/* Middle Shared IOC 2: IP 198.51.100.24 */}
-            <g transform="translate(300, 120)" className="cursor-pointer" onClick={() => setSelectedNode({ id: '198.51.100.24', label: 'C2 IP: 198.51.100.24', type: 'ip', confidence: 0.92 })}>
-              <rect x="-55" y="-16" width="110" height="32" rx="8" fill="#DCE5D4" stroke="#526D50" strokeWidth="1.5" />
-              <text textAnchor="middle" dy="4" fill="#26392D" fontSize="10" fontWeight="600">IP: 198.51.100.24</text>
-              <text textAnchor="middle" dy="28" fill="#526D50" fontSize="9" fontWeight="bold">92% Match</text>
-            </g>
-
-            {/* Middle Shared IOC 3: Domain secure-apex-login.com */}
-            <g transform="translate(300, 180)" className="cursor-pointer" onClick={() => setSelectedNode({ id: 'secure-apex-login.com', label: 'Domain: secure-apex-login.com', type: 'domain', confidence: 0.89 })}>
-              <rect x="-65" y="-16" width="130" height="32" rx="8" fill="#DCE5D4" stroke="#526D50" strokeWidth="1.5" />
-              <text textAnchor="middle" dy="4" fill="#26392D" fontSize="10" fontWeight="600">secure-apex-login.com</text>
-              <text textAnchor="middle" dy="28" fill="#526D50" fontSize="9" fontWeight="bold">89% Match</text>
-            </g>
-
-            {/* Right Case Node: CAS-2026-9014 (ShadowVault) */}
-            <g transform="translate(480, 120)" className="cursor-pointer" onClick={() => setSelectedNode({ id: 'CAS-2026-9014', label: 'Operation ShadowVault (CAS-2026-9014)', type: 'case' })}>
-              <circle r="28" fill="#26392D" className="hover:opacity-90 transition-opacity" />
-              <text textAnchor="middle" dy="4" fill="#FFFFFF" fontSize="10" fontWeight="bold">CAS-9014</text>
-              <text textAnchor="middle" dy="42" fill="var(--color-primaryText, #26392D)" fontSize="10" fontWeight="bold">ShadowVault</text>
-            </g>
-          </svg>
-        </div>
-
-        {selectedNode && (
-          <div className="p-3 rounded-lg bg-secondaryBg border border-shieldBorder flex items-center justify-between text-xs animate-fade-in">
+      {correlations.length === 0 ? (
+        <p className="p-8 text-center bg-cardBg border border-shieldBorder rounded-xl text-sm text-secondaryText">
+          {filter === 'all'
+            ? t('cross.noSharedPhoneNumbersUpiIds')
+            : t('cross.noSharedItemsOfTypeWere', { filter: label(TYPE_NAMES[filter]) })}
+        </p>
+      ) : (
+        <>
+          <div className="bg-cardBg border border-shieldBorder rounded-xl p-5 shadow-sm space-y-3">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-primaryText">Selected Entity:</span>
-              <span className="font-mono text-electricCyan font-semibold">{selectedNode.label}</span>
-              {selectedNode.confidence && (
-                <Badge variant="cyan">{Math.round(selectedNode.confidence * 100)}% Link Confidence</Badge>
+              <Share2 className="w-4 h-4 text-electricCyan" aria-hidden="true" />
+              <h4 className="text-sm font-bold text-primaryText">{t('cross.linkGraph')}</h4>
+            </div>
+            <Graph nodes={nodes} edges={edges} selected={selected} onSelect={id => setSelected(id === selected ? null : id)} />
+            <div aria-live="polite">
+              {node && (
+                <div className="p-3 rounded-lg bg-secondaryBg border border-shieldBorder text-sm text-primaryText space-y-1">
+                  <p className="font-semibold break-all">{node.label}{node.title && ` – ${node.title}`}</p>
+                  <ul className="text-secondaryText space-y-0.5">
+                    {edges.filter(e => e.source === node.id || e.target === node.id).map(e => (
+                      <li key={`${e.source} ${e.target}`} className="break-all">
+                        {t('cross.foundIn', { source: labels.get(e.source === node.id ? e.target : e.source), found_in: e.found_in.join(', ') })}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </div>
-            <button
-              onClick={() => setSelectedNode(null)}
-              className="text-[11px] text-secondaryText hover:text-primaryText underline"
-            >
-              Clear
-            </button>
+            <p className="text-xs text-secondaryText">{t('cross.aSharedItemIsALead')}</p>
           </div>
-        )}
-      </div>
 
-      {/* Syndicate Correlation Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {filteredCorrelations.map((c, i) => (
-          <div key={i} className="bg-cardBg border border-shieldBorder rounded-xl p-4 shadow-sm space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-secondaryBg text-primaryText border border-shieldBorder">
-                {c.ioc_type}
-              </span>
-              <Badge variant={c.confidence_score >= 0.9 ? 'cyan' : 'warning'}>
-                {Math.round(c.confidence_score * 100)}% Correlation
-              </Badge>
-            </div>
-
-            <div className="text-xs font-bold text-primaryText font-mono break-all">
-              {c.indicator}
-            </div>
-
-            <p className="text-[11px] text-secondaryText leading-relaxed">
-              {c.summary}
-            </p>
-
-            <div className="pt-2 border-t border-shieldBorder flex items-center justify-between text-[11px]">
-              <span className="text-secondaryText font-medium">Syndicate Cluster:</span>
-              <span className="font-semibold text-primaryText">{c.syndicate_cluster}</span>
-            </div>
-
-            <div className="flex items-center gap-1.5 flex-wrap pt-1">
-              <span className="text-[10px] text-secondaryText">Linked Cases:</span>
-              {c.linked_cases.map((cs) => (
-                <span key={cs} className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-secondaryBg text-electricCyan border border-shieldBorder">
-                  {cs}
-                </span>
-              ))}
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {correlations.map(c => (
+              <div key={`${c.type}:${c.value}`} className="bg-cardBg border border-shieldBorder rounded-xl p-4 shadow-sm space-y-2">
+                <Badge variant="cyan">{label(TYPE_NAMES[c.type])}</Badge>
+                <p className="text-sm font-bold text-primaryText font-mono break-all">{c.value}</p>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs text-secondaryText">{t('cross.inCases', { count: c.linked_cases.length })}</span>
+                  {c.linked_cases.map(number => (
+                    <span key={number} className="text-xs font-mono font-semibold px-1.5 py-0.5 rounded bg-secondaryBg text-primaryText border border-shieldBorder">{number}</span>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </>
+      )}
     </div>
   );
 };

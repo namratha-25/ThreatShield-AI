@@ -1,15 +1,15 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, List
 
 class UserLogin(BaseModel):
-    email: str
-    password: str
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=200)
 
 class UserCreate(BaseModel):
     email: str
     password: str
     full_name: str
-    role: str = "public_safety"
+    role: str = "citizen"
 
 class UserResponse(BaseModel):
     id: str
@@ -21,6 +21,7 @@ class UserResponse(BaseModel):
     department: Optional[str] = None
     designation: Optional[str] = None
     specialization: Optional[str] = None
+    language: Optional[str] = None
     permissions: List[str] = []
     assigned_cases_count: Optional[int] = 0
     assigned_cases: Optional[List[dict]] = []

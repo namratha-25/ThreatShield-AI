@@ -26,8 +26,11 @@ async def test_citizen_complaint_and_privacy_filter():
         ref_id = data["reference_id"]
         assert ref_id.startswith("CMP-2026-")
 
-        # 2. Public tracking of the complaint
-        res_track = await client.get(f"/api/complaints/{ref_id}")
+        # 2. The complainant logs in with the same mobile number and reads the complaint
+        assert (await client.get(f"/api/complaints/{ref_id}")).status_code == 401
+        res_owner = await client.post("/api/auth/demo-login", json={"role": "citizen_9823456789"})
+        owner = {"Authorization": f"Bearer {res_owner.json()['access_token']}"}
+        res_track = await client.get(f"/api/complaints/{ref_id}", headers=owner)
         assert res_track.status_code == 200
         track_data = res_track.json()
         assert track_data["victim_name"] == "Priya Patel"
@@ -52,8 +55,8 @@ async def test_citizen_complaint_and_privacy_filter():
             json={"sender_name": "Investigator Alex", "message": "INTERNAL: Suspect VPA matches Russian bulletproof hosting cluster.", "is_internal": True}
         )
 
-        # 4. Unauthenticated citizen fetches messages -> internal note MUST be filtered out!
-        res_cit_msgs = await client.get(f"/api/complaints/{ref_id}/messages")
+        # 4. The complainant fetches messages -> internal note MUST be filtered out!
+        res_cit_msgs = await client.get(f"/api/complaints/{ref_id}/messages", headers=owner)
         assert res_cit_msgs.status_code == 200
         cit_data = res_cit_msgs.json()
         assert cit_data["is_investigator_view"] is False
@@ -151,7 +154,8 @@ async def test_contextual_ai_assistant_and_narrative():
         assert "citations" in ai_data
         assert len(ai_data["citations"]) >= 1
         assert "suggested_actions" in ai_data
-        assert ai_data["confidence_score"] > 0.8
+        assert ai_data["evidence_citations_count"] >= 1
+        assert "confidence_score" not in ai_data
 
         # Query executive narrative
         res_nar = await client.get("/api/cases/CAS-2026-7820/narrative", headers=headers)
@@ -177,9 +181,8 @@ async def test_cross_case_intelligence_and_containment():
         assert "nodes" in intel_data["graph"]
         assert "edges" in intel_data["graph"]
         assert "correlations" in intel_data
-        assert len(intel_data["correlations"]) >= 1
-        # Check syndicate cluster
-        assert "Apex Shadow Syndicate" in intel_data["syndicate_cluster_identified"]
+        # Only real links are reported; test_link_analysis.py checks their content
+        assert "CAS-2026-9014" not in res_intel.text and "Apex Shadow Syndicate" not in res_intel.text
 
         # 2. Simulated Containment Action
         contain_payload = {

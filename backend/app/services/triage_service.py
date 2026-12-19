@@ -169,7 +169,7 @@ class TriageService:
                 complaint_reference_id=complaint.reference_id,
                 assigned_investigator="Chief Investigator Alex Mercer",
                 assigned_investigator_name="Chief Investigator Alex Mercer",
-                assigned_by_name="Lead Supervisor Inspector Vikram Rathore",
+                assigned_by_name="Automatic triage",
                 initial_status="Newly Assigned"
             )
             created_case.assigned_investigator_badge = "INV-001"
@@ -223,7 +223,7 @@ class TriageService:
                 complaint_reference_id=complaint.reference_id,
                 assigned_investigator="Senior Forensic Analyst Dr. Elena Vance",
                 assigned_investigator_name="Senior Forensic Analyst Dr. Elena Vance",
-                assigned_by_name="Lead Supervisor Inspector Vikram Rathore",
+                assigned_by_name="Automatic triage",
                 initial_status="Newly Assigned"
             )
             created_case.assigned_investigator_badge = "FOR-001"
@@ -253,7 +253,7 @@ class TriageService:
                 title=created_case.title,
                 case_type="Digital Media & Image Forensics",
                 allegation=complaint.description,
-                investigator_name="Senior Forensic Analyst Dr. Elena Vance",
+                investigator_name=forensics_user.full_name if forensics_user else None,
                 assigned_team="Digital Evidence Unit (DEU-01)",
                 priority="high",
                 current_stage=1,
@@ -268,25 +268,9 @@ class TriageService:
                     "complainant": complaint.victim_name,
                     "contact": complaint.contact_phone or complaint.contact_email or "Not Provided",
                     "financial_loss": complaint.financial_loss_amount,
-                    "incident_date": complaint.incident_date or now_iso[:10],
+                    "incident_date": complaint.incident_date,
                     "priority": "high",
-                    "assigned_investigator": "Senior Forensic Analyst Dr. Elena Vance",
-                    "assigned_team": "Digital Evidence Unit (DEU-01)"
-                }),
-                stage_2_plan_json=json.dumps({
-                    "objectives": [
-                        "Acquire digital media evidence with write-blocking preservation",
-                        "Extract and verify cryptographic hashes (MD5, SHA-256, SHA-512)",
-                        "Analyze EXIF, GPS geotags, and metadata timestamps",
-                        "Screen for steganographic payloads or structural image anomalies",
-                        "Correlate timeline and produce 20-section statutory forensic report"
-                    ],
-                    "evidence_requirements": ["High-resolution original digital files", "Chain of custody log"],
-                    "investigative_questions": [
-                        "Does EXIF metadata substantiate complainant's reported timeline?",
-                        "Are GPS coordinates embedded in media files?",
-                        "Is there evidence of post-capture raster alteration or synthetic generation?"
-                    ]
+                    "assigned_investigator": forensics_user.full_name if forensics_user else None
                 }),
                 stage_3_evidence_ids_json=json.dumps([]),
                 stage_4_integrity_json=json.dumps({"events": [], "overall_status": "PENDING"}),

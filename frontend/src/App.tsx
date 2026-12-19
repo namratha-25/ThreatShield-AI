@@ -4,6 +4,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { Layout } from './components/layout/Layout';
 import { RoleGuard } from './components/layout/RoleGuard';
+import { PORTAL_ROLES } from './types';
 import { PlatformHub } from './pages/PlatformHub';
 import { LoginPage } from './pages/LoginPage';
 import { DefensePortal } from './pages/DefensePortal';
@@ -28,7 +29,7 @@ export const App: React.FC = () => {
             <Route
               path="/defense"
               element={
-                <RoleGuard allowedRoles={['cyber_defense', 'soc_analyst', 'supervisor', 'admin']}>
+                <RoleGuard allowedRoles={PORTAL_ROLES['/defense']}>
                   <DefensePortal />
                 </RoleGuard>
               }
@@ -38,7 +39,7 @@ export const App: React.FC = () => {
             <Route
               path="/forensics"
               element={
-                <RoleGuard allowedRoles={['digital_forensics', 'admin']}>
+                <RoleGuard allowedRoles={PORTAL_ROLES['/forensics']}>
                   <ForensicsPortal />
                 </RoleGuard>
               }
@@ -48,7 +49,7 @@ export const App: React.FC = () => {
             <Route
               path="/steganography"
               element={
-                <RoleGuard allowedRoles={['steganography_analyst', 'digital_forensics', 'cyber_defense', 'supervisor', 'admin']}>
+                <RoleGuard allowedRoles={PORTAL_ROLES['/steganography']}>
                   <SteganographyStudioPage />
                 </RoleGuard>
               }
@@ -61,7 +62,7 @@ export const App: React.FC = () => {
             <Route
               path="/audit"
               element={
-                <RoleGuard allowedRoles={['cyber_defense', 'digital_forensics', 'admin']}>
+                <RoleGuard allowedRoles={PORTAL_ROLES['/audit']}>
                   <AuditPortal />
                 </RoleGuard>
               }

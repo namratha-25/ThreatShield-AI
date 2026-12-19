@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, Role } from '../types';
 import { apiRequest } from '../api/client';
+import { languageAtLogin } from '../i18n';
 
 interface AuthContextType {
   user: User | null;
@@ -9,13 +10,22 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<User>;
   demoLogin: (roleOrBadge: Role | string) => Promise<User>;
-  citizenSendOtp: (mobileNumber: string) => Promise<{ success: boolean; message: string; demo_otp: string }>;
+  citizenSendOtp: (mobileNumber: string) => Promise<{ success: boolean; message: string; demo_otp?: string; demo_mode?: boolean; demo_hint?: string }>;
   citizenVerifyOtp: (mobileNumber: string, otp: string) => Promise<User>;
   logout: () => Promise<void>;
   hasRole: (allowed: Role | Role[]) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+/** Applies the language of the profile, or saves the one in use if it is newer. */
+function syncLanguage(profile: User) {
+  const toSave = languageAtLogin(profile.language);
+  if (toSave) {
+    apiRequest('/auth/me/language', { method: 'PUT', body: JSON.stringify({ language: toSave }) })
+      .catch(() => { /* the choice still holds in this browser */ });
+  }
+}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -31,6 +41,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       try {
         const profile = await apiRequest<User>('/auth/me');
+        syncLanguage(profile);
         setUser(profile);
       } catch {
         localStorage.removeItem('threatshield_token');
@@ -53,6 +64,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.setItem('threatshield_token', data.access_token);
       localStorage.setItem('token', data.access_token);
       setToken(data.access_token);
+      syncLanguage(data.user);
       setUser(data.user);
       return data.user;
     } finally {
@@ -70,6 +82,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.setItem('threatshield_token', data.access_token);
       localStorage.setItem('token', data.access_token);
       setToken(data.access_token);
+      syncLanguage(data.user);
       setUser(data.user);
       return data.user;
     } finally {
@@ -77,8 +90,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const citizenSendOtp = async (mobileNumber: string): Promise<{ success: boolean; message: string; demo_otp: string }> => {
-    return apiRequest<{ success: boolean; message: string; demo_otp: string }>('/auth/citizen/send-otp', {
+  const citizenSendOtp = async (mobileNumber: string): Promise<{ success: boolean; message: string; demo_otp?: string; demo_mode?: boolean; demo_hint?: string }> => {
+    return apiRequest<{ success: boolean; message: string; demo_otp?: string; demo_mode?: boolean; demo_hint?: string }>('/auth/citizen/send-otp', {
       method: 'POST',
       body: JSON.stringify({ mobile_number: mobileNumber }),
     });
@@ -94,6 +107,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.setItem('threatshield_token', data.access_token);
       localStorage.setItem('token', data.access_token);
       setToken(data.access_token);
+      syncLanguage(data.user);
       setUser(data.user);
       return data.user;
     } finally {

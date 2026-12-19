@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Send,
-  Lock,
-  Plus
+import { useTranslation } from 'react-i18next';
+import { 
+  Send, 
+  Lock, 
+  Plus 
 } from 'lucide-react';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
@@ -10,6 +11,7 @@ import { Badge } from '../ui/Badge';
 import { Modal } from '../ui/Modal';
 import { useAuth } from '../../context/AuthContext';
 import { apiRequest } from '../../api/client';
+import { dateLocale } from '../../i18n';
 
 interface InternalConversation {
   id: string;
@@ -33,6 +35,7 @@ interface InternalMessageItem {
 }
 
 export const InternalStaffMessenger: React.FC = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [conversations, setConversations] = useState<InternalConversation[]>([]);
   const [selectedConv, setSelectedConv] = useState<InternalConversation | null>(null);
@@ -129,7 +132,7 @@ export const InternalStaffMessenger: React.FC = () => {
         <div className="flex items-center gap-2 text-[#1B3322] dark:text-[#E2EDE3]">
           <Lock className="w-4 h-4 text-[#3D5A45]" />
           <span>
-            <strong>Official Personnel Internal Channel:</strong> Completely isolated from public complainants. Visible strictly to authenticated cyber defense, forensics, and supervisory officers.
+            <strong>{t('messenger.officialPersonnelInternalChannel')}</strong>{' '}{t('messenger.completelyIsolatedFromPublicComplainantsVisible')}
           </span>
         </div>
         <Button
@@ -138,7 +141,7 @@ export const InternalStaffMessenger: React.FC = () => {
           onClick={() => setNewModalOpen(true)}
           className="text-xs font-semibold bg-[#3D5A45] hover:bg-[#2E4534] text-white shrink-0"
         >
-          <Plus className="w-3.5 h-3.5 mr-1" /> New Consultation Thread
+          <Plus className="w-3.5 h-3.5 mr-1" />{' '}{t('messenger.newConsultationThread')}
         </Button>
       </div>
 
@@ -146,16 +149,16 @@ export const InternalStaffMessenger: React.FC = () => {
         {/* Conversations List (Left) */}
         <div className="lg:col-span-4 space-y-2.5">
           <span className="text-xs font-bold text-[#1B3322] dark:text-[#E2EDE3] uppercase tracking-wider block mb-1">
-            Active Staff Threads ({conversations.length})
+            {t('messenger.activeStaffThreads', { count: conversations.length })}
           </span>
 
           {isLoading ? (
             <div className="p-6 text-center text-xs text-[#5E7262] border border-dashed border-[#CFD8CC] rounded-xl bg-white dark:bg-[#1B261D]">
-              Loading internal threads...
+              {t('messenger.loadingInternalThreads')}
             </div>
           ) : conversations.length === 0 ? (
             <div className="p-6 text-center text-xs text-[#5E7262] border border-dashed border-[#CFD8CC] rounded-xl bg-white dark:bg-[#1B261D]">
-              No active internal consultation threads.
+              {t('messenger.noActiveInternalConsultationThreads')}
             </div>
           ) : (
             conversations.map((c) => {
@@ -181,11 +184,11 @@ export const InternalStaffMessenger: React.FC = () => {
                     )}
                   </div>
                   <p className="text-[11px] text-[#5E7262] dark:text-[#8FA192] line-clamp-1 mb-1.5">
-                    {c.last_message_preview || 'No messages yet.'}
+                    {c.last_message_preview || t('messenger.noMessagesYet')}
                   </p>
                   <div className="flex items-center justify-between text-[10px] text-[#5E7262] dark:text-[#8FA192]">
-                    <span className="truncate max-w-36">By: {c.created_by_name}</span>
-                    <span>{c.last_message_at ? new Date(c.last_message_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
+                    <span className="truncate max-w-36">{t('messenger.by', { created_by_name: c.created_by_name })}</span>
+                    <span>{c.last_message_at ? new Date(c.last_message_at).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }) : ''}</span>
                   </div>
                 </div>
               );
@@ -204,11 +207,11 @@ export const InternalStaffMessenger: React.FC = () => {
                     {selectedConv.title}
                   </h3>
                   <span className="text-[11px] text-[#5E7262] dark:text-[#8FA192] block mt-0.5">
-                    Participants: {selectedConv.participant_names?.join(', ') || 'Authorized Staff'}
+                    {t('messenger.participants', { names: selectedConv.participant_names?.join(', ') || t('messenger.authorizedStaff') })}
                   </span>
                 </div>
                 <Badge variant="cyan" className="font-mono text-[10px]">
-                  INTERNAL ONLY
+                  {t('messenger.internalOnly')}
                 </Badge>
               </div>
 
@@ -216,7 +219,7 @@ export const InternalStaffMessenger: React.FC = () => {
               <div className="flex-1 overflow-y-auto py-4 space-y-3">
                 {messages.length === 0 ? (
                   <div className="py-16 text-center text-xs text-[#5E7262]">
-                    No messages recorded in this consultation thread. Send the first update below.
+                    {t('messenger.noMessagesRecordedInThisConsultation')}
                   </div>
                 ) : (
                   messages.map((m) => {
@@ -234,7 +237,7 @@ export const InternalStaffMessenger: React.FC = () => {
                             </span>
                           )}
                           <span>•</span>
-                          <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          <span>{new Date(m.created_at).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}</span>
                         </div>
                         <div
                           className={`p-3 rounded-xl max-w-lg text-xs leading-relaxed ${
@@ -257,7 +260,7 @@ export const InternalStaffMessenger: React.FC = () => {
                   type="text"
                   value={newMessageText}
                   onChange={(e) => setNewMessageText(e.target.value)}
-                  placeholder="Type internal tactical instruction, evidence link, or consultation note..."
+                  placeholder={t('messenger.typeInternalTacticalInstructionEvidenceLink')}
                   className="flex-1 bg-[#F7F9F5] dark:bg-[#152017] border border-[#CFD8CC] dark:border-[#2E3E30] rounded-lg px-3 py-2 text-xs text-[#1B3322] dark:text-[#E2EDE3] focus:outline-none focus:border-[#3D5A45]"
                   disabled={isSending}
                 />
@@ -268,13 +271,13 @@ export const InternalStaffMessenger: React.FC = () => {
                   isLoading={isSending}
                   className="bg-[#3D5A45] hover:bg-[#2E4534] text-white text-xs font-semibold px-4"
                 >
-                  <Send className="w-3.5 h-3.5 mr-1" /> Send
+                  <Send className="w-3.5 h-3.5 mr-1" />{' '}{t('common.send')}
                 </Button>
               </form>
             </Card>
           ) : (
             <div className="p-16 text-center text-xs text-[#5E7262] border border-dashed border-[#CFD8CC] rounded-xl bg-white dark:bg-[#1B261D]">
-              Select an internal thread from the left or create a new consultation channel.
+              {t('messenger.selectAnInternalThreadFromThe')}
             </div>
           )}
         </div>
@@ -285,18 +288,18 @@ export const InternalStaffMessenger: React.FC = () => {
         <Modal
           isOpen={newModalOpen}
           onClose={() => setNewModalOpen(false)}
-          title="Start Internal Staff Consultation Thread"
+          title={t('messenger.startInternalStaffConsultationThread')}
         >
           <form onSubmit={handleCreateConversation} className="space-y-4 text-xs">
             <div>
               <label className="block font-semibold text-[#1B3322] dark:text-[#E2EDE3] mb-1">
-                Thread Subject / Tactical Objective
+                {t('messenger.threadSubjectTacticalObjective')}
               </label>
               <input
                 type="text"
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="e.g., Forensic LSB Payload Coordination (CAS-2026-7820)"
+                placeholder={t('messenger.eGForensicLsbPayloadCoordination')}
                 className="w-full p-2.5 rounded-lg border border-[#CFD8CC] dark:border-[#2E3E30] bg-[#F7F9F5] dark:bg-[#152017] text-[#1B3322] dark:text-[#E2EDE3]"
                 required
               />
@@ -304,13 +307,13 @@ export const InternalStaffMessenger: React.FC = () => {
 
             <div>
               <label className="block font-semibold text-[#1B3322] dark:text-[#E2EDE3] mb-1">
-                Initial Consultation Note
+                {t('messenger.initialConsultationNote')}
               </label>
               <textarea
                 rows={3}
                 value={initialMsg}
                 onChange={(e) => setInitialMsg(e.target.value)}
-                placeholder="Share immediate forensic findings, bank lien responses, or supervisor directives..."
+                placeholder={t('messenger.shareImmediateForensicFindingsBankLien')}
                 className="w-full p-2.5 rounded-lg border border-[#CFD8CC] dark:border-[#2E3E30] bg-[#F7F9F5] dark:bg-[#152017] text-[#1B3322] dark:text-[#E2EDE3]"
               />
             </div>
@@ -322,7 +325,7 @@ export const InternalStaffMessenger: React.FC = () => {
                 size="sm"
                 onClick={() => setNewModalOpen(false)}
               >
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -330,7 +333,7 @@ export const InternalStaffMessenger: React.FC = () => {
                 size="sm"
                 className="bg-[#3D5A45] hover:bg-[#2E4534] text-white font-semibold"
               >
-                Create Thread
+                {t('messenger.createThread')}
               </Button>
             </div>
           </form>

@@ -1,8 +1,8 @@
-from backend.app.database_types import UTCDateTime
 import uuid
 import json
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Text, Boolean, ForeignKey
+from sqlalchemy import Column, String, DateTime, Text, Boolean, ForeignKey
+from backend.app.database_types import UTCDateTime
 from backend.app.database import Base
 
 
@@ -12,7 +12,7 @@ class InternalConversation(Base):
     Supports:
     - Direct 1-on-1 conversations between officers (e.g. Lead Investigator & Forensic Analyst).
     - Case-linked team consultation threads (e.g. Case CAS-2026-7820 tactical review).
-
+    
     CRITICAL PRIVACY RULE:
     - Accessible ONLY to staff roles (cyber_defense, soc_analyst, supervisor, digital_forensics, admin).
     - Citizens can NEVER access or query internal conversations.

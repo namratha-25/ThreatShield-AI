@@ -1,0 +1,8 @@
+[run]
+source = backend/app
+omit =
+    */__pycache__/*
+
+[report]
+fail_under = 60
+skip_empty = true

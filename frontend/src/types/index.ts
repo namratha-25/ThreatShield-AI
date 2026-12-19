@@ -1,4 +1,12 @@
-export type Role = 'cyber_defense' | 'soc_analyst' | 'supervisor' | 'digital_forensics' | 'steganography_analyst' | 'public_safety' | 'citizen' | 'admin';
+export type Role = 'citizen' | 'investigator' | 'admin' | 'cyber_defense' | 'soc_analyst' | 'supervisor' | 'digital_forensics' | 'steganography_analyst';
+
+// Who may open each portal. The API enforces the same rules (backend/app/models/user.py).
+export const PORTAL_ROLES: Record<string, Role[]> = {
+  '/defense': ['investigator', 'cyber_defense', 'soc_analyst', 'supervisor', 'admin'],
+  '/forensics': ['investigator', 'digital_forensics', 'admin'],
+  '/steganography': ['investigator', 'steganography_analyst', 'digital_forensics', 'cyber_defense', 'supervisor', 'admin'],
+  '/audit': ['supervisor', 'admin'],
+};
 
 export interface User {
   id: string;
@@ -20,6 +28,7 @@ export interface User {
     lifecycle_stage: string;
     investigation_status?: string;
   }>;
+  language?: 'en' | 'te' | 'hi' | null;
   is_active: boolean;
   created_at?: string;
   last_login?: string;
@@ -105,6 +114,7 @@ export interface ChainOfCustodyRecord {
   after_hash?: string;
   custody_hash?: string;
   hash_verified: boolean;
+  integrity_check: 'matched' | 'failed' | 'not_checked';
   notes?: string;
   timestamp: string;
 }
@@ -118,6 +128,9 @@ export interface SuspectIndicator {
 
 export interface ScamResult {
   analysis_id?: string;
+  verdict: 'scam' | 'suspicious' | 'safe';
+  scam_probability: number | null;
+  reasons: { source: 'classifier' | 'rule'; detail: string; terms: string[] }[];
   risk_score: number;
   risk_tier: 'safe' | 'low' | 'medium' | 'high' | 'critical';
   confidence: string;
@@ -135,6 +148,7 @@ export interface UPISafetyResult {
   critical_rules: string[];
   recommended_checklist: string[];
   official_helplines: Record<string, string>;
+  matched_terms?: string[];
 }
 
 export interface Notification {
@@ -245,41 +259,6 @@ export interface InvestigatorUser {
   role: Role;
   department?: string;
   is_active: boolean;
-}
-
-export interface CitizenTrackingInfo {
-  reference_id: string;
-  complainant_name_masked: string;
-  category: string;
-  citizen_status: string;
-  incident_date?: string;
-  filed_at: string;
-  last_updated: string;
-  current_stage_description: string;
-  next_expected_steps: string;
-  assigned_department: string;
-  assigned_badge_masked: string;
-  routing_history: Array<{
-    timestamp: string;
-    target_portal: string;
-    routed_by: string;
-    rationale: string;
-  }>;
-  citizen_notifications: Array<{
-    timestamp: string;
-    title: string;
-    message: string;
-  }>;
-  public_messages: Array<{
-    timestamp: string;
-    sender: string;
-    message: string;
-  }>;
-  evidence_items_submitted: Array<{
-    filename: string;
-    sha256: string;
-    uploaded_at: string;
-  }>;
 }
 
 export interface Case {
@@ -449,6 +428,7 @@ export interface URLCheckResult {
   };
   risk_score: number;
   verdict: 'SAFE' | 'SUSPICIOUS' | 'DANGEROUS';
+  phishing_probability: number | null;
   status_color: string;
   flags_detected: {
     factor: string;
@@ -463,43 +443,6 @@ export interface URLCheckResult {
     url: string;
     expected_verdict: string;
   }[];
-}
-
-export interface GameOption {
-  id: string;
-  text: string;
-  is_correct: boolean;
-  consequence: string;
-  points: number;
-}
-
-export interface GameLevel {
-  level: number;
-  title: string;
-  scenario: string;
-  psychological_trigger: string;
-  options: GameOption[];
-  hint: string;
-  learning_takeaway: string;
-}
-
-export interface GameEvaluationResult {
-  total_score: number;
-  max_score: number;
-  score_percentage: number;
-  badge: string;
-  badge_color: string;
-  verdict_summary: string;
-  level_results: {
-    level: number;
-    title: string;
-    chosen_option: string;
-    points_awarded: number;
-    is_correct: boolean;
-    consequence: string;
-    learning_takeaway: string;
-  }[];
-  core_rules_to_remember: string[];
 }
 
 export interface PersistentIncident {
@@ -549,9 +492,24 @@ export interface PersistentIncident {
   updated_at?: string;
 }
 
+export interface ForensicReportData {
+  report_id: string;
+  generated_at: string;
+  generated_by: string;
+  case_number: string;
+  details: Record<string, string | number | null>;
+  evidence: Array<{ id: string; filename: string; integrity: { status: string; passed: boolean; detail: string } }>;
+  integrity: { checked_at: string; total: number; matched: number; failed: number };
+  timeline: Array<Record<string, any>>;
+  hypotheses: Array<Record<string, any>>;
+  findings: Record<string, any>;
+  chain_of_custody: Array<ChainOfCustodyRecord & { filename: string }>;
+}
+
 export interface ForensicInvestigation {
   id: string;
   case_id: string;
+  case_number?: string | null;
   title: string;
   case_type: string;
   allegation?: string;
@@ -579,6 +537,7 @@ export interface ForensicInvestigation {
   };
   stage_2_plan: {
     key_questions?: string[];
+    evidence_requirements?: string[];
     checklist?: { id: string; task: string; status: 'completed' | 'in_progress' | 'pending' | 'na'; reason?: string }[];
   };
   stage_3_evidence_ids: string[];
@@ -646,8 +605,8 @@ export interface IntegrityVerificationResult {
   evidence_id: string;
   comparison_filename: string;
   expected_hash: string;
-  calculated_hash: string;
-  result: 'INTEGRITY_MATCH' | 'INTEGRITY_MISMATCH';
+  calculated_hash: string | null;
+  result: 'INTEGRITY_MATCH' | 'INTEGRITY_MISMATCH' | 'FILE_MISSING' | 'FILE_UNREADABLE';
   is_match: boolean;
   verified_by_name: string;
   timestamp: string;
@@ -761,6 +720,8 @@ export interface SteganographyInvestigation {
   payload_extraction: {
     detected?: boolean;
     extracted?: boolean;
+    classification_status?: string;
+    scanner_limitations?: string;
     technique?: string;
     method_name?: string;
     marker_boundary?: string;
@@ -802,3 +763,6 @@ export interface SteganographyInvestigation {
   created_at?: string;
   updated_at?: string;
 }
+
+
+

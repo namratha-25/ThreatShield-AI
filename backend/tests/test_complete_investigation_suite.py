@@ -1,6 +1,7 @@
 import pytest
 import io
 import zipfile
+from pypdf import PdfReader
 from httpx import AsyncClient, ASGITransport
 from backend.app.main import app
 
@@ -172,11 +173,9 @@ async def test_full_cyber_defense_investigation_and_citizen_lifecycle():
         assert "stage_6" in stages  # Attack path mapping
         assert "stage_12" in stages  # Final report & closure
 
-        # Verify Attack Path graph structure in Stage 6
+        # Nothing is recorded until an investigator works on a stage
         graph = stages["stage_6"]["graph"]
-        assert "nodes" in graph
-        assert "edges" in graph
-        assert len(graph["nodes"]) >= 4
+        assert graph == {"nodes": [], "edges": []}
 
         # Update Stage 3 (Port Scanning)
         res_update_stage = await client.patch(
@@ -212,7 +211,7 @@ async def test_full_cyber_defense_investigation_and_citizen_lifecycle():
         assert res_pdf.status_code == 200
         assert res_pdf.headers["content-type"] == "application/pdf"
         assert res_pdf.content.startswith(b"%PDF-1.4")
-        assert b"THREATSHIELD-AI LAW ENFORCEMENT DOSSIER" in res_pdf.content
+        assert "ThreatShield-AI case report" in PdfReader(io.BytesIO(res_pdf.content)).pages[0].extract_text()
 
         # -------------------------------------------------------------
         # 10. Citizen Tracking & Privacy Protection
@@ -229,8 +228,10 @@ async def test_full_cyber_defense_investigation_and_citizen_lifecycle():
 
         # Citizen uploads supplementary document
         sample_receipt = b"--- TRANSACTION RECEIPT --- UTR: 889911223344 --- AMOUNT: 68500 ---"
+        res_cit_login = await client.post("/api/auth/demo-login", json={"role": f"citizen_{complaint_payload['contact_phone'][-10:]}"})
         res_cit_upload = await client.post(
             f"/api/complaints/{ref_id}/evidence",
+            headers={"Authorization": f"Bearer {res_cit_login.json()['access_token']}"},
             files={"file": ("bank_sms_receipt.txt", sample_receipt, "text/plain")},
             data={"description": "Original SMS receipt from HDFC"}
         )

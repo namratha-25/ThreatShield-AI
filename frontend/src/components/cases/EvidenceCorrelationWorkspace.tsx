@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Hash,
-  ShieldCheck,
-  Clock,
+import { useTranslation } from 'react-i18next';
+import { 
+  Hash, 
+  ShieldCheck, 
+  Clock, 
   Plus
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { useLabel, dateLocale, currentLang } from '../../i18n';
 
 interface EvidenceCorrelationWorkspaceProps {
   caseData: any;
@@ -17,6 +19,8 @@ export const EvidenceCorrelationWorkspace: React.FC<EvidenceCorrelationWorkspace
   caseData,
   onFindingsUpdated
 }) => {
+  const label = useLabel();
+  const { t } = useTranslation();
   const [timelineEvents, setTimelineEvents] = useState<any[]>([]);
   const [newFindingTitle, setNewFindingTitle] = useState('');
   const [newFindingEvidence, setNewFindingEvidence] = useState('');
@@ -36,7 +40,7 @@ export const EvidenceCorrelationWorkspace: React.FC<EvidenceCorrelationWorkspace
     try {
       const token = localStorage.getItem('token');
       const res = await fetch(`/api/cases/${caseData.id}/timeline`, {
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (res.ok) {
         const data = await res.json();
@@ -58,7 +62,7 @@ export const EvidenceCorrelationWorkspace: React.FC<EvidenceCorrelationWorkspace
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
           title: newFindingTitle.trim(),
@@ -94,42 +98,42 @@ export const EvidenceCorrelationWorkspace: React.FC<EvidenceCorrelationWorkspace
             </div>
             <div>
               <h3 className="text-base font-bold text-primaryText">
-                Cryptographic Evidence & Indicator Correlation
+                {t('evcorr.cryptographicEvidenceIndicatorCorrelation')}
               </h3>
               <p className="text-xs text-secondaryText">
-                ISO/IEC 27037 Chain of Custody tracking and cross-case artifact matching
+                {t('evcorr.isoIec27037ChainOfCustody')}
               </p>
             </div>
           </div>
 
-          <Badge variant="cyan">ISO/IEC 27037 Compliant</Badge>
+          <Badge variant="cyan">{t('evcorr.isoIec27037Compliant')}</Badge>
         </div>
 
         {/* Structured Technical Findings Table */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-bold text-primaryText uppercase tracking-wider">
-              Correlated Findings & Artifact Signatures
+              {t('evcorr.correlatedFindingsArtifactSignatures')}
             </h4>
             <span className="text-xs text-secondaryText font-mono">
-              Total findings: {findingsList.length}
+              {t('evcorr.totalFindings', { count: findingsList.length })}
             </span>
           </div>
 
           {findingsList.length === 0 ? (
             <div className="p-6 text-center text-xs text-secondaryText border border-dashed border-shieldBorder rounded-lg bg-secondaryBg/10">
-              No formal findings recorded yet for Case {caseData.case_number}. Use the form below to document confirmed indicators.
+              {t('evcorr.noFormalFindingsRecordedYetFor', { case_number: caseData.case_number })}
             </div>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-shieldBorder">
               <table className="w-full text-left text-xs font-mono">
                 <thead>
                   <tr className="border-b border-shieldBorder bg-secondaryBg text-secondaryText uppercase tracking-wider text-[10px]">
-                    <th className="py-2.5 px-3">Finding ID</th>
-                    <th className="py-2.5 px-3">Title & Description</th>
-                    <th className="py-2.5 px-3">Evidence Source / Hash</th>
-                    <th className="py-2.5 px-3">Severity</th>
-                    <th className="py-2.5 px-3">Verification Status</th>
+                    <th className="py-2.5 px-3">{t('evcorr.findingId')}</th>
+                    <th className="py-2.5 px-3">{t('evcorr.titleDescription')}</th>
+                    <th className="py-2.5 px-3">{t('evcorr.evidenceSourceHash')}</th>
+                    <th className="py-2.5 px-3">{t('common.severity')}</th>
+                    <th className="py-2.5 px-3">{t('evcorr.verificationStatus')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-shieldBorder/50 bg-cardBg">
@@ -145,17 +149,17 @@ export const EvidenceCorrelationWorkspace: React.FC<EvidenceCorrelationWorkspace
                       <td className="py-2.5 px-3 space-y-0.5 whitespace-nowrap">
                         <div className="text-electricCyan font-semibold">{f.evidence_reference}</div>
                         <div className="text-[10px] text-secondaryText flex items-center gap-1 font-mono">
-                          <Hash className="w-3 h-3" /> SHA-256 Verified
+                          <Hash className="w-3 h-3" />{' '}{t('evcorr.sha256Verified')}
                         </div>
                       </td>
                       <td className="py-2.5 px-3">
                         <Badge variant={f.severity === 'critical' ? 'critical' : f.severity === 'high' ? 'warning' : 'neutral'}>
-                          {f.severity || 'HIGH'}
+                          {label(f.severity) || t('common.high2')}
                         </Badge>
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                          CONFIRMED
+                          {t('evcorr.confirmed')}
                         </span>
                       </td>
                     </tr>
@@ -169,13 +173,13 @@ export const EvidenceCorrelationWorkspace: React.FC<EvidenceCorrelationWorkspace
         {/* Add Finding Form */}
         <form onSubmit={handleAddFinding} className="p-4 rounded-xl bg-secondaryBg/20 border border-shieldBorder space-y-3">
           <span className="text-xs font-bold text-primaryText uppercase tracking-wider block">
-            Record Confirmed Technical Finding
+            {t('evcorr.recordConfirmedTechnicalFinding')}
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <input
                 type="text"
-                placeholder="Finding Title (e.g. Compromised Session Token)"
+                placeholder={t('evcorr.findingTitleEGCompromisedSession')}
                 value={newFindingTitle}
                 onChange={(e) => setNewFindingTitle(e.target.value)}
                 className="w-full px-3 py-2 text-xs rounded-lg bg-inputBg border border-shieldBorder text-primaryText focus:outline-none focus:border-electricCyan"
@@ -185,7 +189,7 @@ export const EvidenceCorrelationWorkspace: React.FC<EvidenceCorrelationWorkspace
             <div>
               <input
                 type="text"
-                placeholder="Evidence Reference / Seized File Name"
+                placeholder={t('evcorr.evidenceReferenceSeizedFileName')}
                 value={newFindingEvidence}
                 onChange={(e) => setNewFindingEvidence(e.target.value)}
                 className="w-full px-3 py-2 text-xs rounded-lg bg-inputBg border border-shieldBorder text-primaryText focus:outline-none focus:border-electricCyan"
@@ -197,16 +201,16 @@ export const EvidenceCorrelationWorkspace: React.FC<EvidenceCorrelationWorkspace
                 onChange={(e) => setNewFindingSeverity(e.target.value)}
                 className="w-full px-3 py-2 text-xs rounded-lg bg-inputBg border border-shieldBorder text-primaryText focus:outline-none focus:border-electricCyan"
               >
-                <option value="critical">Critical Severity</option>
-                <option value="high">High Severity</option>
-                <option value="medium">Medium Severity</option>
-                <option value="low">Low Severity</option>
+                <option value="critical">{t('evcorr.criticalSeverity')}</option>
+                <option value="high">{t('evcorr.highSeverity')}</option>
+                <option value="medium">{t('evcorr.mediumSeverity')}</option>
+                <option value="low">{t('evcorr.lowSeverity')}</option>
               </select>
             </div>
           </div>
           <div>
             <textarea
-              placeholder="Technical analysis, artifact hash, and forensic correlation notes..."
+              placeholder={t('evcorr.technicalAnalysisArtifactHashAndForensic')}
               value={newFindingDetails}
               onChange={(e) => setNewFindingDetails(e.target.value)}
               rows={2}
@@ -216,7 +220,7 @@ export const EvidenceCorrelationWorkspace: React.FC<EvidenceCorrelationWorkspace
           </div>
           <div className="flex justify-end">
             <Button type="submit" variant="primary" size="sm" disabled={isAddingFinding} className="text-xs">
-              <Plus className="w-3.5 h-3.5 mr-1" /> Record Finding
+              <Plus className="w-3.5 h-3.5 mr-1" />{' '}{t('evcorr.recordFinding')}
             </Button>
           </div>
         </form>
@@ -228,17 +232,17 @@ export const EvidenceCorrelationWorkspace: React.FC<EvidenceCorrelationWorkspace
           <div className="flex items-center gap-2">
             <Clock className="w-5 h-5 text-electricCyan" />
             <h4 className="text-sm font-bold text-primaryText">
-              Chronological Incident & Evidence Timeline
+              {t('evcorr.chronologicalIncidentEvidenceTimeline')}
             </h4>
           </div>
           <span className="text-xs text-secondaryText font-mono">
-            {timelineEvents.length} chronological milestones
+            {t('evcorr.chronologicalMilestones', { count: timelineEvents.length })}
           </span>
         </div>
 
         {timelineEvents.length === 0 ? (
           <div className="p-6 text-center text-xs text-secondaryText">
-            No events found in timeline ledger.
+            {t('evcorr.noEventsFoundInTimelineLedger')}
           </div>
         ) : (
           <div className="relative pl-6 space-y-4 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-shieldBorder">
@@ -247,15 +251,15 @@ export const EvidenceCorrelationWorkspace: React.FC<EvidenceCorrelationWorkspace
                 <div className="absolute -left-6 top-1 w-3 h-3 rounded-full bg-electricCyan border-2 border-cardBg ring-2 ring-electricCyan/30" />
                 <div className="p-3 rounded-lg bg-secondaryBg/30 border border-shieldBorder space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-primaryText">{evt.event_type || 'Audit Milestone'}</span>
-                    <span className="text-secondaryText font-mono text-[11px]">{new Date(evt.timestamp).toLocaleString()}</span>
+                    <span className="font-bold text-primaryText">{label(evt.event_type) || t('evcorr.auditMilestone')}</span>
+                    <span className="text-secondaryText font-mono text-[11px]">{new Date(evt.timestamp).toLocaleString(dateLocale())}</span>
                   </div>
                   <p className="text-xs text-secondaryText leading-relaxed">
-                    {evt.description || evt.message || evt.reason || 'Investigation event logged.'}
+                    {evt.description || evt.message || evt.reason || t('evcorr.investigationEventLogged')}
                   </p>
                   {evt.actor && (
                     <div className="text-[10px] text-electricCyan font-mono">
-                      Logged by: {evt.actor}
+                      {t('evcorr.loggedBy', { actor: evt.actor })}
                     </div>
                   )}
                 </div>

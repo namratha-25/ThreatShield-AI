@@ -1,0 +1,2 @@
+# Its hash is on the known-bad list, so its line endings must never change.
+backend/app/ml/threat_feeds/demo/* -text

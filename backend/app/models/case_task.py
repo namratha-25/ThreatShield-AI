@@ -1,7 +1,7 @@
-from backend.app.database_types import UTCDateTime
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Text, ForeignKey
+from sqlalchemy import Column, String, DateTime, Text, ForeignKey
+from backend.app.database_types import UTCDateTime
 from backend.app.database import Base
 
 

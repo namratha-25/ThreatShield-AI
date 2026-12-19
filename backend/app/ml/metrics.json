@@ -1,0 +1,214 @@
+{
+  "message": {
+    "overall": {
+      "precision": 0.8547,
+      "recall": 0.8793,
+      "f1": 0.8669,
+      "examples": 1129,
+      "confusion_matrix": {
+        "caught": 153,
+        "missed": 21,
+        "false_alarms": 26,
+        "correctly_passed": 929
+      }
+    },
+    "uci_english": {
+      "precision": 0.955,
+      "recall": 0.906,
+      "f1": 0.9298,
+      "examples": 1018,
+      "confusion_matrix": {
+        "caught": 106,
+        "missed": 11,
+        "false_alarms": 5,
+        "correctly_passed": 896
+      }
+    },
+    "indian_synthetic": {
+      "precision": 0.6912,
+      "recall": 0.8246,
+      "f1": 0.752,
+      "examples": 111,
+      "confusion_matrix": {
+        "caught": 47,
+        "missed": 10,
+        "false_alarms": 21,
+        "correctly_passed": 33
+      }
+    },
+    "telugu_synthetic": {
+      "precision": 0.7297,
+      "recall": 0.9,
+      "f1": 0.806,
+      "examples": 60,
+      "confusion_matrix": {
+        "caught": 27,
+        "missed": 3,
+        "false_alarms": 10,
+        "correctly_passed": 20
+      }
+    }
+  },
+  "app_verdict_scam": {
+    "overall": {
+      "precision": 0.9036,
+      "recall": 0.8621,
+      "f1": 0.8824,
+      "examples": 1129,
+      "confusion_matrix": {
+        "caught": 150,
+        "missed": 24,
+        "false_alarms": 16,
+        "correctly_passed": 939
+      }
+    },
+    "uci_english": {
+      "precision": 0.9813,
+      "recall": 0.8974,
+      "f1": 0.9375,
+      "examples": 1018,
+      "confusion_matrix": {
+        "caught": 105,
+        "missed": 12,
+        "false_alarms": 2,
+        "correctly_passed": 899
+      }
+    },
+    "indian_synthetic": {
+      "precision": 0.7627,
+      "recall": 0.7895,
+      "f1": 0.7759,
+      "examples": 111,
+      "confusion_matrix": {
+        "caught": 45,
+        "missed": 12,
+        "false_alarms": 14,
+        "correctly_passed": 40
+      }
+    },
+    "telugu_synthetic": {
+      "precision": 0.7879,
+      "recall": 0.8667,
+      "f1": 0.8254,
+      "examples": 60,
+      "confusion_matrix": {
+        "caught": 26,
+        "missed": 4,
+        "false_alarms": 7,
+        "correctly_passed": 23
+      }
+    }
+  },
+  "app_verdict_scam_or_suspicious": {
+    "overall": {
+      "precision": 0.8743,
+      "recall": 0.9195,
+      "f1": 0.8964,
+      "examples": 1129,
+      "confusion_matrix": {
+        "caught": 160,
+        "missed": 14,
+        "false_alarms": 23,
+        "correctly_passed": 932
+      }
+    },
+    "uci_english": {
+      "precision": 0.9474,
+      "recall": 0.9231,
+      "f1": 0.9351,
+      "examples": 1018,
+      "confusion_matrix": {
+        "caught": 108,
+        "missed": 9,
+        "false_alarms": 6,
+        "correctly_passed": 895
+      }
+    },
+    "indian_synthetic": {
+      "precision": 0.7536,
+      "recall": 0.9123,
+      "f1": 0.8254,
+      "examples": 111,
+      "confusion_matrix": {
+        "caught": 52,
+        "missed": 5,
+        "false_alarms": 17,
+        "correctly_passed": 37
+      }
+    },
+    "telugu_synthetic": {
+      "precision": 0.7568,
+      "recall": 0.9333,
+      "f1": 0.8358,
+      "examples": 60,
+      "confusion_matrix": {
+        "caught": 28,
+        "missed": 2,
+        "false_alarms": 9,
+        "correctly_passed": 21
+      }
+    }
+  },
+  "url": {
+    "overall": {
+      "precision": 0.924,
+      "recall": 0.8076,
+      "f1": 0.8619,
+      "examples": 31589,
+      "confusion_matrix": {
+        "caught": 13224,
+        "missed": 3150,
+        "false_alarms": 1088,
+        "correctly_passed": 14127
+      }
+    },
+    "one_url_per_domain": {
+      "precision": 0.8905,
+      "recall": 0.7289,
+      "f1": 0.8016,
+      "examples": 25566,
+      "confusion_matrix": {
+        "caught": 8105,
+        "missed": 3014,
+        "false_alarms": 997,
+        "correctly_passed": 13450
+      }
+    },
+    "full_urls": {
+      "precision": 0.9207,
+      "recall": 0.943,
+      "f1": 0.9317,
+      "examples": 2391,
+      "confusion_matrix": {
+        "caught": 1323,
+        "missed": 80,
+        "false_alarms": 114,
+        "correctly_passed": 874
+      }
+    },
+    "website_names_only": {
+      "precision": 0.9248,
+      "recall": 0.7946,
+      "f1": 0.8548,
+      "examples": 29139,
+      "confusion_matrix": {
+        "caught": 11873,
+        "missed": 3070,
+        "false_alarms": 965,
+        "correctly_passed": 13231
+      }
+    },
+    "indian_synthetic": {
+      "precision": 0.7568,
+      "recall": 1.0,
+      "f1": 0.8615,
+      "examples": 59,
+      "confusion_matrix": {
+        "caught": 28,
+        "missed": 0,
+        "false_alarms": 9,
+        "correctly_passed": 22
+      }
+    }
+  }
+}

@@ -11,7 +11,7 @@
   --bg-secondary-hover: #DFE7DB;
   --bg-pale-sage: #DCE5D4;
   --bg-pale-sage-hover: #C8D5BD;
-
+  
   --accent-cyan: #3D5A45;
   --accent-cyan-hover: #2F4635;
   --accent-primary: #3D5A45;
@@ -19,14 +19,14 @@
   --accent-sage: #4E7057;
   --accent-olive: #657A5C;
   --accent-violet: #5D5179;
-
+  
   --text-heading: #1B3322;
   --text-primary: #1F2621;
   --text-secondary: #49574D;
   --border-shield: #CFD8CC;
   --border-shield-strong: #B8C4B0;
   --input-bg: #FFFFFF;
-
+  
   --status-red-bg: #FDF2F2;
   --status-red-border: #F3BCBC;
   --status-red-text: #8C2424;
@@ -60,7 +60,7 @@
   --bg-secondary-hover: #2B372F;
   --bg-pale-sage: #27372C;
   --bg-pale-sage-hover: #324538;
-
+  
   --accent-cyan: #789A80;
   --accent-cyan-hover: #8BB094;
   --accent-primary: #789A80;
@@ -68,14 +68,14 @@
   --accent-sage: #789A80;
   --accent-olive: #8F9E84;
   --accent-violet: #9F92BD;
-
+  
   --text-heading: #F2F6F3;
   --text-primary: #E2E8E4;
   --text-secondary: #9BAEA0;
   --border-shield: #2D3931;
   --border-shield-strong: #3D4E43;
   --input-bg: #151B17;
-
+  
   --status-red-bg: #2B1616;
   --status-red-border: #5C2828;
   --status-red-text: #E58787;
@@ -104,14 +104,19 @@
   body {
     background-color: var(--bg-midnight);
     color: var(--text-primary);
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'Inter', 'Noto Sans Telugu', 'Noto Sans Devanagari', 'Nirmala UI', system-ui, -apple-system, sans-serif;
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 }
 
+/* Letter spacing pulls Telugu and Hindi letters away from their vowel signs */
+:lang(te), :lang(hi) {
+  letter-spacing: normal !important;
+}
+
 @layer utilities {
   .font-brand {
-    font-family: 'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'Space Grotesk', 'Inter', 'Noto Sans Telugu', 'Noto Sans Devanagari', 'Nirmala UI', system-ui, -apple-system, sans-serif;
   }
 }
 

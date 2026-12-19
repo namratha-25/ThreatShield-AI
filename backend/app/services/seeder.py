@@ -1,5 +1,3 @@
-from pathlib import Path
-from backend.app.config import settings
 import hashlib
 import json
 import logging
@@ -19,14 +17,27 @@ from backend.app.models.complaint import CitizenComplaint
 from backend.app.models.conversation import CaseMessage
 from backend.app.models.case_file import CaseFile
 from backend.app.models.internal_message import InternalConversation, InternalMessage
-from backend.app.models.steganography import SteganographyInvestigation
+from backend.app.services.demo_complaint import LABEL, MESSAGES, demo_evidence, demo_updates, upgrade_demo_complaint
+from backend.app.services.demo_labels import label_seeded_items
+from backend.app.services.demo_linked_cases import seed_linked_cases
 from backend.app.services.forensics_simulator import ForensicsSimulatorService
 from backend.app.services.defense_simulator import DefenseSimulatorService
 from backend.app.services.steganography_service import SteganographyService
+from backend.app.services.investigation_process_service import clear_invented_stages
 
 logger = logging.getLogger("threatshield.seeder")
 
 DEMO_ACCOUNTS = [
+    {
+        "email": "investigator@threatshield.demo",
+        "password": "TS-Investigator-Demo-2026!",
+        "full_name": "Investigator Meera Iyer",
+        "role": UserRole.INVESTIGATOR.value,
+        "badge_number": "INV-004",
+        "department": "Cybercrime Investigation Division",
+        "designation": "General Investigator",
+        "specialization": "General Cybercrime Investigation"
+    },
     {
         "email": "defense@threatshield.demo",
         "password": "TS-Defense-Demo-2026!",
@@ -121,7 +132,7 @@ DEMO_ACCOUNTS = [
         "email": "safety@threatshield.demo",
         "password": "TS-Safety-Demo-2026!",
         "full_name": "Citizen User Rahul Sharma",
-        "role": UserRole.PUBLIC_SAFETY.value,
+        "role": UserRole.CITIZEN.value,
         "badge_number": "CITIZEN",
         "department": "Public Cyber Safety Portal",
         "designation": "Verified Citizen Complainant",
@@ -212,63 +223,6 @@ async def seed_database(db: AsyncSession, force_clean: bool = False):
     aarav_user = user_by_email.get("9876543210@citizen.threatshield.demo")
     rahul_user = user_by_email.get("9876543211@citizen.threatshield.demo")
 
-
-    # 2. Seed one synthetic Steganography investigation for demo downloads.
-    # This is explicitly demo text data, not a real carrier-file examination.
-    stego_user = user_by_email.get("stego@threatshield.demo")
-    demo_investigation_id = "STEG-2026-DEMO-001"
-
-    existing_stego = await db.execute(
-        select(SteganographyInvestigation).where(
-            SteganographyInvestigation.investigation_id == demo_investigation_id
-        )
-    )
-
-    if stego_user and existing_stego.scalar_one_or_none() is None:
-        demo_payload = (
-            "THREATSHIELD-AI SYNTHETIC DEMO PAYLOAD\\n"
-            "This sample verifies authenticated Steganography payload downloads.\\n"
-            "It is demonstration data, not real digital evidence."
-        )
-        demo_payload_bytes = demo_payload.encode("utf-8")
-
-        db.add(SteganographyInvestigation(
-            investigation_id=demo_investigation_id,
-            evidence_id="EV-STEG-DEMO-001",
-            case_id=None,
-            title="Synthetic Demo Investigation - Download Verification",
-            carrier_filename="synthetic_demo_payload.txt",
-            file_type="txt",
-            file_size=len(demo_payload_bytes),
-            sha256_hash=hashlib.sha256(demo_payload_bytes).hexdigest(),
-            md5_hash=hashlib.md5(demo_payload_bytes).hexdigest(),
-            entropy_score=0.0,
-            file_signature_valid=False,
-            detected_format="TEXT/DEMO",
-            investigator_id=stego_user.id,
-            investigator_name=stego_user.full_name,
-            investigator_badge=stego_user.badge_number or "STEG-001",
-            status="VERIFIED_PAYLOAD",
-            verdict="CONFIRMED_PAYLOAD",
-            lsb_findings_json=json.dumps({
-                "demo": True,
-                "note": "Synthetic download-test record; no carrier image analysed."
-            }),
-            payload_extraction_json=json.dumps({
-                "extracted": True,
-                "recovered_message": demo_payload,
-                "is_printable_text": True,
-                "payload_type": "TEXT",
-                "demo_record": True
-            }),
-            ai_analysis_json=json.dumps({
-                "demo": True,
-                "summary": "Synthetic record created to verify authenticated downloads."
-            }),
-            payload_file_path=None,
-            carrier_file_path=None
-        ))
-
     # 2. Seed Default Firewall Rules
     default_firewall_definitions = [
         ("Block Ingress Brute-Force Botnet", "ip", "194.26.29.112", "deny", 10, "Repeated automated dictionary attack on SSH port 22"),
@@ -293,6 +247,9 @@ async def seed_database(db: AsyncSession, force_clean: bool = False):
     # 3. Check if Master Case CAS-2026-7820 already exists
     stmt_master = select(Case).where(Case.case_number == "CAS-2026-7820")
     existing_master_case = (await db.execute(stmt_master)).scalar_one_or_none()
+
+    await upgrade_demo_complaint(db)
+    await clear_invented_stages(db)
 
     if not existing_master_case and alex_user:
         logger.info("Seeding realistic core cases dataset...")
@@ -384,12 +341,7 @@ async def seed_database(db: AsyncSession, force_clean: bool = False):
         # Seed Evidence Items
         ev1 = EvidenceItem(
             case_id=master_case.id,
-            filename="fake_offer_letter.png",
-            file_path=str(Path(settings.UPLOAD_DIR) / "demo" / "fake_offer_letter.png"),
-            file_size_bytes=42512,
-            file_hash_sha256="4f8a8b12e89d1502b4d75471018db4a9b58309a7620fb7d30f4bb7e30d6bfec1",
-            mime_type="image/png",
-            entropy_score=7.82,
+            **demo_evidence("fake_offer_letter.png"),
             source_origin="Victim WhatsApp Attachment",
             collector_name="Chief Investigator Alex Mercer",
             media_category="media_image",
@@ -398,12 +350,7 @@ async def seed_database(db: AsyncSession, force_clean: bool = False):
         )
         ev2 = EvidenceItem(
             case_id=master_case.id,
-            filename="payment_qr_receipt.png",
-            file_path=str(Path(settings.UPLOAD_DIR) / "demo" / "payment_qr_receipt.png"),
-            file_size_bytes=28900,
-            file_hash_sha256="9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b",
-            mime_type="image/png",
-            entropy_score=6.94,
+            **demo_evidence("payment_qr_receipt.png"),
             source_origin="Complainant Device Extraction",
             collector_name="Chief Investigator Alex Mercer",
             media_category="media_image",
@@ -440,26 +387,7 @@ async def seed_database(db: AsyncSession, force_clean: bool = False):
             status="PROMOTED_TO_CASE",
             assigned_case_id=master_case.id,
             assigned_investigator="Chief Investigator Alex Mercer",
-            citizen_notifications=json.dumps([
-                {
-                    "timestamp": "2026-10-26T09:00:00Z",
-                    "title": "Complaint Successfully Registered",
-                    "message": "Your complaint has been logged under official reference CMP-2026-4491.",
-                    "status_badge": "Complaint Submitted"
-                },
-                {
-                    "timestamp": "2026-10-26T09:15:00Z",
-                    "title": "Case Assigned to Investigating Officer",
-                    "message": f"Formally escalated to Law Enforcement Case CAS-2026-7820. Assigned to specialized Cyber Crime Investigation Unit.",
-                    "status_badge": "Case Assigned"
-                },
-                {
-                    "timestamp": "2026-10-27T11:00:00Z",
-                    "title": "Evidentiary Review Complete",
-                    "message": "Cryptographic integrity verified. Freezing order dispatched to payment aggregator.",
-                    "status_badge": "Investigation in Progress"
-                }
-            ])
+            citizen_notifications=demo_updates()
         )
         db.add(cmp_aarav)
         await db.flush()
@@ -469,43 +397,12 @@ async def seed_database(db: AsyncSession, force_clean: bool = False):
             CaseMessage(
                 complaint_id=cmp_aarav.id,
                 case_id=master_case.id,
-                sender_name="Aarav Mehta",
-                sender_role="citizen",
-                message="I have submitted the fake offer letter and my UPI payment screenshot. Please help recover the funds.",
-                is_internal=False
-            ),
-            CaseMessage(
-                complaint_id=cmp_aarav.id,
-                case_id=master_case.id,
-                sender_name="Chief Investigator Alex Mercer",
-                sender_role="cyber_defense",
-                message="Your filing has been verified and escalated to an active SOC investigation (Case CAS-2026-7820). We have flagged the beneficiary VPA with Axis Bank fraud response.",
-                is_internal=False
-            ),
-            CaseMessage(
-                complaint_id=cmp_aarav.id,
-                case_id=master_case.id,
-                sender_name="Senior Forensic Analyst Dr. Elena Vance",
-                sender_role="digital_forensics",
-                message="[INTERNAL SOC NOTE] LSB bit-plane analysis on EVD-2026-001 decoded campaign token 'OPERATION SHADOWVAULT'. This confirms the fraudster is operating out of the same syndicate as Case CAS-2026-9014.",
-                is_internal=True
-            ),
-            CaseMessage(
-                complaint_id=cmp_aarav.id,
-                case_id=master_case.id,
-                sender_name="Chief Investigator Alex Mercer",
-                sender_role="cyber_defense",
-                message="[INTERNAL SOC NOTE] Simulated endpoint isolation executed on staging server. IP 198.51.100.24 scheduled for perimeter firewall block.",
-                is_internal=True
-            ),
-            CaseMessage(
-                complaint_id=cmp_aarav.id,
-                case_id=master_case.id,
-                sender_name="Chief Investigator Alex Mercer",
-                sender_role="cyber_defense",
-                message="Investigative update for Aarav: Forensic analysis of the digital evidence is complete. A formal freezing request has been dispatched to the payment aggregator.",
-                is_internal=False
+                sender_name=sender,
+                sender_role=role,
+                message=LABEL + text,
+                is_internal=internal
             )
+            for sender, role, internal, text in MESSAGES
         ]
         db.add_all(messages_c1)
 
@@ -716,6 +613,10 @@ async def seed_database(db: AsyncSession, force_clean: bool = False):
             message="Section 91 CrPC notice signed and dispatched to Axis Bank compliance."
         )
         db.add(int_msg2)
+
+    if alex_user:
+        await seed_linked_cases(db, alex_user)
+    await label_seeded_items(db)
 
     await db.commit()
     logger.info("ThreatShield-AI demo datasets seeded successfully.")

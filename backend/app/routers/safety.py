@@ -1,8 +1,10 @@
 import json
+import uuid
 import datetime
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, desc, or_
+from sqlalchemy import select, desc, or_, case, insert, update
+from sqlalchemy.exc import IntegrityError
 from typing import List, Optional
 
 from backend.app.database import get_db
@@ -15,15 +17,20 @@ from backend.app.schemas.safety import (
     SuspectIndicator,
     UPIContextRequest,
     UPIContextResponse,
-    QuizQuestion,
     URLCheckRequest,
-    GameCompletionRequest
+    ScamRoomAttemptRequest
 )
-from backend.app.core.dependencies import get_optional_user, get_current_user, record_audit
+from backend.app.core.dependencies import get_optional_user, limit_public_uploads, record_audit, require_role
+from backend.app.core.rate_limit import extract_client_ip
+from backend.app.core.uploads import AUDIO, IMAGES, read_upload, safe_filename
+from backend.app.i18n import get_language, localize, translate
+from backend.app.models.scam_room import ScamRoomProgress
+from backend.app.services import scam_room_service
 from backend.app.services.ai_engine import ThreatShieldAIEngine
 from backend.app.services.safety_engine import SafetyEngineService
 
 router = APIRouter(prefix="/safety", tags=["AI Public Cyber Safety"])
+MEDIA_TEXTS = ("observed_anomalies", "acoustic_checks", "disclaimer", "error")
 
 
 @router.post("/scan", response_model=ScamCheckResponse)
@@ -31,6 +38,7 @@ async def scan_message(
     payload: ScamCheckRequest,
     request: Request,
     current_user: Optional[User] = Depends(get_optional_user),
+    lang: str = Depends(get_language),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -45,7 +53,7 @@ async def scan_message(
 
     analysis_id = None
     if payload.save_to_cases and current_user:
-        case_num = f"SAF-{datetime.datetime.now().strftime('%Y%m%d%H%M')}"
+        case_num = f"SAF-{datetime.datetime.now().strftime('%Y%m%d%H%M')}-{uuid.uuid4().hex[:6].upper()}"
         case = Case(
             case_number=case_num,
             title=f"Citizen Report: {payload.source_channel.upper()} Scam Check",
@@ -86,8 +94,13 @@ async def scan_message(
             request=request
         )
 
+    # Saved in English above, answered in the user's language
+    analysis = localize(analysis, lang, ("detail", "description", "explanation", "confidence", "uncertainty_limitations", "recommended_actions"))
     return ScamCheckResponse(
         analysis_id=analysis_id,
+        verdict=analysis["verdict"],
+        scam_probability=analysis["scam_probability"],
+        reasons=analysis["reasons"],
         risk_score=analysis["risk_score"],
         risk_tier=analysis["risk_tier"],
         confidence=analysis["confidence"],
@@ -100,7 +113,7 @@ async def scan_message(
     )
 
 @router.post("/upi-analyze", response_model=UPIContextResponse)
-async def analyze_upi(payload: UPIContextRequest):
+async def analyze_upi(payload: UPIContextRequest, lang: str = Depends(get_language)):
     """
     Dedicated 3-stage interactive UPI safety advisor.
     Enforces cardinal UPI security axioms without requesting secrets or initiating payments.
@@ -112,11 +125,12 @@ async def analyze_upi(payload: UPIContextRequest):
         is_known=payload.is_known_contact,
         context_type=payload.context_type
     )
-    return UPIContextResponse(**res)
+    return UPIContextResponse(**localize(res, lang, ("primary_warning", "critical_rules", "recommended_checklist")))
 
 @router.get("/my-cases")
 async def get_my_safety_cases(
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role("citizen")),
+    lang: str = Depends(get_language),
     db: AsyncSession = Depends(get_db)
 ):
     """Retrieves all cases linked to or saved by the authenticated citizen/user."""
@@ -128,7 +142,7 @@ async def get_my_safety_cases(
     ).order_by(desc(Case.created_at))
     result = await db.execute(stmt)
     cases = result.scalars().all()
-    return [c.to_dict() for c in cases]
+    return [{**c.to_dict(), "title": translate(c.title, lang), "description": translate(c.description, lang, cut=True)} for c in cases]
 
 @router.get("/lessons")
 async def get_safety_lessons():
@@ -179,76 +193,18 @@ async def get_safety_lessons():
         }
     ]
 
-@router.get("/quizzes", response_model=List[QuizQuestion])
-async def get_quiz_scenarios():
-    """Interactive scam identification quizzes."""
-    return [
-        QuizQuestion(
-            id="q1",
-            category="UPI Safety",
-            scenario="A buyer on OLX wants to purchase your old sofa for ₹8,000. He sends you a QR code screenshot on WhatsApp and says: 'Scan this QR code and enter your 4-digit UPI PIN to receive the ₹8,000 deposit into your Google Pay.' What should you do?",
-            options=[
-                "Scan the QR code and quickly enter your UPI PIN to accept the funds.",
-                "Ask him to send half the money first via QR code.",
-                "Refuse and disconnect immediately: Scanning a QR code and entering a UPI PIN DEBITS money from your account, never receives it.",
-                "Forward the QR code to your friend to see if it works for them."
-            ],
-            correct_index=2,
-            explanation="Scanning a QR code and entering your UPI PIN is strictly an outgoing payment transaction. Receiving money requires NO PIN and NO QR scanning whatsoever.",
-            tips="Remember: PIN is used only to subtract money, never to add money."
-        ),
-        QuizQuestion(
-            id="q2",
-            category="Employment Scams",
-            scenario="You receive a WhatsApp message from a recruiter offering a part-time job rating hotels online for ₹3,500/day. After rating 3 hotels, they send you ₹300 on UPI. Then they say: 'To unlock today's bonus task worth ₹15,000, you must first deposit ₹3,000 into our company merchant account.' What is happening?",
-            options=[
-                "It is a legitimate probationary trial to test your commitment.",
-                "This is a classic Task-Based Pig-Butchering Scam: they gave ₹300 as bait to lure you into depositing larger non-refundable sums.",
-                "You should deposit ₹3,000 since they already proved they pay by sending ₹300.",
-                "You should ask for an official company ID card before transferring the ₹3,000."
-            ],
-            correct_index=1,
-            explanation="Scammers routinely pay small initial rewards (₹100-₹500) to create trust before executing the financial trap. Never pay money to earn money.",
-            tips="Legitimate employers never demand upfront security deposits or task fees."
-        ),
-        QuizQuestion(
-            id="q3",
-            category="Urgent Phishing",
-            scenario="You get an SMS: 'Dear SBI user, your NetBanking access is blocked today due to pending KYC update. Click http://sbi-kyc-desk.xyz to submit Aadhaar and Pan within 2 hours to avoid penalty.' What is the safest course of action?",
-            options=[
-                "Click the link immediately because having your account blocked will cause payment delays.",
-                "Reply to the SMS with your PAN number to complete the verification.",
-                "Ignore and delete the link. Open your official SBI mobile banking app directly or visit your local branch to check your KYC status.",
-                "Call the phone number from which the SMS originated."
-            ],
-            correct_index=2,
-            explanation="Banks never use third-party domains like '.xyz' or send coercive 2-hour deadlines. Always access services through officially bookmarked apps or verified web portals.",
-            tips="Look at the domain name: official banks use registered '.bank', '.co.in', or '.com' verified domains, never random free TLDs."
-        )
-    ]
-
 @router.post("/url-check")
-async def check_url_safety(payload: URLCheckRequest):
+async def check_url_safety(payload: URLCheckRequest, lang: str = Depends(get_language)):
     """
     Safely inspects URLs for typosquatting, deceptive subdomains, risky TLDs, and bare IPs.
-    100% safe server-side heuristic analysis (Zero SSRF risk).
+    Rules plus a URL classifier trained on phishing addresses. Nothing is fetched (Zero SSRF risk).
     """
-    return SafetyEngineService.analyze_url(payload.url)
+    return localize(SafetyEngineService.analyze_url(payload.url), lang, ("factor", "detail", "recommendation", "https_caveat", "error"))
 
-@router.get("/game/levels")
-async def get_cyber_game_levels():
-    """Returns interactive multi-level Cyber Awareness Game scenarios."""
-    return SafetyEngineService.get_game_levels()
-
-@router.post("/game/evaluate")
-async def evaluate_cyber_game(payload: GameCompletionRequest):
-    """Calculates final score, badge award, and personalized safety takeaways."""
-    return SafetyEngineService.evaluate_game_completion(payload.answers)
-
-
-@router.post("/deepfake-screen")
+@router.post("/deepfake-screen", dependencies=[limit_public_uploads])
 async def screen_deepfake_image(
-    file: UploadFile = File(...)
+    file: UploadFile = File(...),
+    lang: str = Depends(get_language)
 ):
     """
     Public Deepfake Image Screening:
@@ -256,19 +212,15 @@ async def screen_deepfake_image(
     - Runs ELA compression variance and provenance heuristics.
     - Returns structured forensic verdict, confidence, and disclaimers.
     """
-    contents = await file.read()
-    if not contents:
-        raise HTTPException(status_code=400, detail="Cannot screen an empty file.")
-    if len(contents) > 20 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File size exceeds 20MB limit.")
-
-    filename = file.filename or "media.jpg"
-    return SafetyEngineService.screen_deepfake_image(contents, filename)
+    contents = await read_upload(file, IMAGES, max_mb=20)
+    filename = safe_filename(file.filename, "media.jpg")
+    return localize(SafetyEngineService.screen_deepfake_image(contents, filename), lang, MEDIA_TEXTS)
 
 
-@router.post("/audio-screen")
+@router.post("/audio-screen", dependencies=[limit_public_uploads])
 async def screen_synthetic_audio(
-    file: UploadFile = File(...)
+    file: UploadFile = File(...),
+    lang: str = Depends(get_language)
 ):
     """
     Voice Cloning / Synthetic Audio Screening:
@@ -276,11 +228,136 @@ async def screen_synthetic_audio(
     - Evaluates acoustic noise floor, silence ratio, and cadence.
     - Returns structured verdict, confidence, and forensic disclaimers.
     """
-    contents = await file.read()
-    if not contents:
-        raise HTTPException(status_code=400, detail="Cannot screen an empty file.")
-    if len(contents) > 30 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Audio file exceeds 30MB limit.")
+    contents = await read_upload(file, AUDIO, max_mb=30)
+    filename = safe_filename(file.filename, "recording.wav")
+    return localize(SafetyEngineService.screen_synthetic_audio(contents, filename), lang, MEDIA_TEXTS)
 
-    filename = file.filename or "recording.wav"
-    return SafetyEngineService.screen_synthetic_audio(contents, filename)
+
+# ---------------------------------------------------------------------------
+# Live Scam Room: scam scenarios with server-side grading and
+# per-user progress. Scenarios are public; saving progress needs a citizen
+# (or public safety) account.
+# ---------------------------------------------------------------------------
+
+SCAM_ROOM_ROLES = ["citizen"]
+
+
+async def _scam_room_progress(db: AsyncSession, user_id: str) -> dict:
+    scenarios = scam_room_service.load_scenarios()
+    result = await db.execute(select(ScamRoomProgress).where(ScamRoomProgress.user_id == user_id))
+    rows = {r.scenario_id: r for r in result.scalars().all()}
+
+    levels = []
+    next_level = len(scenarios)
+    for idx, sc in enumerate(scenarios):
+        row = rows.get(sc["id"])
+        if row is None and next_level == len(scenarios):
+            next_level = idx
+        levels.append({
+            "level": idx + 1,
+            "scenario_id": sc["id"],
+            "played": row is not None,
+            "max_points": scam_room_service.max_points(sc),
+            **(row.to_dict() if row else {"attempts": 0, "best_points": 0, "ever_correct": False}),
+        })
+
+    return {
+        "levels": levels,
+        "total_levels": len(scenarios),
+        "completed_levels": sum(1 for lv in levels if lv["played"]),
+        "next_level": next_level,
+        "total_score": sum(lv["best_points"] for lv in levels),
+        "max_score": sum(lv["max_points"] for lv in levels),
+    }
+
+
+@router.get("/scam-room/scenarios")
+async def get_scam_room_scenarios():
+    """All Live Scam Room scenarios in play order, in English, Telugu and Hindi."""
+    scenarios = scam_room_service.load_scenarios()
+    return {"scenarios": scenarios, "total_levels": len(scenarios)}
+
+
+@router.get("/scam-room/progress")
+async def get_scam_room_progress(
+    current_user: User = Depends(require_role(SCAM_ROOM_ROLES)),
+    db: AsyncSession = Depends(get_db)
+):
+    """The signed-in user's saved Live Scam Room progress and score."""
+    return await _scam_room_progress(db, current_user.id)
+
+
+async def _save_scam_room_attempt(db: AsyncSession, user_id: str, scenario_id: str, grade: dict) -> None:
+    """Records one play, keeping the best result. Safe when the same user submits twice at once."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    row = ScamRoomProgress
+    points, flags = grade["points"], len(grade["spotted_flags"])
+    values = {
+        "attempts": row.attempts + 1,
+        "best_points": case((row.best_points < points, points), else_=row.best_points),
+        "best_flags_spotted": case((row.best_flags_spotted < flags, flags), else_=row.best_flags_spotted),
+        "last_action": grade["final_action"],
+        "last_points": points,
+        "last_played_at": now,
+    }
+    if grade["correct"]:
+        values["ever_correct"] = True
+    bump = (
+        update(row)
+        .where(row.user_id == user_id, row.scenario_id == scenario_id)
+        .values(**values)
+        .execution_options(synchronize_session=False)
+    )
+    if (await db.execute(bump)).rowcount:
+        return
+    try:
+        await db.execute(insert(row).values(
+            user_id=user_id,
+            scenario_id=scenario_id,
+            attempts=1,
+            best_points=points,
+            ever_correct=grade["correct"],
+            best_flags_spotted=flags,
+            last_action=grade["final_action"],
+            last_points=points,
+            first_played_at=now,
+            last_played_at=now,
+        ))
+    except IntegrityError:
+        # A simultaneous first play created the row between our UPDATE and INSERT.
+        await db.rollback()
+        await db.execute(bump)
+
+
+@router.post("/scam-room/attempts")
+async def submit_scam_room_attempt(
+    payload: ScamRoomAttemptRequest,
+    request: Request,
+    current_user: User = Depends(require_role(SCAM_ROOM_ROLES)),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Grades one play of a level on the server and saves the user's best result.
+    Returns the grade and the updated progress.
+    """
+    scam_room_service.scam_room_rate_limiter.check_and_record(
+        f"scam_room:user:{current_user.id}",
+        detail="Too many Scam Room attempts. Please wait a minute before trying again.",
+    )
+    scam_room_service.scam_room_rate_limiter.check_and_record(
+        f"scam_room:ip:{extract_client_ip(request)}",
+        max_attempts=120,
+        detail="Too many Scam Room attempts. Please wait a minute before trying again.",
+    )
+
+    scenario = scam_room_service.get_scenario(payload.scenario_id)
+    if scenario is None:
+        raise HTTPException(status_code=404, detail="Unknown Scam Room scenario.")
+    try:
+        grade = scam_room_service.grade_attempt(scenario, list(payload.actions), payload.flags_spotted)
+    except scam_room_service.InvalidAttempt as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+    user_id = current_user.id  # read before any rollback expires current_user
+    await _save_scam_room_attempt(db, user_id, scenario["id"], grade)
+    return {**grade, "progress": await _scam_room_progress(db, user_id)}

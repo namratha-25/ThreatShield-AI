@@ -1,17 +1,20 @@
 import React, { useState } from 'react';
-import {
-  FileText,
-  Clock,
-  UserCheck,
-  CheckCircle2,
-  History,
-  Edit3,
-  Link as LinkIcon,
+import { useTranslation } from 'react-i18next';
+import { 
+  FileText, 
+  Clock, 
+  UserCheck, 
+  CheckCircle2, 
+  History, 
+  Edit3, 
+  Link as LinkIcon, 
   Activity
 } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
+import { errorText } from '../../api/client';
+import { useLabel, dateLocale, currentLang } from '../../i18n';
 
 interface InvestigationCaseOverviewProps {
   caseData: any;
@@ -22,6 +25,8 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
   caseData,
   onStatusUpdated
 }) => {
+  const label = useLabel();
+  const { t } = useTranslation();
   const [isStatusModalOpen, setIsStatusModalOpen] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState(caseData.investigation_status || 'New');
   const [statusReason, setStatusReason] = useState('');
@@ -30,9 +35,9 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
 
   if (!caseData) return null;
 
-  // Strict linked complaint contract: CMP-2026-XXXX or "Not Linked" (never invent an ID)
-  const linkedComplaintId = caseData.complaint_reference_id && caseData.complaint_reference_id.trim()
-    ? caseData.complaint_reference_id
+  // Strict linked complaint contract: a CMP-… reference or "Not Linked" (never invent an ID)
+  const linkedComplaintId = caseData.complaint_reference_id && caseData.complaint_reference_id.trim() 
+    ? caseData.complaint_reference_id 
     : 'Not Linked';
 
   const priority = (caseData.severity || 'medium').toLowerCase();
@@ -45,7 +50,7 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
   const handleStatusSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!statusReason.trim()) {
-      setUpdateError('Mandatory justification reason is required for status audit compliance.');
+      setUpdateError(t('overview.mandatoryJustificationReasonIsRequiredFor'));
       return;
     }
 
@@ -58,7 +63,7 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
           status: selectedStatus,
@@ -67,8 +72,8 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
       });
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ detail: 'Failed to update status' }));
-        throw new Error(err.detail || 'Failed to update status');
+        const err = await res.json().catch(() => ({ detail: t('common.failedToUpdateStatus') }));
+        throw new Error(errorText(err.detail, t('common.failedToUpdateStatus')));
       }
 
       const data = await res.json();
@@ -76,7 +81,7 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
       setStatusReason('');
       setIsStatusModalOpen(false);
     } catch (err: any) {
-      setUpdateError(err.message || 'Error updating status');
+      setUpdateError(err.message || t('overview.errorUpdatingStatus'));
     } finally {
       setIsUpdating(false);
     }
@@ -86,13 +91,13 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
   const getPriorityBadge = (p: string) => {
     switch (p) {
       case 'critical':
-        return <Badge variant="critical">CRITICAL PRIORITY</Badge>;
+        return <Badge variant="critical">{t('overview.criticalPriority')}</Badge>;
       case 'high':
-        return <Badge variant="warning">HIGH PRIORITY</Badge>;
+        return <Badge variant="warning">{t('overview.highPriority')}</Badge>;
       case 'low':
-        return <Badge variant="success">LOW PRIORITY</Badge>;
+        return <Badge variant="success">{t('overview.lowPriority')}</Badge>;
       default:
-        return <Badge variant="neutral">MEDIUM PRIORITY</Badge>;
+        return <Badge variant="neutral">{t('overview.mediumPriority')}</Badge>;
     }
   };
 
@@ -102,38 +107,38 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/30">
             <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-ping" />
-            NEW
+            {t('overview.new')}
           </span>
         );
       case 'Under Investigation':
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/30">
             <Activity className="w-3.5 h-3.5 text-blue-500" />
-            UNDER INVESTIGATION
+            {t('overview.underInvestigation')}
           </span>
         );
       case 'Pending Evidence':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-            <Clock className="w-3.5 h-3.5 text-amber-500" />
-            PENDING EVIDENCE
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-statusYellowBg text-amber-700 dark:text-statusYellowText border border-statusYellowBorder">
+            <Clock className="w-3.5 h-3.5 text-statusYellowText" />
+            {t('overview.pendingEvidence')}
           </span>
         );
       case 'Investigation Completed':
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-            INVESTIGATION COMPLETED
+            {t('overview.investigationCompleted')}
           </span>
         );
       case 'Closed':
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-500/10 text-slate-700 dark:text-slate-300 border border-slate-500/30">
-            CLOSED
+            {t('common.closed')}
           </span>
         );
       default:
-        return <Badge variant="neutral">{s}</Badge>;
+        return <Badge variant="neutral">{label(s)}</Badge>;
     }
   };
 
@@ -155,7 +160,7 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
             {caseData.title}
           </h2>
           <p className="text-xs text-secondaryText leading-relaxed max-w-3xl">
-            {caseData.description || 'No incident summary recorded.'}
+            {caseData.description || t('overview.noIncidentSummaryRecorded')}
           </p>
         </div>
 
@@ -166,7 +171,7 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
             onClick={() => setIsStatusModalOpen(true)}
             className="text-xs gap-1.5"
           >
-            <Edit3 className="w-3.5 h-3.5 text-electricCyan" /> Update Status & Audit
+            <Edit3 className="w-3.5 h-3.5 text-electricCyan" />{' '}{t('overview.updateStatusAudit')}
           </Button>
         </div>
       </div>
@@ -176,56 +181,56 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
         {/* Attribute 1: Linked Complaint */}
         <div className="p-4 space-y-1">
           <div className="flex items-center gap-1.5 text-secondaryText font-medium text-[11px] uppercase tracking-wider">
-            <LinkIcon className="w-3.5 h-3.5 text-electricCyan" /> Linked Complaint ID
+            <LinkIcon className="w-3.5 h-3.5 text-electricCyan" />{' '}{t('overview.linkedComplaintId')}
           </div>
           <div className="font-mono font-bold text-sm">
             {linkedComplaintId !== 'Not Linked' ? (
               <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                {linkedComplaintId}
+                {label(linkedComplaintId)}
               </span>
             ) : (
-              <span className="text-secondaryText italic font-normal">Not Linked</span>
+              <span className="text-secondaryText italic font-normal">{t('overview.notLinked')}</span>
             )}
           </div>
           <p className="text-[10px] text-secondaryText">
-            {linkedComplaintId !== 'Not Linked' ? 'Origin: Citizen Safety Portal' : 'Origin: SOC Direct Triage'}
+            {linkedComplaintId !== 'Not Linked' ? t('overview.originCitizenSafetyPortal') : t('overview.originSocDirectTriage')}
           </p>
         </div>
 
         {/* Attribute 2: Incident Type */}
         <div className="p-4 space-y-1">
           <div className="flex items-center gap-1.5 text-secondaryText font-medium text-[11px] uppercase tracking-wider">
-            <FileText className="w-3.5 h-3.5 text-blue-500" /> Incident Type
+            <FileText className="w-3.5 h-3.5 text-blue-500" />{' '}{t('overview.incidentType')}
           </div>
           <div className="font-semibold text-primaryText text-sm capitalize truncate">
-            {incidentType}
+            {label(incidentType)}
           </div>
           <p className="text-[10px] text-secondaryText">
-            Target Assets: {caseData.affected_assets || 'Customer Account'}
+            {t('overview.targetAssets', { assets: caseData.affected_assets || t('overview.customerAccount') })}
           </p>
         </div>
 
         {/* Attribute 3: Assigned Investigator */}
         <div className="p-4 space-y-1">
           <div className="flex items-center gap-1.5 text-secondaryText font-medium text-[11px] uppercase tracking-wider">
-            <UserCheck className="w-3.5 h-3.5 text-electricCyan" /> Assigned Investigator
+            <UserCheck className="w-3.5 h-3.5 text-electricCyan" />{' '}{t('common.assignedInvestigator')}
           </div>
           <div className="font-semibold text-primaryText text-sm truncate">
-            {assignedInvestigator}
+            {label(assignedInvestigator)}
           </div>
-          <p className="text-[10px] text-secondaryText">SOC Cyber Defense Tier-3</p>
+          <p className="text-[10px] text-secondaryText">{t('overview.socCyberDefenseTier3')}</p>
         </div>
 
         {/* Attribute 4: Timestamps */}
         <div className="p-4 space-y-1">
           <div className="flex items-center gap-1.5 text-secondaryText font-medium text-[11px] uppercase tracking-wider">
-            <Clock className="w-3.5 h-3.5 text-secondaryText" /> Reported & Updated
+            <Clock className="w-3.5 h-3.5 text-secondaryText" />{' '}{t('overview.reportedUpdated')}
           </div>
           <div className="text-primaryText font-mono text-[11px]">
-            Rep: {caseData.created_at ? new Date(caseData.created_at).toLocaleDateString() : 'Recent'}
+            {t('overview.rep')}{' '}{caseData.created_at ? new Date(caseData.created_at).toLocaleDateString(dateLocale()) : t('overview.recent')}
           </div>
           <p className="text-[10px] text-secondaryText font-mono">
-            Upd: {caseData.updated_at ? new Date(caseData.updated_at).toLocaleTimeString() : 'Just now'}
+            {t('overview.upd')}{' '}{caseData.updated_at ? new Date(caseData.updated_at).toLocaleTimeString(dateLocale()) : t('overview.justNow')}
           </p>
         </div>
       </div>
@@ -234,7 +239,7 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
       <Modal
         isOpen={isStatusModalOpen}
         onClose={() => setIsStatusModalOpen(false)}
-        title="Update Investigation Status & Record Audit Entry"
+        title={t('overview.updateInvestigationStatusRecordAuditEntry')}
       >
         <form onSubmit={handleStatusSubmit} className="space-y-4">
           {updateError && (
@@ -245,35 +250,35 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
 
           <div>
             <label className="block text-xs font-semibold text-primaryText mb-1">
-              Select New Investigation Status <span className="text-shieldCritical">*</span>
+              {t('overview.selectNewInvestigationStatus')}{' '}<span className="text-shieldCritical">*</span>
             </label>
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
               className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan font-medium"
             >
-              <option value="New">New (Fresh triage)</option>
-              <option value="Under Investigation">Under Investigation (Active technical analysis)</option>
-              <option value="Pending Evidence">Pending Evidence (Awaiting external logs / victim response)</option>
-              <option value="Investigation Completed">Investigation Completed (Findings & report prepared)</option>
-              <option value="Closed">Closed (Case resolved & archived)</option>
+              <option value="New">{t('overview.newFreshTriage')}</option>
+              <option value="Under Investigation">{t('overview.underInvestigationActiveTechnicalAnalysis')}</option>
+              <option value="Pending Evidence">{t('overview.pendingEvidenceAwaitingExternalLogsVictim')}</option>
+              <option value="Investigation Completed">{t('overview.investigationCompletedFindingsReportPrepared')}</option>
+              <option value="Closed">{t('overview.closedCaseResolvedArchived')}</option>
             </select>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-primaryText mb-1">
-              Investigation Justification / Reason <span className="text-shieldCritical">*</span>
+              {t('overview.investigationJustificationReason')}{' '}<span className="text-shieldCritical">*</span>
             </label>
             <textarea
               value={statusReason}
               onChange={(e) => setStatusReason(e.target.value)}
               rows={3}
-              placeholder="Provide a specific investigative justification for changing this case status (e.g., Seized evidence verified via SHA-256; advancing to active forensic analysis)..."
+              placeholder={t('overview.provideASpecificInvestigativeJustificationFor')}
               className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan"
               required
             />
             <p className="text-[10px] text-secondaryText mt-1">
-              Every status change is permanently timestamped and stored in the SOC investigation audit history.
+              {t('overview.everyStatusChangeIsPermanentlyTimestamped')}
             </p>
           </div>
 
@@ -281,17 +286,17 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
           {statusHistory.length > 0 && (
             <div className="pt-2 border-t border-shieldBorder space-y-2">
               <span className="text-[11px] font-bold text-secondaryText uppercase tracking-wider flex items-center gap-1.5">
-                <History className="w-3.5 h-3.5 text-electricCyan" /> Preserved Status History ({statusHistory.length} events)
+                <History className="w-3.5 h-3.5 text-electricCyan" />{' '}{t('overview.preservedStatusHistoryEvents', { count: statusHistory.length })}
               </span>
               <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1 font-mono text-[11px]">
                 {statusHistory.slice().reverse().map((h: any, idx: number) => (
                   <div key={idx} className="p-2 rounded bg-secondaryBg/40 border border-shieldBorder/60 space-y-0.5">
                     <div className="flex items-center justify-between text-secondaryText text-[10px]">
-                      <span>{new Date(h.timestamp).toLocaleString()}</span>
+                      <span>{new Date(h.timestamp).toLocaleString(dateLocale())}</span>
                       <span className="font-semibold text-primaryText">{h.changed_by}</span>
                     </div>
                     <div className="text-primaryText font-semibold">
-                      {h.from_status} → <span className="text-electricCyan">{h.to_status}</span>
+                      {label(h.from_status)} → <span className="text-electricCyan">{label(h.to_status)}</span>
                     </div>
                     <div className="text-secondaryText italic font-sans text-[11px]">
                       "{h.reason}"
@@ -304,10 +309,10 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
 
           <div className="flex items-center justify-end gap-3 pt-3 border-t border-shieldBorder">
             <Button type="button" variant="ghost" onClick={() => setIsStatusModalOpen(false)} disabled={isUpdating}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" variant="primary" disabled={isUpdating}>
-              {isUpdating ? 'Recording...' : 'Commit Status Change'}
+              {isUpdating ? t('overview.recording') : t('overview.commitStatusChange')}
             </Button>
           </div>
         </form>

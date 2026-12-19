@@ -1,8 +1,8 @@
-from backend.app.database_types import UTCDateTime
 import uuid
 import json
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Text, Float
+from sqlalchemy import Column, String, DateTime, Text, Float
+from backend.app.database_types import UTCDateTime
 from backend.app.database import Base
 
 

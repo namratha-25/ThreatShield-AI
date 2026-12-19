@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Shield } from 'lucide-react';
 
@@ -29,9 +30,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   className = '',
   iconClassName = '',
   textClassName = '',
-  taglineText = 'DETECT • TRACE • PROTECT',
+  taglineText,
   casing = 'title'
 }) => {
+  const { t } = useTranslation();
   // Dimension and typography presets for each size tier
   const sizeConfig = {
     xs: {
@@ -113,7 +115,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
             taglineResponsive ? 'hidden sm:block' : ''
           }`}
         >
-          {taglineText}
+          {taglineText ?? t('brand.tagline')}
         </span>
       )}
     </div>

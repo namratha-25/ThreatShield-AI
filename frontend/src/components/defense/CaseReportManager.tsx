@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import {
-  FileText,
-  Printer,
-  RefreshCw,
-  CheckCircle2,
-  AlertTriangle,
-  Send,
-  ChevronDown,
-  ChevronUp,
-  UserCheck,
+import { Rich } from '../ui/Rich';
+import { useTranslation } from 'react-i18next';
+import { 
+  FileText, 
+  Printer, 
+  RefreshCw, 
+  CheckCircle2, 
+  AlertTriangle, 
+  Send, 
+  ChevronDown, 
+  ChevronUp, 
+  UserCheck, 
   RotateCcw,
   Download
 } from 'lucide-react';
@@ -16,12 +18,13 @@ import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
 import { BrandLogo } from '../ui/BrandLogo';
+import { errorText } from '../../api/client';
+import { useLabel, dateLocale, currentLang } from '../../i18n';
 
 interface CaseReportManagerProps {
   caseId: string;
   caseData: any;
   currentUserRole?: string;
-  currentUserName?: string;
   onCaseUpdated?: (updatedCase: any) => void;
 }
 
@@ -29,9 +32,10 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
   caseId,
   caseData,
   currentUserRole = 'cyber_defense',
-  currentUserName = 'Chief Investigator Alex Mercer',
   onCaseUpdated
 }) => {
+  const label = useLabel();
+  const { t } = useTranslation();
   const [report, setReport] = useState<any | null>(null);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState<boolean>(false);
@@ -62,7 +66,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
 
   useEffect(() => {
     if (reportsList.length > 0) {
-      setReport(reportsList[reportsList.length - 1]);
+      setReport(reportsList[0]); // newest first
     } else {
       fetchLatestReport();
     }
@@ -72,13 +76,13 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('threatshield_token');
       const res = await fetch(`/api/cases/${caseId}/reports`, {
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (res.ok) {
         const data = await res.json();
         const list = data.reports || [];
         if (list.length > 0) {
-          setReport(list[list.length - 1]);
+          setReport(list[0]);
         }
       }
     } catch (e) {
@@ -97,29 +101,29 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({})
       });
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ detail: 'Report synthesis failed' }));
-        throw new Error(err.detail || 'Failed to synthesize investigation report');
+        const err = await res.json().catch(() => ({ detail: t('creport.reportSynthesisFailed') }));
+        throw new Error(errorText(err.detail, t('creport.failedToSynthesizeInvestigationReport')));
       }
 
       const generated = await res.json();
       setReport(generated);
-      setSuccessMsg('Complete 13-section formal investigation report synthesized from database records.');
+      setSuccessMsg(t('creport.report13Created'));
       // Refresh case data
       const refreshRes = await fetch(`/api/cases/${caseId}`, {
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (refreshRes.ok && onCaseUpdated) {
         const cdata = await refreshRes.json();
         onCaseUpdated(cdata);
       }
     } catch (err: any) {
-      setError(err.message || 'Error generating report');
+      setError(err.message || t('creport.errorGeneratingReport'));
     } finally {
       setIsGenerating(false);
     }
@@ -136,32 +140,29 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         },
-        body: JSON.stringify({
-          complainant_name: caseData.complaint_reference_id ? 'Rahul Verma' : undefined,
-          suspect_name: caseData.primary_suspect || 'Threat Syndicate APT-44'
-        })
+        body: JSON.stringify({})
       });
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ detail: 'Report synthesis failed' }));
-        throw new Error(err.detail || 'Failed to synthesize 15-section judicial report');
+        const err = await res.json().catch(() => ({ detail: t('creport.reportSynthesisFailed') }));
+        throw new Error(errorText(err.detail, t('creport.failedToSynthesize15SectionJudicial')));
       }
 
       const generated = await res.json();
       setReport(generated);
-      setSuccessMsg('Comprehensive 15-Section Formal Judicial Report successfully synthesized.');
+      setSuccessMsg(t('creport.report15Created'));
       // Refresh case data
       const refreshRes = await fetch(`/api/cases/${caseId}`, {
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (refreshRes.ok && onCaseUpdated) {
         const cdata = await refreshRes.json();
         onCaseUpdated(cdata);
       }
     } catch (err: any) {
-      setError(err.message || 'Error generating report');
+      setError(err.message || t('creport.errorGeneratingReport'));
     } finally {
       setIsGenerating(false);
     }
@@ -173,10 +174,10 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('threatshield_token');
       const res = await fetch(`/api/cases/${caseId}/reports/${reportId}/pdf`, {
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (!res.ok) {
-        throw new Error('Failed to download PDF report');
+        throw new Error(t('creport.failedToDownloadPdfReport'));
       }
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
@@ -187,7 +188,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
       a.click();
       a.remove();
     } catch (e: any) {
-      setError(e.message || 'PDF download failed');
+      setError(e.message || t('creport.pdfDownloadFailed'));
     } finally {
       setIsDownloadingPdf(false);
     }
@@ -206,7 +207,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
           report_id: report.report_id,
@@ -215,24 +216,24 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
       });
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ detail: 'Failed to submit report for review' }));
-        throw new Error(err.detail || 'Failed to submit report');
+        const err = await res.json().catch(() => ({ detail: t('creport.failedToSubmitReportForReview') }));
+        throw new Error(errorText(err.detail, t('creport.failedToSubmitReport')));
       }
 
       setIsSubmitReviewOpen(false);
       setSubmitNotes('');
-      setSuccessMsg('Report submitted to Supervisor Inspector Vikram Rathore for formal sign-off.');
+      setSuccessMsg(t('creport.reportSubmittedForSupervisoryReview'));
 
       // Refresh case
       const refreshRes = await fetch(`/api/cases/${caseId}`, {
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (refreshRes.ok && onCaseUpdated) {
         const cdata = await refreshRes.json();
         onCaseUpdated(cdata);
       }
     } catch (err: any) {
-      setError(err.message || 'Submission failed');
+      setError(err.message || t('creport.submissionFailed'));
     } finally {
       setIsSubmittingReview(false);
     }
@@ -251,7 +252,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
           decision: supervisorDecision,
@@ -260,8 +261,8 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
       });
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ detail: 'Review decision failed' }));
-        throw new Error(err.detail || 'Review failed');
+        const err = await res.json().catch(() => ({ detail: t('creport.reviewDecisionFailed') }));
+        throw new Error(errorText(err.detail, t('creport.reviewFailed')));
       }
 
       const result = await res.json();
@@ -269,15 +270,15 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
       setSupervisorNotes('');
       setSuccessMsg(
         supervisorDecision === 'approved'
-          ? 'Investigation Report Approved! Case marked as Completed under judicial standards.'
-          : 'Report returned to Assigned Investigator with revision directives.'
+          ? t('creport.investigationReportApprovedCaseMarkedAs')
+          : t('creport.reportReturnedToAssignedInvestigatorWith')
       );
 
       if (result.case && onCaseUpdated) {
         onCaseUpdated(result.case);
       }
     } catch (err: any) {
-      setError(err.message || 'Error processing review decision');
+      setError(err.message || t('creport.errorProcessingReviewDecision'));
     } finally {
       setIsReviewing(false);
     }
@@ -302,11 +303,11 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
             <div className="flex items-center gap-2">
               <FileText className="w-5 h-5 text-electricCyan" />
               <h3 className="text-sm font-bold text-primaryText uppercase tracking-wider">
-                Formal Judicial Investigation Report (15 Sections)
+                {t('creport.investigationReport')}
               </h3>
             </div>
             <p className="text-xs text-secondaryText mt-0.5">
-              Judicially admissible statutory report with SHA-256 evidence integrity, chain-of-custody, and supervisory sign-off
+              {t('creport.builtOnlyFromWhatIsRecorded')}
             </p>
           </div>
 
@@ -319,7 +320,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
                 isLoading={isDownloadingPdf}
                 className="text-xs font-semibold flex items-center gap-1.5"
               >
-                <Download className="w-3.5 h-3.5" /> Download Official PDF
+                <Download className="w-3.5 h-3.5" />{' '}{t('common.downloadPdf')}
               </Button>
             )}
 
@@ -330,7 +331,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
               disabled={!report}
               className="text-xs font-semibold flex items-center gap-1.5"
             >
-              <Printer className="w-3.5 h-3.5" /> Print Dossier
+              <Printer className="w-3.5 h-3.5" />{' '}{t('creport.printDossier')}
             </Button>
 
             <Button
@@ -340,7 +341,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
               isLoading={isGenerating}
               className="text-xs font-semibold flex items-center gap-1.5"
             >
-              <RefreshCw className="w-3.5 h-3.5" /> Standard 13-Sec
+              <RefreshCw className="w-3.5 h-3.5" />{' '}{t('creport.standard13Sec')}
             </Button>
 
             <Button
@@ -350,7 +351,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
               isLoading={isGenerating}
               className="text-xs font-semibold flex items-center gap-1.5"
             >
-              <FileText className="w-3.5 h-3.5" /> Synthesize 15-Section Report
+              <FileText className="w-3.5 h-3.5" />{' '}{t('creport.create15SectionReport')}
             </Button>
           </div>
         </div>
@@ -377,9 +378,9 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
                 {report.version || 'v1.0'}
               </Badge>
               <div className="text-xs">
-                <span className="text-secondaryText">Review Status: </span>
+                <span className="text-secondaryText">{t('creport.reviewStatus')}{' '}</span>
                 <span className="font-semibold text-primaryText">
-                  {report.review_status || report.supervisory_review?.review_status || 'Draft (Pending Submission)'}
+                  {label(report.review_status) || label(report.supervisory_review?.review_status) || t('creport.draftPendingSubmission')}
                 </span>
               </div>
             </div>
@@ -393,7 +394,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
                   onClick={() => setIsSubmitReviewOpen(true)}
                   className="text-xs font-semibold flex items-center gap-1.5"
                 >
-                  <Send className="w-3.5 h-3.5" /> Submit for Supervisory Review
+                  <Send className="w-3.5 h-3.5" />{' '}{t('creport.submitForSupervisoryReview')}
                 </Button>
               )}
 
@@ -405,7 +406,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
                   onClick={() => setIsSupervisorReviewOpen(true)}
                   className="text-xs font-semibold flex items-center gap-1.5"
                 >
-                  <UserCheck className="w-3.5 h-3.5" /> Supervisor Sign-Off & Review Decision
+                  <UserCheck className="w-3.5 h-3.5" />{' '}{t('creport.supervisorSignOffReviewDecision')}
                 </Button>
               )}
             </div>
@@ -413,20 +414,24 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
         )}
       </div>
 
-      {/* 13-Section Report Body */}
+      {/* Report Body */}
       {report ? (
         <div className="p-6 rounded-2xl bg-cardBg border border-shieldBorder shadow-card space-y-4 print:border-none print:shadow-none print:p-0">
           {/* Header Banner */}
           <div className="text-center pb-6 border-b border-shieldBorder flex flex-col items-center">
             <BrandLogo size="md" layout="stacked" showTagline={true} className="mb-3" />
-            <Badge variant="cyan" className="mb-2">Confidential Judicial Investigation Document</Badge>
+            <Badge variant="cyan" className="mb-2">{t('creport.confidential')}</Badge>
             <h2 className="text-xl font-brand font-extrabold text-primaryText tracking-tight">
-              CYBERCRIME INVESTIGATION & FORENSIC INCIDENT DOSSIER
+              {t('creport.cybercrimeInvestigationForensicIncidentDossier')}
             </h2>
             <p className="text-xs text-secondaryText font-mono mt-1">
-              Case Reference: {caseData?.case_number} • Lead Officer: {currentUserName} • Generated: {new Date(report.generated_at).toLocaleString()}
+              {t('creport.caseReferenceLine', { number: caseData?.case_number, investigator: caseData?.assigned_investigator_name || t('common.noDataRecorded'), date: new Date(report.generated_at).toLocaleString(dateLocale()) })}
             </p>
           </div>
+
+          {report.notice && (
+            <p className="p-3 rounded-lg bg-statusYellowBg border border-statusYellowBorder text-xs text-statusYellowText">{report.notice}</p>
+          )}
 
           {/* Sections List */}
           <div className="space-y-3">
@@ -445,7 +450,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
                   >
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-xs font-bold text-electricCyan">
-                        Section {sec.section_number}.
+                        {t('creport.section', { section_number: sec.section_number })}
                       </span>
                       <span className="text-xs font-bold text-primaryText">{sec.title}</span>
                     </div>
@@ -467,7 +472,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
                               return (
                                 <div key={key} className="p-2.5 rounded-lg bg-inputBg border border-shieldBorder/40">
                                   <span className="font-semibold text-primaryText text-[11px] uppercase tracking-wider block mb-1">
-                                    {key.replace(/_/g, ' ')}:
+                                    {label(key)}:
                                   </span>
                                   <pre className="text-[10px] font-mono whitespace-pre-wrap overflow-x-auto text-secondaryText">
                                     {JSON.stringify(val, null, 2)}
@@ -478,7 +483,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
                             return (
                               <div key={key} className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-2">
                                 <span className="font-semibold text-primaryText capitalize text-[11px] shrink-0 min-w-36">
-                                  {key.replace(/_/g, ' ')}:
+                                  {label(key)}:
                                 </span>
                                 <span className="text-secondaryText font-mono text-xs">{String(val)}</span>
                               </div>
@@ -492,18 +497,13 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
               );
             })}
           </div>
-
-          {/* Legal Disclaimer Footer */}
-          <div className="pt-6 border-t border-shieldBorder text-[10px] text-secondaryText font-mono text-center leading-relaxed">
-            CONFIDENTIAL INVESTIGATION DOCUMENT: Generated by ThreatShield-AI Cyber Defense Platform. All network observations and simulated indicators are intended solely for authorized incident response and judicial evidence presentation.
-          </div>
         </div>
       ) : (
         <div className="p-12 text-center text-secondaryText text-xs bg-cardBg border border-shieldBorder rounded-2xl shadow-card">
           <FileText className="w-12 h-12 mx-auto mb-3 opacity-30 text-electricCyan" />
-          <h4 className="text-sm font-bold text-primaryText mb-1">13-Section Formal Report Not Yet Generated</h4>
+          <h4 className="text-sm font-bold text-primaryText mb-1">{t('creport.noReportYet')}</h4>
           <p className="max-w-md mx-auto text-secondaryText mb-4">
-            Click the button above to synthesize all case files, forensic hashes, suspect recon, and MITRE techniques into a complete judicial investigation report.
+            {t('creport.createAReportFromTheEvidence')}
           </p>
           <Button
             variant="primary"
@@ -511,7 +511,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
             onClick={handleGenerateReport}
             isLoading={isGenerating}
           >
-            Synthesize 13-Section Report Now
+            {t('creport.create13SectionReport')}
           </Button>
         </div>
       )}
@@ -521,18 +521,18 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
         <Modal
           isOpen={isSubmitReviewOpen}
           onClose={() => setIsSubmitReviewOpen(false)}
-          title="Submit Investigation Report for Supervisory Review"
+          title={t('creport.submitInvestigationReportForSupervisoryReview')}
         >
           <form onSubmit={handleSubmitForReview} className="space-y-4">
             <p className="text-xs text-secondaryText leading-relaxed">
-              This will transition the case to <span className="font-bold text-statusYellowText">Submitted for Supervisory Review</span> and notify Lead Supervisor Inspector Vikram Rathore.
+              <Rich text={t('creport.thisWillSubmitTheCase')} />
             </p>
             <div>
-              <label className="block text-xs font-semibold text-primaryText mb-1">Investigator Briefing / Notes for Supervisor</label>
+              <label className="block text-xs font-semibold text-primaryText mb-1">{t('creport.investigatorBriefingNotesForSupervisor')}</label>
               <textarea
                 value={submitNotes}
                 onChange={(e) => setSubmitNotes(e.target.value)}
-                placeholder="e.g., Forensic artifacts sealed, SHA-256 verified, primary suspect identified. Requesting formal sign-off for closure."
+                placeholder={t('creport.eGForensicArtifactsSealedSha')}
                 rows={4}
                 className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan resize-none"
               />
@@ -544,7 +544,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
                 size="sm"
                 onClick={() => setIsSubmitReviewOpen(false)}
               >
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -552,7 +552,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
                 size="sm"
                 isLoading={isSubmittingReview}
               >
-                Submit for Sign-off
+                {t('creport.submitForSignOff')}
               </Button>
             </div>
           </form>
@@ -564,11 +564,11 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
         <Modal
           isOpen={isSupervisorReviewOpen}
           onClose={() => setIsSupervisorReviewOpen(false)}
-          title="Supervisory Report Review & Sign-Off"
+          title={t('creport.supervisoryReportReviewSignOff')}
         >
           <form onSubmit={handleSupervisorReviewDecision} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-primaryText mb-2">Supervisory Determination</label>
+              <label className="block text-xs font-semibold text-primaryText mb-2">{t('creport.supervisoryDetermination')}</label>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
@@ -581,8 +581,8 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
                 >
                   <CheckCircle2 className="w-4 h-4 text-shieldSuccess" />
                   <div>
-                    <div className="font-bold text-xs">Approve & Close Case</div>
-                    <div className="text-[10px] opacity-75">Full judicial rigor verified</div>
+                    <div className="font-bold text-xs">{t('creport.approveCloseCase')}</div>
+                    <div className="text-[10px] opacity-75">{t('creport.fullJudicialRigorVerified')}</div>
                   </div>
                 </button>
 
@@ -597,8 +597,8 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
                 >
                   <RotateCcw className="w-4 h-4 text-statusYellowText" />
                   <div>
-                    <div className="font-bold text-xs">Return with Revisions</div>
-                    <div className="text-[10px] opacity-75">Further investigation required</div>
+                    <div className="font-bold text-xs">{t('creport.returnWithRevisions')}</div>
+                    <div className="text-[10px] opacity-75">{t('creport.furtherInvestigationRequired')}</div>
                   </div>
                 </button>
               </div>
@@ -606,12 +606,12 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-primaryText mb-1">
-                Supervisor Feedback & Endorsement Notes <span className="text-shieldCritical">*</span>
+                {t('creport.supervisorFeedbackEndorsementNotes')}{' '}<span className="text-shieldCritical">*</span>
               </label>
               <textarea
                 value={supervisorNotes}
                 onChange={(e) => setSupervisorNotes(e.target.value)}
-                placeholder="e.g., Forensic chain of custody verified. All SHA-256 digests correlate with bank KYC records. Approved for judicial filing."
+                placeholder={t('creport.eGForensicChainOfCustody')}
                 rows={4}
                 className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan resize-none"
                 required
@@ -625,7 +625,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
                 size="sm"
                 onClick={() => setIsSupervisorReviewOpen(false)}
               >
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -633,7 +633,7 @@ export const CaseReportManager: React.FC<CaseReportManagerProps> = ({
                 size="sm"
                 isLoading={isReviewing}
               >
-                Confirm Supervisory Determination
+                {t('creport.confirmSupervisoryDetermination')}
               </Button>
             </div>
           </form>

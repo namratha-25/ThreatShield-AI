@@ -13,49 +13,52 @@ from typing import Dict, Any, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status, Response, Request
 from fastapi.responses import Response, StreamingResponse
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
 
 from backend.app.database import get_db
-from backend.app.models.user import User, UserRole
+from backend.app.models.user import User
 from backend.app.models.steganography import SteganographyInvestigation
-from backend.app.core.dependencies import get_current_user
+from backend.app.core.dependencies import AuditTrail, limit_uploads, require_role
+from backend.app.core.uploads import AUDIO, IMAGES, read_upload, safe_filename
+from backend.app.schemas.common import Id, RequiredText, Short, Text, Title
+from backend.app.services import storage_service
 from backend.app.services.steganography_studio_service import SteganographyStudioService
 from backend.app.services.steganography_pdf_service import SteganographyReportPDFGenerator
 from backend.app.services.steganography_service import SteganographyService
 from backend.app.routers.audit import record_audit
 from backend.app.config import settings
-from backend.app.services.storage_service import upload_bytes, download_bytes, is_supabase_path
 
 router = APIRouter(prefix="/steganography", tags=["Steganography Studio"])
 
 
-def stego_investigator_guard(current_user: User = Depends(get_current_user)) -> User:
-    """Ensures caller has investigative access to Steganography Studio."""
-    allowed_roles = [
-        UserRole.STEGANOGRAPHY_ANALYST.value,
-        UserRole.DIGITAL_FORENSICS.value,
-        UserRole.CYBER_DEFENSE.value,
-        UserRole.SUPERVISOR.value,
-        UserRole.ADMIN.value
-    ]
-    if current_user.role not in allowed_roles:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access restricted to authorized Steganography Studio analysts and forensic investigators."
-        )
-    return current_user
+stego_investigator_guard = require_role(["steganography_analyst", "digital_forensics", "cyber_defense", "supervisor"])
+
+
+class AssistantQuery(BaseModel):
+    query: Text = ""  # without a question, the answer is a summary
+
+
+class CustodyEntry(BaseModel):
+    action: RequiredText = "Evidence reviewed and custody maintained."
+    integrity: Short = "CRYPTOGRAPHICALLY_VERIFIED"
+
+
+class ExtractionRequest(BaseModel):
+    passphrase: Optional[Short] = None
+    password: Optional[Short] = None
 
 
 # =========================================================================
 # 1. EVIDENCE UPLOAD & AUTOMATED STEGANOGRAPHY INVESTIGATION
 # =========================================================================
 
-@router.post("/investigations", status_code=status.HTTP_201_CREATED)
+@router.post("/investigations", status_code=status.HTTP_201_CREATED, dependencies=[limit_uploads])
 async def create_steganography_investigation(
     file: UploadFile = File(...),
-    title: Optional[str] = Form(None),
-    case_id: Optional[str] = Form(None),
+    title: Optional[Title] = Form(None),
+    case_id: Optional[Id] = Form(None),
     request: Request = None,
     current_user: User = Depends(stego_investigator_guard),
     db: AsyncSession = Depends(get_db)
@@ -65,13 +68,13 @@ async def create_steganography_investigation(
     runs Chi-Square PoV & ML StegoNet detection, extracts hidden payloads,
     and initializes an immutable investigation docket.
     """
-    filename = file.filename or "carrier_evidence.png"
-    contents = await file.read()
-    if not contents:
-        raise HTTPException(status_code=400, detail="Empty carrier file provided.")
+    filename = safe_filename(file.filename, "carrier_evidence.png")
+    contents = await read_upload(file, IMAGES | AUDIO)
 
     # 1. Validate File Signature & Extract Integrity Hashes
     sig_res = SteganographyStudioService.validate_file_signature(contents, filename)
+    if "error" in sig_res:
+        raise HTTPException(status_code=400, detail=f"{sig_res['error']}.")
     file_type = sig_res["detected_format"].lower()
     sha256_hash = sig_res["sha256"]
     md5_hash = sig_res["md5"]
@@ -87,7 +90,7 @@ async def create_steganography_investigation(
     if file_type in ("png", "jpeg", "jpg", "bmp", "tiff"):
         chi_res = SteganographyStudioService.chi_square_pov_analysis(contents)
 
-    # 4. Machine Learning Detection (TSAI-StegoNet-v2.4)
+    # 4. Heuristic Spatial Residual Feature Scoring
     ml_res = SteganographyStudioService.ml_steganalysis(contents, filename)
 
     # 5. Structural EOF & LSB Payload Extraction
@@ -134,22 +137,34 @@ async def create_steganography_investigation(
         }
     ]
 
-    # Save extracted payload to Supabase Storage
+    # Save payload file if extracted
     payload_file_path = None
     if ext_res.get("extracted") and ext_res.get("raw_payload_base64"):
-        raw_payload_bytes = base64.b64decode(ext_res["raw_payload_base64"])
-        payload_file_path = await upload_bytes(
-            file_bytes=raw_payload_bytes,
-            object_path=f"steganography/{investigation_id}/payload.bin",
-            content_type="application/octet-stream",
+        try:
+            payload_dir = os.path.join(settings.UPLOAD_DIR, "stego_payloads")
+            os.makedirs(payload_dir, exist_ok=True)
+            payload_fname = f"{investigation_id}_payload.bin"
+            payload_file_path = os.path.join(payload_dir, payload_fname)
+            raw_payload_bytes = base64.b64decode(ext_res["raw_payload_base64"])
+            payload_file_path = await storage_service.save_evidence(
+                raw_payload_bytes, payload_file_path, f"stego_payloads/{payload_fname}"
+            )
+        except Exception:
+            pass
+
+    # Save carrier file to disk
+    carrier_file_path = None
+    try:
+        carrier_dir = os.path.join(settings.UPLOAD_DIR, "stego_carriers")
+        os.makedirs(carrier_dir, exist_ok=True)
+        carrier_fname = f"{investigation_id}_{filename}"
+        carrier_file_path = os.path.join(carrier_dir, carrier_fname)
+        carrier_file_path = await storage_service.save_evidence(
+            contents, carrier_file_path, f"stego_carriers/{carrier_fname}"
         )
-    # Save carrier file to Supabase Storage
-    safe_carrier_filename = os.path.basename(filename.replace(chr(92), '/'))
-    carrier_file_path = await upload_bytes(
-        file_bytes=contents,
-        object_path=f"steganography/{investigation_id}/carrier_{safe_carrier_filename}",
-        content_type="application/octet-stream",
-    )
+    except Exception:
+        pass
+
     inv_record = SteganographyInvestigation(
         investigation_id=investigation_id,
         evidence_id=evidence_id,
@@ -222,7 +237,7 @@ async def list_steganography_investigations(
     stmt = select(SteganographyInvestigation).order_by(desc(SteganographyInvestigation.created_at))
     if status_filter:
         stmt = stmt.where(SteganographyInvestigation.status == status_filter.upper())
-
+    
     res = await db.execute(stmt)
     investigations = res.scalars().all()
 
@@ -237,14 +252,15 @@ async def get_steganography_investigation(
     investigation_id: str,
     request: Request = None,
     current_user: User = Depends(stego_investigator_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """Retrieves full investigation dossier by UUID or investigation_id (e.g. STEG-2026-XXXX)."""
     # If caller specifically requested a file download via query params, dispatch to file download
     if request and (request.query_params.get("download") in ("payload", "true", "1") or "payload" in request.query_params):
-        return await download_extracted_payload(investigation_id, request=request, current_user=current_user, db=db)
+        return await download_extracted_payload(investigation_id, request=request, current_user=current_user, db=db, audit=audit)
     if request and (request.query_params.get("format") == "pdf" or request.query_params.get("download") == "pdf"):
-        return await download_forensic_pdf_report(investigation_id, request=request, current_user=current_user, db=db)
+        return await download_forensic_pdf_report(investigation_id, request=request, current_user=current_user, db=db, audit=audit)
 
     stmt = select(SteganographyInvestigation).where(
         (SteganographyInvestigation.id == investigation_id) |
@@ -293,7 +309,8 @@ async def download_extracted_payload(
     investigation_id: str,
     request: Request = None,
     current_user: User = Depends(stego_investigator_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """Secures and downloads the recovered hidden payload bytes."""
     stmt = select(SteganographyInvestigation).where(
@@ -307,29 +324,28 @@ async def download_extracted_payload(
 
     payload_info = json.loads(inv.payload_extraction_json or "{}")
 
-    # Read from Supabase Storage or legacy local file, then use fallbacks
+    # Read from file or base64 or text preview
     content_bytes = b""
-    if inv.payload_file_path:
+    if inv.payload_file_path and (storage_service.is_supabase_path(inv.payload_file_path) or os.path.exists(inv.payload_file_path)):
         try:
-            content_bytes = await download_bytes(inv.payload_file_path)
-        except (FileNotFoundError, ValueError):
+            content_bytes = await storage_service.download_bytes(inv.payload_file_path)
+        except Exception:
             content_bytes = b""
-
-    if not content_bytes and payload_info.get("raw_payload_base64"):
+    elif payload_info.get("raw_payload_base64"):
         try:
             content_bytes = base64.b64decode(payload_info["raw_payload_base64"])
         except Exception:
             pass
-
+    
     if not content_bytes and payload_info.get("recovered_message"):
         content_bytes = payload_info["recovered_message"].encode("utf-8")
     elif not content_bytes and payload_info.get("payload_preview"):
         content_bytes = payload_info["payload_preview"].encode("utf-8")
 
-    # If still empty, retrieve carrier from Supabase or legacy local storage and attempt carving
-    if not content_bytes and inv.carrier_file_path:
+    # If still empty but carrier file exists, attempt carving
+    if not content_bytes and inv.carrier_file_path and (storage_service.is_supabase_path(inv.carrier_file_path) or os.path.exists(inv.carrier_file_path)):
         try:
-            c_bytes = await download_bytes(inv.carrier_file_path)
+            c_bytes = await storage_service.download_bytes(inv.carrier_file_path)
             c_ext = SteganographyStudioService.extract_hidden_payload(c_bytes)
             if c_ext.get("raw_payload_base64"):
                 content_bytes = base64.b64decode(c_ext["raw_payload_base64"])
@@ -357,6 +373,7 @@ async def download_extracted_payload(
 
     download_name = f"{inv.investigation_id}_recovered_payload.{ext}"
 
+    await audit.log("EVIDENCE_DOWNLOADED", "steganography_investigation", inv.investigation_id, filename=download_name)
     return Response(
         content=content_bytes,
         media_type=media_type,
@@ -377,7 +394,8 @@ async def download_forensic_pdf_report(
     investigation_id: str,
     request: Request = None,
     current_user: User = Depends(stego_investigator_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """Generates a downloadable statutory digital steganography examination PDF dossier."""
     stmt = select(SteganographyInvestigation).where(
@@ -392,6 +410,7 @@ async def download_forensic_pdf_report(
     pdf_bytes = SteganographyReportPDFGenerator.generate_pdf(inv.to_dict())
 
     filename = f"{inv.investigation_id}_Forensic_Steganography_Dossier.pdf"
+    await audit.log("REPORT_EXPORTED", "steganography_investigation", inv.investigation_id, format="pdf")
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
@@ -409,7 +428,7 @@ async def download_forensic_pdf_report(
 @router.post("/investigations/{investigation_id}/assistant/query")
 async def query_ai_forensic_assistant(
     investigation_id: str,
-    payload: Dict[str, str],
+    payload: AssistantQuery,
     current_user: User = Depends(stego_investigator_guard),
     db: AsyncSession = Depends(get_db)
 ):
@@ -426,7 +445,7 @@ async def query_ai_forensic_assistant(
     if not inv:
         raise HTTPException(status_code=404, detail="Investigation not found.")
 
-    query = payload.get("query", "").strip()
+    query = payload.query.strip()
     inv_data = inv.to_dict()
     ai_data = inv_data.get("ai_analysis", {})
     ml_data = inv_data.get("ml_detection", {})
@@ -445,10 +464,12 @@ async def query_ai_forensic_assistant(
         )
     elif "ml" in q_lower or "model" in q_lower or "score" in q_lower or "neural" in q_lower:
         reply = (
-            f"The TSAI-StegoNet-v2.4 Spatial Rich Residual Classifier scored this carrier at "
-            f"{ml_data.get('detection_score_percent', 0.0)}% probability of steganographic alteration. "
-            f"Model verdict is '{ml_data.get('classification_verdict', 'N/A')}' with {ml_data.get('confidence_level', 'LOW')} confidence. "
-            f"This is based on multi-scale spatial residual variance and LSB bit-plane entropy ({ml_data.get('features_extracted', {}).get('lsb_bitplane_entropy', 'N/A')})."
+            f"The Heuristic Spatial Feature Scorer evaluated this carrier at "
+            f"{ml_data.get('detection_score_percent', 0.0)}% heuristic anomaly score "
+            f"(verdict: '{ml_data.get('classification_verdict', 'N/A')}'). "
+            f"Note: This score uses handcrafted spatial statistics (LSB bit-plane entropy: "
+            f"{ml_data.get('features_extracted', {}).get('lsb_bitplane_entropy', 'N/A')}, PoV p-value: "
+            f"{ml_data.get('features_extracted', {}).get('pov_chi_square_p_value', 'N/A')}), not a trained CNN."
         )
     elif "payload" in q_lower or "extract" in q_lower or "recover" in q_lower:
         if ext_data.get("extracted"):
@@ -485,9 +506,10 @@ async def query_ai_forensic_assistant(
 @router.post("/investigations/{investigation_id}/custody")
 async def append_custody_log(
     investigation_id: str,
-    payload: Dict[str, str],
+    payload: CustodyEntry,
     current_user: User = Depends(stego_investigator_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """Appends an immutable certified chain-of-custody transfer entry."""
     stmt = select(SteganographyInvestigation).where(
@@ -503,14 +525,15 @@ async def append_custody_log(
     new_entry = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "officer": f"{current_user.full_name} ({current_user.badge_number or 'STEG-001'})",
-        "action": payload.get("action", "Evidence reviewed and custody maintained."),
-        "integrity": payload.get("integrity", "CRYPTOGRAPHICALLY_VERIFIED"),
+        "action": payload.action,
+        "integrity": payload.integrity,
         "hash_recorded": inv.sha256_hash
     }
     custody_list.append(new_entry)
     inv.chain_of_custody_json = json.dumps(custody_list)
     await db.flush()
 
+    await audit.log("CHAIN_OF_CUSTODY_UPDATE", "steganography_investigation", inv.investigation_id, entry=payload.action)
     return {
         "success": True,
         "message": "Chain of custody log entry recorded successfully.",
@@ -588,14 +611,15 @@ async def analyze_demo_fixture(
     fixture_id: str,
     request: Request,
     current_user: User = Depends(stego_investigator_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """Instantly executes the full Steganography Studio pipeline on a selected ground-truth demo fixture."""
     # Generate fixture bytes dynamically
     from backend.app.services.steganography_service import SteganographyService
-
+    
     if fixture_id == "fixture_tsg1_encoded":
-        test_path = os.path.join(settings.UPLOAD_DIR, "stego_carriers", "STEG-2026-3258_threatshield_stego_test_encoded.png")
+        test_path = "./uploads/stego_carriers/STEG-2026-3258_threatshield_stego_test_encoded.png"
         if os.path.exists(test_path):
             with open(test_path, "rb") as f:
                 contents = f.read()
@@ -631,7 +655,7 @@ async def analyze_demo_fixture(
             for b in header:
                 for i in range(7, -1, -1):
                     secret_bits.append((b >> i) & 1)
-
+            
             raw_samples = bytearray(n_samples * 2)
             for s_idx in range(n_samples):
                 val = int(8000 * math.sin(2 * math.pi * 440 * s_idx / 22050))
@@ -699,22 +723,34 @@ async def analyze_demo_fixture(
         }
     ]
 
-    # Save extracted ground-truth payload to Supabase Storage
+    # Save payload file if extracted
     payload_file_path = None
     if ext_res.get("extracted") and ext_res.get("raw_payload_base64"):
-        raw_payload_bytes = base64.b64decode(ext_res["raw_payload_base64"])
-        payload_file_path = await upload_bytes(
-            file_bytes=raw_payload_bytes,
-            object_path=f"steganography/{investigation_id}/payload.bin",
-            content_type="application/octet-stream",
+        try:
+            payload_dir = os.path.join(settings.UPLOAD_DIR, "stego_payloads")
+            os.makedirs(payload_dir, exist_ok=True)
+            payload_fname = f"{investigation_id}_payload.bin"
+            payload_file_path = os.path.join(payload_dir, payload_fname)
+            raw_payload_bytes = base64.b64decode(ext_res["raw_payload_base64"])
+            payload_file_path = await storage_service.save_evidence(
+                raw_payload_bytes, payload_file_path, f"stego_payloads/{payload_fname}"
+            )
+        except Exception:
+            pass
+
+    # Save carrier file to disk
+    carrier_file_path = None
+    try:
+        carrier_dir = os.path.join(settings.UPLOAD_DIR, "stego_carriers")
+        os.makedirs(carrier_dir, exist_ok=True)
+        carrier_fname = f"{investigation_id}_{filename}"
+        carrier_file_path = os.path.join(carrier_dir, carrier_fname)
+        carrier_file_path = await storage_service.save_evidence(
+            contents, carrier_file_path, f"stego_carriers/{carrier_fname}"
         )
-    # Save ground-truth carrier file to Supabase Storage
-    safe_carrier_filename = os.path.basename(filename.replace(chr(92), '/'))
-    carrier_file_path = await upload_bytes(
-        file_bytes=contents,
-        object_path=f"steganography/{investigation_id}/carrier_{safe_carrier_filename}",
-        content_type="application/octet-stream",
-    )
+    except Exception:
+        pass
+
     inv_record = SteganographyInvestigation(
         investigation_id=investigation_id,
         evidence_id=evidence_id,
@@ -747,6 +783,7 @@ async def analyze_demo_fixture(
     db.add(inv_record)
     await db.flush()
 
+    await audit.log("STEGO_INVESTIGATION_CREATED", "steganography_investigation", investigation_id, demo_fixture=fixture_id, sha256=sha256_hash)
     return {
         "success": True,
         "message": f"Fixture investigation {investigation_id} initialized and analyzed.",
@@ -761,9 +798,10 @@ async def analyze_demo_fixture(
 @router.post("/investigations/{investigation_id}/extract")
 async def reextract_investigation_payload(
     investigation_id: str,
-    payload: Optional[Dict[str, Any]] = None,
+    payload: Optional[ExtractionRequest] = None,
     current_user: User = Depends(stego_investigator_guard),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    audit: AuditTrail = Depends()
 ):
     """
     Executes deep forensic payload extraction on stored carrier evidence using the multi-strategy engine.
@@ -779,29 +817,29 @@ async def reextract_investigation_payload(
     if not inv:
         raise HTTPException(status_code=404, detail="Investigation not found.")
 
-    passphrase = (payload or {}).get("passphrase") or (payload or {}).get("password")
+    passphrase = (payload.passphrase or payload.password) if payload else None
 
     # Locate carrier file
     carrier_bytes = None
-
-    if inv.carrier_file_path:
+    if inv.carrier_file_path and (storage_service.is_supabase_path(inv.carrier_file_path) or os.path.exists(inv.carrier_file_path)):
         try:
-            carrier_bytes = await download_bytes(inv.carrier_file_path)
-        except (FileNotFoundError, ValueError):
+            carrier_bytes = await storage_service.download_bytes(inv.carrier_file_path)
+        except Exception:
             carrier_bytes = None
-
-    # Search legacy local uploads only when no Supabase reference is available
-    if not carrier_bytes and not is_supabase_path(inv.carrier_file_path):
+    if carrier_bytes is None:
+        # Search uploads directory for matching carrier
         candidate_paths = [
             os.path.join(settings.UPLOAD_DIR, "stego_carriers", f"{inv.investigation_id}_{inv.carrier_filename}"),
             os.path.join(settings.UPLOAD_DIR, "stego_carriers", inv.carrier_filename),
             os.path.join(settings.UPLOAD_DIR, inv.carrier_filename),
+            os.path.join("./uploads/stego_carriers", f"{inv.investigation_id}_{inv.carrier_filename}"),
+            os.path.join("./uploads/stego_carriers", inv.carrier_filename),
         ]
         for cp in candidate_paths:
             if os.path.exists(cp):
                 with open(cp, "rb") as cf:
                     carrier_bytes = cf.read()
-                inv.carrier_file_path = cp
+                    inv.carrier_file_path = cp
                 break
 
     if not carrier_bytes:
@@ -813,15 +851,20 @@ async def reextract_investigation_payload(
     # Execute extraction
     ext_res = SteganographyStudioService.extract_hidden_payload(carrier_bytes, inv.carrier_filename, password=passphrase)
 
-    # Save recovered payload to Supabase Storage
+    # Save payload file if extracted
     if ext_res.get("extracted") and ext_res.get("raw_payload_base64"):
-        raw_payload_bytes = base64.b64decode(ext_res["raw_payload_base64"])
-        inv.payload_file_path = await upload_bytes(
-            file_bytes=raw_payload_bytes,
-            object_path=f"steganography/{inv.investigation_id}/payload.bin",
-            content_type="application/octet-stream",
-            upsert=True,
-        )
+        try:
+            payload_dir = os.path.join(settings.UPLOAD_DIR, "stego_payloads")
+            os.makedirs(payload_dir, exist_ok=True)
+            payload_fname = f"{inv.investigation_id}_payload.bin"
+            payload_file_path = os.path.join(payload_dir, payload_fname)
+            raw_payload_bytes = base64.b64decode(ext_res["raw_payload_base64"])
+            payload_file_path = await storage_service.save_evidence(
+                raw_payload_bytes, payload_file_path, f"stego_payloads/{payload_fname}"
+            )
+            inv.payload_file_path = payload_file_path
+        except Exception:
+            pass
 
     # Update status and verdict
     if ext_res.get("extracted"):
@@ -862,6 +905,7 @@ async def reextract_investigation_payload(
 
     await db.flush()
 
+    await audit.log("EVIDENCE_EXAMINED", "steganography_investigation", inv.investigation_id, extracted=bool(ext_res.get("extracted")))
     return {
         "success": True,
         "message": ext_res.get("message", "Extraction completed."),

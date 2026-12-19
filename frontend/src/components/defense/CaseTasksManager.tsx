@@ -1,19 +1,22 @@
 import React, { useState, useEffect } from 'react';
-import {
-  CheckCircle2,
-  Circle,
-  Plus,
-  User,
-  Calendar,
-  AlertCircle,
-  Trash2,
-  RefreshCw,
+import { useTranslation } from 'react-i18next';
+import { 
+  CheckCircle2, 
+  Circle, 
+  Plus, 
+  User, 
+  Calendar, 
+  AlertCircle, 
+  Trash2, 
+  RefreshCw, 
   CheckSquare
 } from 'lucide-react';
 import { CaseTask } from '../../types';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
+import { errorText } from '../../api/client';
+import { useLabel, currentLang } from '../../i18n';
 
 interface CaseTasksManagerProps {
   caseId: string;
@@ -26,6 +29,8 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
   assignedInvestigatorName = 'Chief Investigator Alex Mercer',
   onTasksChanged
 }) => {
+  const label = useLabel();
+  const { t } = useTranslation();
   const [tasks, setTasks] = useState<CaseTask[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
@@ -52,7 +57,7 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('threatshield_token');
       const res = await fetch(`/api/cases/${caseId}/tasks`, {
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (res.ok) {
         const data = await res.json();
@@ -68,7 +73,7 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
-      setError('Task title is required.');
+      setError(t('tasks.taskTitleIsRequired'));
       return;
     }
 
@@ -81,7 +86,7 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
           title: title.trim(),
@@ -93,8 +98,8 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
       });
 
       if (!res.ok) {
-        const errData = await res.json().catch(() => ({ detail: 'Failed to create task' }));
-        throw new Error(errData.detail || 'Failed to create task');
+        const errData = await res.json().catch(() => ({ detail: t('tasks.failedToCreateTask') }));
+        throw new Error(errorText(errData.detail, t('tasks.failedToCreateTask')));
       }
 
       setTitle('');
@@ -104,7 +109,7 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
       await fetchTasks();
       if (onTasksChanged) onTasksChanged();
     } catch (err: any) {
-      setError(err.message || 'Error creating task');
+      setError(err.message || t('tasks.errorCreatingTask'));
     } finally {
       setIsSubmitting(false);
     }
@@ -117,7 +122,7 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
+          ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
           status: newStatus,
@@ -135,12 +140,12 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
   };
 
   const handleDeleteTask = async (taskId: string) => {
-    if (!window.confirm('Delete this investigation task?')) return;
+    if (!window.confirm(t('tasks.deleteThisInvestigationTask'))) return;
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('threatshield_token');
       const res = await fetch(`/api/cases/${caseId}/tasks/${taskId}`, {
         method: 'DELETE',
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (res.ok) {
         await fetchTasks();
@@ -169,19 +174,19 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
           <div className="flex items-center gap-2 mb-1">
             <CheckSquare className="w-5 h-5 text-electricCyan" />
             <h3 className="text-sm font-bold text-primaryText uppercase tracking-wider">
-              Investigation Tasks & Follow-up Directives
+              {t('tasks.investigationTasksFollowUpDirectives')}
             </h3>
           </div>
           <p className="text-xs text-secondaryText">
-            Track operational assignments, subpoenas, forensic acquisitions, and statutory deadlines
+            {t('tasks.trackOperationalAssignmentsSubpoenasForensicAcquisitions')}
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <span className="text-[10px] text-secondaryText uppercase tracking-wider font-semibold">Progress</span>
+            <span className="text-[10px] text-secondaryText uppercase tracking-wider font-semibold">{t('tasks.progress')}</span>
             <div className="font-mono text-xs font-bold text-primaryText">
-              {completedCount} / {tasks.length} Completed
+              {t('tasks.completed', { completedCount, count: tasks.length })}
             </div>
           </div>
           <Button
@@ -190,7 +195,7 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
             onClick={() => setIsCreateModalOpen(true)}
             className="text-xs font-semibold flex items-center gap-1.5"
           >
-            <Plus className="w-4 h-4" /> Add Task
+            <Plus className="w-4 h-4" />{' '}{t('tasks.addTask')}
           </Button>
         </div>
       </div>
@@ -200,13 +205,13 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
         {isLoading ? (
           <div className="py-12 text-center text-secondaryText text-xs">
             <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-electricCyan" />
-            Loading tasks...
+            {t('tasks.loadingTasks')}
           </div>
         ) : tasks.length === 0 ? (
           <div className="py-12 text-center text-secondaryText text-xs border border-dashed border-shieldBorder/70 rounded-xl p-8">
             <CheckCircle2 className="w-10 h-10 mx-auto mb-2 opacity-30 text-shieldSuccess" />
-            <p className="font-semibold text-primaryText mb-1">No active tasks</p>
-            <p className="text-secondaryText">Create action items for evidence collection, interviews, or bank notices.</p>
+            <p className="font-semibold text-primaryText mb-1">{t('tasks.noActiveTasks')}</p>
+            <p className="text-secondaryText">{t('tasks.createActionItemsForEvidenceCollection')}</p>
           </div>
         ) : (
           <div className="divide-y divide-shieldBorder/40">
@@ -226,7 +231,7 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
                       }
                     }}
                     className="mt-0.5 text-secondaryText hover:text-electricCyan transition shrink-0"
-                    title={isCompleted ? 'Reopen task' : 'Mark as Completed'}
+                    title={isCompleted ? t('tasks.reopenTask') : t('tasks.markAsCompleted')}
                   >
                     {isCompleted ? (
                       <CheckCircle2 className="w-5 h-5 text-shieldSuccess fill-statusGreenBg" />
@@ -263,16 +268,16 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
                               : 'bg-secondaryBg text-secondaryText border-shieldBorder'
                           }`}
                         >
-                          <option value="Pending">Pending</option>
-                          <option value="In Progress">In Progress</option>
-                          <option value="Completed">Completed</option>
+                          <option value="Pending">{t('common.pending')}</option>
+                          <option value="In Progress">{t('common.inProgress')}</option>
+                          <option value="Completed">{t('common.completed')}</option>
                         </select>
 
                         <Badge
                           variant={task.priority === 'critical' || task.priority === 'high' ? 'critical' : 'neutral'}
                           className="text-[9px] py-0 px-1.5"
                         >
-                          {task.priority}
+                          {label(task.priority)}
                         </Badge>
                       </div>
                     </div>
@@ -285,7 +290,7 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
 
                     {task.completion_notes && (
                       <div className="mb-2 p-2 rounded bg-statusGreenBg/50 border border-statusGreenBorder/50 text-[11px] text-statusGreenText">
-                        <span className="font-semibold">Completion Note:</span> {task.completion_notes}
+                        <span className="font-semibold">{t('tasks.completionNote')}</span> {task.completion_notes}
                       </div>
                     )}
 
@@ -297,11 +302,11 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
                       )}
                       {task.due_date && (
                         <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3 text-statusYellowText" /> Due: {task.due_date}
+                          <Calendar className="w-3 h-3 text-statusYellowText" />{' '}{t('tasks.due', { due_date: task.due_date })}
                         </span>
                       )}
                       {task.created_by_name && (
-                        <span>Assigned by {task.created_by_name}</span>
+                        <span>{t('tasks.assignedBy', { created_by_name: task.created_by_name })}</span>
                       )}
                     </div>
                   </div>
@@ -310,7 +315,7 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
                     type="button"
                     onClick={() => handleDeleteTask(task.id)}
                     className="p-1 rounded text-secondaryText hover:text-statusRedText opacity-60 hover:opacity-100 transition"
-                    title="Delete task"
+                    title={t('tasks.deleteTask')}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -326,7 +331,7 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
         <Modal
           isOpen={isCreateModalOpen}
           onClose={() => setIsCreateModalOpen(false)}
-          title="Create Investigation Task"
+          title={t('tasks.createInvestigationTask')}
         >
           <form onSubmit={handleCreateTask} className="space-y-4">
             {error && (
@@ -338,24 +343,24 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-primaryText mb-1">
-                Task Title <span className="text-shieldCritical">*</span>
+                {t('tasks.taskTitle')}{' '}<span className="text-shieldCritical">*</span>
               </label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Subpoena Beneficiary Bank KYC Records"
+                placeholder={t('tasks.eGSubpoenaBeneficiaryBankKyc')}
                 className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-primaryText mb-1">Description / Instructions</label>
+              <label className="block text-xs font-semibold text-primaryText mb-1">{t('tasks.descriptionInstructions')}</label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Specific evidentiary objectives, required legal forms, or forensic commands..."
+                placeholder={t('tasks.specificEvidentiaryObjectivesRequiredLegalForms')}
                 rows={3}
                 className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan resize-none"
               />
@@ -363,7 +368,7 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-primaryText mb-1">Assignee</label>
+                <label className="block text-xs font-semibold text-primaryText mb-1">{t('tasks.assignee')}</label>
                 <input
                   type="text"
                   value={assigneeName}
@@ -373,21 +378,21 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-primaryText mb-1">Priority</label>
+                <label className="block text-xs font-semibold text-primaryText mb-1">{t('tasks.priority')}</label>
                 <select
                   value={priority}
                   onChange={(e) => setPriority(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan"
                 >
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                  <option value="critical">Critical</option>
+                  <option value="low">{t('common.low')}</option>
+                  <option value="medium">{t('common.medium')}</option>
+                  <option value="high">{t('common.high')}</option>
+                  <option value="critical">{t('common.critical')}</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-primaryText mb-1">Due Date</label>
+                <label className="block text-xs font-semibold text-primaryText mb-1">{t('tasks.dueDate')}</label>
                 <input
                   type="date"
                   value={dueDate}
@@ -404,7 +409,7 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
                 size="sm"
                 onClick={() => setIsCreateModalOpen(false)}
               >
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
@@ -412,7 +417,7 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
                 size="sm"
                 isLoading={isSubmitting}
               >
-                Save Task
+                {t('tasks.saveTask')}
               </Button>
             </div>
           </form>
@@ -424,16 +429,16 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
         <Modal
           isOpen={!!completingTaskId}
           onClose={() => setCompletingTaskId(null)}
-          title="Complete Task & Record Custody Notes"
+          title={t('tasks.completeTaskRecordCustodyNotes')}
         >
           <form onSubmit={submitCompleteWithNotes} className="space-y-4">
             <p className="text-xs text-secondaryText leading-relaxed">
-              Record completion notes and findings for audit trail verification.
+              {t('tasks.recordCompletionNotesAndFindingsFor')}
             </p>
             <textarea
               value={completionNotes}
               onChange={(e) => setCompletionNotes(e.target.value)}
-              placeholder="e.g., Bank KYC returned: Beneficiary confirmed as mule account operated by suspect syndicate."
+              placeholder={t('tasks.eGBankKycReturnedBeneficiary')}
               rows={4}
               className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan resize-none"
               required
@@ -445,14 +450,14 @@ export const CaseTasksManager: React.FC<CaseTasksManagerProps> = ({
                 size="sm"
                 onClick={() => setCompletingTaskId(null)}
               >
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 type="submit"
                 variant="primary"
                 size="sm"
               >
-                Complete Task
+                {t('tasks.completeTask')}
               </Button>
             </div>
           </form>

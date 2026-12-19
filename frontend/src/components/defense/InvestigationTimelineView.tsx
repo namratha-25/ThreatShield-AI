@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
-import {
-  Clock,
-  Calendar,
-  User,
+import { useTranslation } from 'react-i18next';
+import { 
+  Clock, 
+  Calendar, 
+  User, 
   Filter
 } from 'lucide-react';
 import { Case } from '../../types';
 import { Card } from '../ui/Card';
+import { SimulatedBadge } from '../ui/SimulatedBadge';
 import { Badge } from '../ui/Badge';
+import { useLabel, dateLocale } from '../../i18n';
 
 interface TimelineEvent {
   id: string;
@@ -16,88 +19,89 @@ interface TimelineEvent {
   title: string;
   description: string;
   actor: string;
-  severity?: 'critical' | 'high' | 'medium' | 'info';
-  metadata?: Record<string, any>;
+  simulated: boolean;
 }
 
 export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseData }) => {
+  const label = useLabel();
+  const { t } = useTranslation();
   const [phaseFilter, setPhaseFilter] = useState<string>('all');
 
-  // Build realistic chronological timeline items from case data
-  const baseDate = caseData.created_at ? new Date(caseData.created_at) : new Date('2026-10-24T09:15:00Z');
+  // Only the registration comes from the case. The rest shows how an investigation can run.
+  const baseDate = caseData.created_at ? new Date(caseData.created_at) : new Date();
 
   const defaultEvents: TimelineEvent[] = [
     {
       id: 'evt-01',
       timestamp: new Date(baseDate.getTime() - 86400000 * 2).toISOString(),
       phase: 'Intake',
-      title: 'Incident Inception & Target Compromise',
-      description: `Victim targeted via malicious infrastructure. Incident observed on ${caseData.affected_assets || 'Affected Assets'}.`,
-      actor: (caseData as any).complainant_name || (caseData as any).complainant_name_masked || 'Complainant / Citizen',
-      severity: 'high'
+      title: t('tline.incidentHappens'),
+      description: t('tline.theVictimIsContactedByThe'),
+      actor: 'Victim',
+      simulated: true
     },
     {
       id: 'evt-02',
       timestamp: baseDate.toISOString(),
       phase: 'Intake',
-      title: 'Formal Cybercrime Docket Registered',
-      description: `Docket ${caseData.case_number} registered in National Cybercrime Database. Severity: ${caseData.severity.toUpperCase()}. Category: ${caseData.category}.`,
-      actor: (caseData as any).created_by_name || 'Cybercrime Portal Auto-Triage',
-      severity: 'info'
+      title: t('tline.caseRegistered'),
+      description: t('tline.caseWasRegisteredInThreatshieldSeverity', { case_number: caseData.case_number, severity: label(caseData.severity), category: label(caseData.category || 'not recorded') }),
+      actor: 'ThreatShield',
+      simulated: false
     },
     {
       id: 'evt-03',
       timestamp: new Date(baseDate.getTime() + 3600000 * 2).toISOString(),
       phase: 'Command',
-      title: 'Specialist Assignment & Docket Acknowledgment',
-      description: `Assigned to ${caseData.assigned_investigator_name || 'Chief Investigator Alex Mercer'} (${caseData.assigned_investigator_badge || 'INV-001'}) based on subject-matter specialization.`,
-      actor: caseData.assigned_by_name || 'Lead Supervisor Inspector Vikram Rathore',
-      severity: 'info'
+      title: t('tline.caseAssigned'),
+      description: t('tline.aSupervisorAssignsTheCaseTo'),
+      actor: 'Supervisor',
+      simulated: true
     },
     {
       id: 'evt-04',
       timestamp: new Date(baseDate.getTime() + 3600000 * 5).toISOString(),
       phase: 'Evidence',
-      title: 'Physical / Digital Evidence Ingestion & SHA-256 Sealed',
-      description: 'Physical USB / packet capture ingested via hardware write-blocker. Integrity verification SHA-256 seal computed and anchored in immutable ledger.',
-      actor: caseData.assigned_investigator_name || 'Chief Investigator Alex Mercer',
-      severity: 'info'
+      title: t('tline.evidenceAddedAndHashed'),
+      description: t('tline.evidenceIsCopiedAndItsSha'),
+      actor: 'Investigator',
+      simulated: true
     },
     {
       id: 'evt-05',
       timestamp: new Date(baseDate.getTime() + 3600000 * 12).toISOString(),
       phase: 'Analysis',
-      title: 'OSINT Reconnaissance & Port Enumeration Completed',
-      description: 'Target infrastructure mapped. Malicious C2 IP 198.51.100.24 and spoofed reverse-proxy endpoints catalogued.',
-      actor: 'Threat Intelligence Engine',
-      severity: 'high'
+      title: t('tline.suspectDetailsResearched'),
+      description: t('tline.theInvestigatorLooksUpTheSuspect'),
+      actor: 'Investigator',
+      simulated: true
     },
     {
       id: 'evt-06',
       timestamp: new Date(baseDate.getTime() + 3600000 * 24).toISOString(),
       phase: 'Analysis',
-      title: 'Vulnerability Correlation & Attack Path Reconstructed',
-      description: 'Attack path sequence reconstructed: Phishing vector -> Credential harvesting -> Unauthorized API session -> Transaction staging.',
-      actor: caseData.assigned_investigator_name || 'Chief Investigator Alex Mercer',
-      severity: 'critical'
+      title: t('tline.attackPathDrawnUp'),
+      description: t('tline.theStepsOfTheAttackAre'),
+      actor: 'Investigator',
+      simulated: true
     },
     {
       id: 'evt-07',
       timestamp: new Date(baseDate.getTime() + 3600000 * 30).toISOString(),
       phase: 'Containment',
-      title: 'Simulated Threat Containment & Suspect VPA Blacklisted',
-      description: 'Containment action executed: Impersonation domains blacklisted, target endpoints isolated, and suspect VPA forwarded to Banking Fraud Cell.',
-      actor: 'SOC Incident Response Unit',
-      severity: 'high'
+      title: t('tline.containmentRequested'),
+      description: t('tline.theTeamAsksForLinksTo'),
+      actor: t('tline.socTeam'),
+      simulated: true
     },
     {
       id: 'evt-08',
       timestamp: new Date(baseDate.getTime() + 3600000 * 48).toISOString(),
       phase: 'Reporting',
-      title: '15-Section Comprehensive Judicial Dossier Synthesized',
-      description: 'Complete investigation dossier generated including technical evidence, SHA-256 verification seals, MITRE ATT&CK mapping, and Section 65B compliance.',
-      actor: caseData.assigned_investigator_name || 'Chief Investigator Alex Mercer',
-      severity: 'info'
+      title: t('tline.reportPrepared'),
+      description: t('tline.theInvestigatorPreparesTheCaseReport'),
+      actor: 'Investigator',
+      simulated: true
     }
   ];
 
@@ -121,7 +125,7 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
 
   return (
     <div className="space-y-6">
-
+      
       {/* Header & Filter Controls */}
       <div className="p-5 rounded-2xl bg-cardBg border border-shieldBorder shadow-card flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -129,16 +133,17 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
             <Clock className="w-6 h-6" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-base font-extrabold text-forestGreen tracking-tight">
-                Investigation Chronology & Evidence Timeline
+                {t('tline.exampleInvestigationTimeline')}
               </h3>
               <Badge variant="cyan" className="font-mono text-[10px]">
-                {filteredEvents.length} Sequential Events
+                {t('tline.events', { count: filteredEvents.length })}
               </Badge>
+              <SimulatedBadge />
             </div>
             <p className="text-xs text-secondaryText mt-0.5">
-              Verified chronological sequence linking incident occurrence, evidence acquisition, technical findings, and supervisory directives.
+              {t('tline.showsHowAnInvestigationCanRun')}
             </p>
           </div>
         </div>
@@ -157,7 +162,7 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
                   : 'bg-secondaryBg text-secondaryText hover:text-primaryText border border-shieldBorder'
               }`}
             >
-              {p === 'all' ? 'All Phases' : p}
+              {p === 'all' ? t('tline.allPhases') : label(p)}
             </button>
           ))}
         </div>
@@ -175,22 +180,23 @@ export const InvestigationTimelineView: React.FC<{ caseData: Case }> = ({ caseDa
             {/* Event Card */}
             <Card className="p-4 sm:p-5 bg-cardBg border border-shieldBorder hover:border-[#3D5A45]/50 shadow-card transition rounded-2xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-shieldBorder/60 text-xs">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${getPhaseColor(evt.phase)}`}>
-                    {evt.phase.toUpperCase()}
+                    {label(evt.phase)}
                   </span>
                   <span className="font-bold text-forestGreen text-sm">
                     {evt.title}
                   </span>
+                  {evt.simulated && <SimulatedBadge />}
                 </div>
                 <div className="flex items-center gap-3 text-secondaryText font-mono text-[11px]">
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5 text-secondaryText" />
-                    {new Date(evt.timestamp).toLocaleString()}
+                    {new Date(evt.timestamp).toLocaleString(dateLocale())}{evt.simulated && t('tline.example')}
                   </span>
                   <span className="flex items-center gap-1">
                     <User className="w-3.5 h-3.5 text-secondaryText" />
-                    {evt.actor}
+                    {label(evt.actor)}
                   </span>
                 </div>
               </div>

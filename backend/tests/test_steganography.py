@@ -80,10 +80,10 @@ def test_custom_roundtrip_lsb_secret():
     fixtures = SteganographyService.create_test_fixtures()
     clean_bytes = fixtures["CLEAN"]["bytes"]
     secret_text = "CONFIDENTIAL HACKATHON EVIDENCE: VPA attacker@axisbank"
-
+    
     encoded_png = SteganographyService.encode_lsb_png(clean_bytes, secret_text)
     decoded = SteganographyService.decode_lsb_png(encoded_png)
-
+    
     assert decoded["detected"] is True
     assert decoded["is_printable_text"] is True
     assert decoded["payload_preview"] == secret_text
@@ -94,7 +94,7 @@ def test_forensics_engine_delegation():
     fixtures = SteganographyService.create_test_fixtures()
     item = fixtures["APPENDED_PAYLOAD"]
     engine_result = ForensicsEngine.screen_steganography(item["bytes"], item["filename"])
-
+    
     assert engine_result["classification"] == "APPENDED_PAYLOAD"
     assert engine_result["trailing_data_detected"] is True
     assert "disclaimer" in engine_result

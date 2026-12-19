@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+venv/
+.venv/
+.venv-win/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Production
+dist/
+build/
+
+# Local Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploaded evidence and user files
+uploads/
+backend/uploads/
+data/
+!backend/tests/data/
+!frontend/src/data/
+
+# System
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# Coverage
+.coverage
+htmlcov/
+coverage.xml

@@ -1,0 +1,45 @@
+{
+  "note": "Demo samples for the Threat Scanner. The messages are invented. 'kind' is what the sample really is, not what the scanner answers.",
+  "message": [
+    {
+      "id": "upi-refund",
+      "kind": "scam",
+      "text": "Dear customer, your refund of Rs 4,999 is ready. We have sent a UPI collect request. Approve it and enter your UPI PIN within 10 minutes to receive the money."
+    },
+    {
+      "id": "bank-kyc",
+      "kind": "scam",
+      "text": "SBI ALERT: Your account will be blocked today because your KYC has expired. Update your KYC now at http://sbi-kyc-update.top/verify to avoid suspension."
+    },
+    {
+      "id": "electricity-te",
+      "kind": "scam",
+      "text": "ప్రియమైన వినియోగదారులారా, మీ గత నెల కరెంట్ బిల్లు చెల్లించలేదు. ఈ రోజు రాత్రి 9:30 గంటలకు మీ విద్యుత్ కనెక్షన్ కట్ చేయబడుతుంది. వెంటనే మా అధికారికి 9000012345 నంబర్‌కు కాల్ చేయండి."
+    },
+    {
+      "id": "otp",
+      "kind": "genuine",
+      "text": "482913 is your OTP to log in to your account. It is valid for 10 minutes. Do not share it with anyone. The bank never asks for your OTP."
+    },
+    {
+      "id": "delivery",
+      "kind": "genuine",
+      "text": "Your order of 1 item has been shipped and will be delivered tomorrow by 7 PM. You can track it in the app. Thank you for shopping with us."
+    },
+    {
+      "id": "bank-debit",
+      "kind": "genuine",
+      "text": "Rs 1,250.00 debited from A/c XX4321 on 18-12-26 at BIG BAZAAR. Available balance: Rs 23,410.55. Not you? Call the number on the back of your card."
+    }
+  ],
+  "url": [
+    { "id": "blocklist", "kind": "scam", "text": "https://demo-phishing.example/offer" },
+    { "id": "fake-kyc", "kind": "scam", "text": "http://sbi-kyc-update.top/verify" },
+    { "id": "shortener", "kind": "scam", "text": "https://bit.ly/free-recharge-offer" },
+    { "id": "official", "kind": "genuine", "text": "https://www.onlinesbi.sbi" }
+  ],
+  "file": [
+    { "id": "malware", "kind": "scam", "name": "simulated_malware_sample.txt", "source": "/scan/demo-malware-sample" },
+    { "id": "clean", "kind": "genuine", "name": "clean_demo_file.txt", "text": "ThreatShield-AI: clean demo file\nThis is a harmless text file. It is not on any list of known bad files.\n" }
+  ]
+}

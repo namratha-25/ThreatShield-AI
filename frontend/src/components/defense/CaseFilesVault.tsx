@@ -1,15 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  UploadCloud,
-  FileText,
-  FileCheck,
-  Download,
-  Eye,
-  ShieldCheck,
-  AlertTriangle,
-  Copy,
-  Check,
-  RefreshCw,
+import { useTranslation } from 'react-i18next';
+import { 
+  UploadCloud, 
+  FileText, 
+  FileCheck, 
+  Download, 
+  Eye, 
+  ShieldCheck, 
+  AlertTriangle, 
+  Copy, 
+  Check, 
+  RefreshCw, 
   AlertCircle,
   File,
   Lock,
@@ -19,6 +20,8 @@ import { CaseFile } from '../../types';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
+import { errorText } from '../../api/client';
+import { useLabel, dateLocale, currentLang } from '../../i18n';
 
 interface CaseFilesVaultProps {
   caseId: string;
@@ -26,6 +29,8 @@ interface CaseFilesVaultProps {
 }
 
 export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesChanged }) => {
+  const label = useLabel();
+  const { t } = useTranslation();
   const [files, setFiles] = useState<CaseFile[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isUploading, setIsUploading] = useState<boolean>(false);
@@ -69,7 +74,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
   const handleUsbIngest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!usbFile) {
-      setUsbError('Please select a forensic raw image or container archive (.zip, .dd, .raw, .img).');
+      setUsbError(t('vault.pleaseSelectAForensicRawImage'));
       return;
     }
 
@@ -91,13 +96,13 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
 
       const res = await fetch(`/api/cases/${caseId}/usb/ingest`, {
         method: 'POST',
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) },
         body: formData
       });
 
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ detail: 'Failed to ingest USB forensic image' }));
-        throw new Error(err.detail || 'USB ingestion failed');
+        const err = await res.json().catch(() => ({ detail: t('vault.failedToIngestUsbForensicImage') }));
+        throw new Error(errorText(err.detail, t('vault.usbIngestionFailed')));
       }
 
       const data = await res.json();
@@ -107,7 +112,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
       await fetchCaseFiles();
       if (onFilesChanged) onFilesChanged();
     } catch (err: any) {
-      setUsbError(err.message || 'USB ingestion error');
+      setUsbError(err.message || t('vault.usbIngestionError'));
     } finally {
       setIsIngestingUsb(false);
     }
@@ -118,7 +123,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('threatshield_token');
       const res = await fetch(`/api/cases/${caseId}/files`, {
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (res.ok) {
         const data = await res.json();
@@ -134,7 +139,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
   const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedUploadFiles || selectedUploadFiles.length === 0) {
-      setUploadError('Please select at least one document or forensic file to upload.');
+      setUploadError(t('vault.pleaseSelectAtLeastOneDocument'));
       return;
     }
 
@@ -153,23 +158,23 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
 
       const res = await fetch(`/api/cases/${caseId}/files`, {
         method: 'POST',
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) },
         body: formData
       });
 
       if (!res.ok) {
-        const errData = await res.json().catch(() => ({ detail: 'Failed to upload files' }));
-        throw new Error(errData.detail || 'Upload failed');
+        const errData = await res.json().catch(() => ({ detail: t('vault.failedToUploadFiles') }));
+        throw new Error(errorText(errData.detail, t('vault.uploadFailed')));
       }
 
-      setUploadSuccess(`Successfully ingested and computed SHA-256 baseline for ${selectedUploadFiles.length} file(s).`);
+      setUploadSuccess(t('vault.successfullyIngestedAndComputedSha256', { count: selectedUploadFiles.length }));
       setSelectedUploadFiles(null);
       setUploadDescription('');
       if (fileInputRef.current) fileInputRef.current.value = '';
       await fetchCaseFiles();
       if (onFilesChanged) onFilesChanged();
     } catch (err: any) {
-      setUploadError(err.message || 'File upload failed');
+      setUploadError(err.message || t('vault.fileUploadFailed'));
     } finally {
       setIsUploading(false);
     }
@@ -181,7 +186,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
       const token = localStorage.getItem('token') || localStorage.getItem('threatshield_token');
       const res = await fetch(`/api/cases/${caseId}/files/${fileId}/verify`, {
         method: 'POST',
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (res.ok) {
         const result = await res.json();
@@ -201,7 +206,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
       const token = localStorage.getItem('token') || localStorage.getItem('threatshield_token');
       const res = await fetch(`/api/cases/${caseId}/files/${fileId}/test-tamper`, {
         method: 'POST',
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (res.ok) {
         // Automatically re-verify integrity to demonstrate live alert detection
@@ -222,17 +227,17 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('threatshield_token');
       const res = await fetch(`/api/cases/${caseId}/files/${fileId}/preview`, {
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
       if (res.ok) {
         const data = await res.json();
         setPreviewFile(data);
       } else {
-        const err = await res.json().catch(() => ({ detail: 'Preview unavailable' }));
-        setPreviewError(err.detail || 'Could not load preview.');
+        const err = await res.json().catch(() => ({ detail: t('vault.previewUnavailable') }));
+        setPreviewError(err.detail || t('vault.couldNotLoadPreview'));
       }
     } catch (err: any) {
-      setPreviewError(err.message || 'Error fetching preview');
+      setPreviewError(err.message || t('vault.errorFetchingPreview'));
     } finally {
       setPreviewLoading(false);
     }
@@ -242,9 +247,9 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('threatshield_token');
       const res = await fetch(`/api/cases/${caseId}/files/${fileId}/download`, {
-        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+        headers: { ...(token ? { 'Accept-Language': currentLang(), Authorization: `Bearer ${token}` } : {}) }
       });
-      if (!res.ok) throw new Error('Download failed');
+      if (!res.ok) throw new Error(t('vault.downloadFailed'));
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -279,10 +284,10 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
         <div className="flex items-center gap-2 mb-3">
           <UploadCloud className="w-5 h-5 text-electricCyan" />
           <h3 className="text-sm font-bold text-primaryText uppercase tracking-wider">
-            Ingest Case Files & Forensic Evidence
+            {t('vault.ingestCaseFilesForensicEvidence')}
           </h3>
           <span className="text-xs text-secondaryText ml-auto font-mono">
-            Cryptographic SHA-256 Vault
+            {t('vault.cryptographicSha256Vault')}
           </span>
         </div>
 
@@ -304,26 +309,26 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div className="md:col-span-4">
               <label className="block text-[11px] font-semibold text-secondaryText uppercase tracking-wider mb-1">
-                Document Category
+                {t('vault.documentCategory')}
               </label>
               <select
                 value={uploadCategory}
                 onChange={(e) => setUploadCategory(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan"
               >
-                <option value="evidence_screenshot">Evidence Screenshot / Visual</option>
-                <option value="bank_statement">Official Bank Account Statement</option>
-                <option value="log_file">Server / Gateway Log File</option>
-                <option value="email_header">EML / RFC 822 Email Artifact</option>
-                <option value="legal_seizure_memo">Section 91 CrPC Notice / Seizure Memo</option>
-                <option value="victim_complaint">Complainant Signed Document</option>
-                <option value="other">Other Forensic Artifact</option>
+                <option value="evidence_screenshot">{t('vault.evidenceScreenshotVisual')}</option>
+                <option value="bank_statement">{t('vault.officialBankAccountStatement')}</option>
+                <option value="log_file">{t('vault.serverGatewayLogFile')}</option>
+                <option value="email_header">{t('vault.emlRfc822EmailArtifact')}</option>
+                <option value="legal_seizure_memo">{t('vault.section91CrpcNoticeSeizureMemo')}</option>
+                <option value="victim_complaint">{t('vault.complainantSignedDocument')}</option>
+                <option value="other">{t('vault.otherForensicArtifact')}</option>
               </select>
             </div>
 
             <div className="md:col-span-5">
               <label className="block text-[11px] font-semibold text-secondaryText uppercase tracking-wider mb-1">
-                File Selector (PDF, DOCX, CSV, LOG, JSON, PNG, JPG, EML, ZIP)
+                {t('vault.fileSelectorPdfDocxCsvLog')}
               </label>
               <input
                 ref={fileInputRef}
@@ -342,7 +347,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                 disabled={isUploading || !selectedUploadFiles || selectedUploadFiles.length === 0}
                 className="w-full text-xs font-semibold py-2"
               >
-                Ingest & Seal SHA-256
+                {t('vault.ingestSealSha256')}
               </Button>
             </div>
           </div>
@@ -352,7 +357,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
               type="text"
               value={uploadDescription}
               onChange={(e) => setUploadDescription(e.target.value)}
-              placeholder="Custody metadata note: e.g. Extracted from perimeter bastion router during incident containment"
+              placeholder={t('vault.custodyMetadataNoteEGExtracted')}
               className="w-full px-3 py-1.5 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan"
             />
           </div>
@@ -368,10 +373,10 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
             </div>
             <div>
               <h3 className="text-sm font-bold text-forestGreen uppercase tracking-wider">
-                Physical Storage / USB Pen Drive Acquisition Station
+                {t('vault.physicalStorageUsbPenDriveAcquisition')}
               </h3>
               <p className="text-xs text-secondaryText">
-                Forensic write-blocked disk imaging, SHA-256 baseline sealing, and automated artifact indicator extraction
+                {t('vault.forensicWriteBlockedDiskImagingSha')}
               </p>
             </div>
           </div>
@@ -381,7 +386,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
             onClick={() => setShowUsbIntake(!showUsbIntake)}
             className="text-xs font-semibold"
           >
-            {showUsbIntake ? 'Hide Acquisition Console' : 'Acquire USB Device Image'}
+            {showUsbIntake ? t('vault.hideAcquisitionConsole') : t('vault.acquireUsbDeviceImage')}
           </Button>
         </div>
 
@@ -396,31 +401,31 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
           <div className="mt-4 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs space-y-3">
             <div className="flex items-center gap-2 text-emerald-400 font-bold">
               <ShieldCheck className="w-4 h-4" />
-              <span>{usbFeedback.message || 'USB Acquisition Successfully Completed'}</span>
+              <span>{usbFeedback.message || t('vault.usbAcquisitionSuccessfullyCompleted')}</span>
             </div>
             {usbFeedback.acquisition && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-[11px] text-secondaryText">
-                <div>Device ID: <span className="text-primaryText font-bold">{usbFeedback.acquisition.device_id}</span></div>
-                <div>Serial: <span className="text-primaryText">{usbFeedback.acquisition.serial_number}</span></div>
-                <div>Filesystem: <span className="text-primaryText">{usbFeedback.acquisition.filesystem_type}</span></div>
-                <div>SHA-256 Seal: <span className="text-electricCyan">{usbFeedback.acquisition.sha256_seal?.substring(0, 12)}...</span></div>
+                <div>{t('vault.deviceId')}{' '}<span className="text-primaryText font-bold">{usbFeedback.acquisition.device_id}</span></div>
+                <div>{t('vault.serial')}{' '}<span className="text-primaryText">{usbFeedback.acquisition.serial_number}</span></div>
+                <div>{t('vault.filesystem')}{' '}<span className="text-primaryText">{usbFeedback.acquisition.filesystem_type}</span></div>
+                <div>{t('vault.sha256Seal')}{' '}<span className="text-electricCyan">{usbFeedback.acquisition.sha256_seal?.substring(0, 12)}...</span></div>
               </div>
             )}
             {usbFeedback.extracted_indicators && (
               <div className="pt-2 border-t border-emerald-500/20 text-[11px]">
-                <span className="font-bold text-primaryText block mb-1">Extracted Host & Network Indicators (0 Fabricated):</span>
+                <span className="font-bold text-primaryText block mb-1">{t('vault.extractedHostNetworkIndicators0Fabricated')}</span>
                 <div className="flex flex-wrap gap-2">
                   {usbFeedback.extracted_indicators.ip_addresses?.map((ip: string, i: number) => (
-                    <span key={i} className="px-2 py-0.5 rounded bg-cardBg border border-shieldBorder font-mono text-electricCyan">IP: {ip}</span>
+                    <span key={i} className="px-2 py-0.5 rounded bg-cardBg border border-shieldBorder font-mono text-electricCyan">{t('vault.ip', { ip })}</span>
                   ))}
                   {usbFeedback.extracted_indicators.vpa_accounts?.map((vpa: string, i: number) => (
-                    <span key={i} className="px-2 py-0.5 rounded bg-cardBg border border-shieldBorder font-mono text-emerald-400">VPA: {vpa}</span>
+                    <span key={i} className="px-2 py-0.5 rounded bg-cardBg border border-shieldBorder font-mono text-emerald-400">{t('vault.vpa', { vpa })}</span>
                   ))}
                   {usbFeedback.extracted_indicators.domains_urls?.map((url: string, i: number) => (
-                    <span key={i} className="px-2 py-0.5 rounded bg-cardBg border border-shieldBorder font-mono text-amber-300">URL: {url}</span>
+                    <span key={i} className="px-2 py-0.5 rounded bg-cardBg border border-shieldBorder font-mono text-statusYellowText">{t('vault.url', { url })}</span>
                   ))}
                   {(!usbFeedback.extracted_indicators.ip_addresses?.length && !usbFeedback.extracted_indicators.vpa_accounts?.length && !usbFeedback.extracted_indicators.domains_urls?.length) && (
-                    <span className="text-secondaryText italic">No suspicious indicators found in raw archive strings.</span>
+                    <span className="text-secondaryText italic">{t('vault.noSuspiciousIndicatorsFoundInRaw')}</span>
                   )}
                 </div>
               </div>
@@ -432,7 +437,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
           <form onSubmit={handleUsbIngest} className="mt-4 p-4 rounded-xl bg-secondaryBg/30 border border-shieldBorder space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-secondaryText mb-1">Device ID / Label</label>
+                <label className="block text-[11px] font-semibold text-secondaryText mb-1">{t('vault.deviceIdLabel')}</label>
                 <input
                   type="text"
                   value={usbDeviceId}
@@ -442,7 +447,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-secondaryText mb-1">Hardware Serial Number</label>
+                <label className="block text-[11px] font-semibold text-secondaryText mb-1">{t('vault.hardwareSerialNumber')}</label>
                 <input
                   type="text"
                   value={usbSerial}
@@ -452,24 +457,24 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-secondaryText mb-1">Filesystem Type</label>
+                <label className="block text-[11px] font-semibold text-secondaryText mb-1">{t('vault.filesystemType')}</label>
                 <select
                   value={usbFilesystem}
                   onChange={(e) => setUsbFilesystem(e.target.value)}
                   className="w-full px-3 py-1.5 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText"
                 >
-                  <option value="FAT32">FAT32</option>
-                  <option value="NTFS">NTFS</option>
-                  <option value="exFAT">exFAT</option>
-                  <option value="ext4">ext4 (Linux)</option>
-                  <option value="Raw Image">Raw Bitstream</option>
+                  <option value="FAT32">{t('vault.fat32')}</option>
+                  <option value="NTFS">{t('vault.ntfs')}</option>
+                  <option value="exFAT">{t('vault.exfat')}</option>
+                  <option value="ext4">{t('vault.ext4Linux')}</option>
+                  <option value="Raw Image">{t('vault.rawBitstream')}</option>
                 </select>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-secondaryText mb-1">Hardware Vendor</label>
+                <label className="block text-[11px] font-semibold text-secondaryText mb-1">{t('vault.hardwareVendor')}</label>
                 <input
                   type="text"
                   value={usbVendor}
@@ -478,7 +483,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-secondaryText mb-1">Storage Model</label>
+                <label className="block text-[11px] font-semibold text-secondaryText mb-1">{t('vault.storageModel')}</label>
                 <input
                   type="text"
                   value={usbModel}
@@ -487,7 +492,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-secondaryText mb-1">Volume Label</label>
+                <label className="block text-[11px] font-semibold text-secondaryText mb-1">{t('vault.volumeLabel')}</label>
                 <input
                   type="text"
                   value={usbVolumeLabel}
@@ -500,7 +505,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
               <div className="sm:col-span-7">
                 <label className="block text-[11px] font-semibold text-secondaryText mb-1">
-                  Upload Forensic Image / Archive (.zip, .dd, .raw, .img)
+                  {t('vault.uploadForensicImageArchiveZipDd')}
                 </label>
                 <input
                   ref={usbFileInputRef}
@@ -519,7 +524,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                     onChange={(e) => setUsbWriteBlocked(e.target.checked)}
                     className="rounded border-shieldBorder text-electricCyan"
                   />
-                  <span className="font-semibold text-[11px]">Hardware Write-Blocker Verified</span>
+                  <span className="font-semibold text-[11px]">{t('vault.integrityVerifiedSimulatedWriteBlockerIntake')}</span>
                 </label>
 
                 <Button
@@ -529,7 +534,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                   isLoading={isIngestingUsb}
                   className="text-xs font-semibold shrink-0"
                 >
-                  Ingest & Seal USB
+                  {t('vault.ingestSealUsb')}
                 </Button>
               </div>
             </div>
@@ -543,7 +548,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
           <div className="flex items-center gap-2">
             <FileText className="w-5 h-5 text-electricCyan" />
             <h3 className="text-sm font-bold text-primaryText uppercase tracking-wider">
-              Case Evidence Documents & Files ({files.length})
+              {t('vault.caseEvidenceDocumentsFiles', { count: files.length })}
             </h3>
           </div>
           <button
@@ -551,45 +556,46 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
             onClick={fetchCaseFiles}
             className="p-1.5 rounded-lg hover:bg-secondaryBg text-secondaryText hover:text-primaryText transition text-xs flex items-center gap-1"
           >
-            <RefreshCw className="w-3.5 h-3.5" /> Refresh Vault
+            <RefreshCw className="w-3.5 h-3.5" />{' '}{t('common.refreshVault')}
           </button>
         </div>
 
         {previewError && (
           <div className="mb-4 p-3 rounded-lg bg-statusRedBg border border-statusRedBorder text-xs text-statusRedText flex items-center justify-between">
             <span>{previewError}</span>
-            <button type="button" onClick={() => setPreviewError(null)} className="underline ml-2">Dismiss</button>
+            <button type="button" onClick={() => setPreviewError(null)} className="underline ml-2">{t('common.dismiss')}</button>
           </div>
         )}
 
         {isLoading ? (
           <div className="py-12 text-center text-secondaryText text-xs">
             <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-electricCyan" />
-            Loading case documents...
+            {t('vault.loadingCaseDocuments')}
           </div>
         ) : files.length === 0 ? (
           <div className="py-12 text-center text-secondaryText text-xs border border-dashed border-shieldBorder/70 rounded-xl p-8">
             <File className="w-10 h-10 mx-auto mb-2 opacity-30 text-secondaryText" />
-            <p className="font-semibold text-primaryText mb-1">No documents uploaded yet</p>
-            <p className="text-secondaryText">Upload victim screenshots, bank statements, server logs, or email headers above.</p>
+            <p className="font-semibold text-primaryText mb-1">{t('vault.noDocumentsUploadedYet')}</p>
+            <p className="text-secondaryText">{t('vault.uploadVictimScreenshotsBankStatementsServer')}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-secondaryBg/60 text-secondaryText uppercase tracking-wider text-[10px] border-b border-shieldBorder">
                 <tr>
-                  <th className="py-2.5 px-3">File Name & Category</th>
-                  <th className="py-2.5 px-3">Size</th>
-                  <th className="py-2.5 px-3">SHA-256 Digest (Custody Baseline)</th>
-                  <th className="py-2.5 px-3">Integrity Status</th>
-                  <th className="py-2.5 px-3">Uploaded By</th>
-                  <th className="py-2.5 px-3 text-right">Actions</th>
+                  <th className="py-2.5 px-3">{t('vault.fileNameCategory')}</th>
+                  <th className="py-2.5 px-3">{t('vault.size')}</th>
+                  <th className="py-2.5 px-3">{t('vault.sha256DigestCustodyBaseline')}</th>
+                  <th className="py-2.5 px-3">{t('vault.integrityStatus')}</th>
+                  <th className="py-2.5 px-3">{t('vault.uploadedBy')}</th>
+                  <th className="py-2.5 px-3 text-right">{t('vault.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-shieldBorder/40">
                 {files.map((file) => {
                   const verifyResult = verificationResults[file.id];
-                  const isTampered = file.is_tampered || (verifyResult && verifyResult.status === 'TAMPER_DETECTED');
+                  const testOn = file.is_tampered;
+                  const checkFailed = verifyResult && !verifyResult.verified;
 
                   return (
                     <tr key={file.id} className="hover:bg-secondaryBg/30 transition">
@@ -602,7 +608,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                             <div className="font-semibold text-primaryText truncate max-w-xs">{file.filename}</div>
                             <div className="flex items-center gap-1.5 mt-0.5">
                               <Badge variant="cyan" className="text-[9px] py-0 px-1.5">
-                                {file.category?.replace(/_/g, ' ')}
+                                {label(file.category)}
                               </Badge>
                               <span className="text-[10px] text-secondaryText font-mono">v{file.version}.0</span>
                             </div>
@@ -628,7 +634,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                             type="button"
                             onClick={() => copyToClipboard(file.file_hash_sha256)}
                             className="p-1 text-secondaryText hover:text-electricCyan transition rounded"
-                            title="Copy full SHA-256 hash"
+                            title={t('vault.copyFullSha256Hash')}
                           >
                             {copiedHash === file.file_hash_sha256 ? (
                               <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -640,15 +646,21 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                       </td>
 
                       <td className="py-3 px-3">
-                        {isTampered ? (
-                          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-statusRedBg text-statusRedText border border-statusRedBorder text-[10px] font-bold">
-                            <AlertTriangle className="w-3 h-3 text-shieldCritical animate-pulse" />
-                            TAMPER DETECTED
+                        {!verifyResult ? (
+                          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondaryBg text-secondaryText border border-shieldBorder text-[10px] font-bold">
+                            {testOn ? t('vault.notCheckedTamperTestOn') : t('common.notChecked')}
+                          </div>
+                        ) : checkFailed ? (
+                          <div title={verifyResult.detail} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-statusRedBg text-statusRedText border border-statusRedBorder text-[10px] font-bold">
+                            <AlertTriangle className="w-3 h-3 text-shieldCritical" />
+                            {verifyResult.simulated ? t('vault.tamperDetectedTest')
+                              : verifyResult.status === 'TAMPER_DETECTED' ? t('vault.tamperDetected')
+                              : verifyResult.status === 'FILE_MISSING' ? t('vault.fileMissing') : t('vault.fileCouldNotBeRead')}
                           </div>
                         ) : (
-                          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-statusGreenBg text-statusGreenText border border-statusGreenBorder text-[10px] font-bold">
+                          <div title={verifyResult.detail} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-statusGreenBg text-statusGreenText border border-statusGreenBorder text-[10px] font-bold">
                             <ShieldCheck className="w-3 h-3 text-emerald-400" />
-                            VERIFIED AUTHENTIC
+                            {t('vault.sha256Matched')}
                           </div>
                         )}
                       </td>
@@ -656,7 +668,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                       <td className="py-3 px-3 text-secondaryText text-[11px]">
                         <div className="text-primaryText font-medium">{file.uploaded_by_name || 'Investigator'}</div>
                         <div className="text-[10px] font-mono text-secondaryText">
-                          {new Date(file.created_at).toLocaleDateString()}
+                          {new Date(file.created_at).toLocaleDateString(dateLocale())}
                         </div>
                       </td>
 
@@ -668,7 +680,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                             onClick={() => handlePreview(file.id)}
                             disabled={previewLoading}
                             className="p-1.5 rounded-lg bg-secondaryBg hover:bg-cardBg border border-shieldBorder text-secondaryText hover:text-primaryText transition"
-                            title="Safe Inline Preview"
+                            title={t('vault.safeInlinePreview')}
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
@@ -678,7 +690,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                             type="button"
                             onClick={() => handleDownload(file.id, file.filename)}
                             className="p-1.5 rounded-lg bg-secondaryBg hover:bg-cardBg border border-shieldBorder text-secondaryText hover:text-primaryText transition"
-                            title="Download Original File"
+                            title={t('vault.downloadOriginalFile')}
                           >
                             <Download className="w-3.5 h-3.5" />
                           </button>
@@ -689,14 +701,14 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                             onClick={() => handleVerifyIntegrity(file.id)}
                             disabled={verifyingId === file.id}
                             className="px-2 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-semibold transition flex items-center gap-1"
-                            title="Recalculate SHA-256 and verify against custody baseline"
+                            title={t('vault.recalculateSha256AndVerifyAgainst')}
                           >
                             {verifyingId === file.id ? (
                               <RefreshCw className="w-3 h-3 animate-spin" />
                             ) : (
                               <ShieldCheck className="w-3 h-3" />
                             )}
-                            Verify
+                            {t('common.verify')}
                           </button>
 
                           {/* Test Tamper */}
@@ -705,13 +717,13 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                             onClick={() => handleTestTamper(file.id)}
                             disabled={verifyingId === file.id}
                             className={`px-2 py-1 rounded-lg text-[10px] font-semibold transition border ${
-                              isTampered
-                                ? 'bg-amber-500/10 text-amber-300 border-amber-500/30 hover:bg-amber-500/20'
-                                : 'bg-red-500/10 text-red-400 border-red-500/30 hover:bg-red-500/20'
+                              testOn
+                                ? 'bg-statusYellowBg text-statusYellowText border-statusYellowBorder hover:bg-statusYellowBg'
+                                : 'bg-statusRedBg text-statusRedText border-statusRedBorder hover:bg-statusRedBg'
                             }`}
-                            title="Simulate file tampering to test the integrity alarm"
+                            title={t('vault.simulateFileTamperingToTestThe')}
                           >
-                            {isTampered ? 'Restore' : 'Test Tamper'}
+                            {testOn ? t('vault.endTest') : t('vault.testTamper')}
                           </button>
                         </div>
                       </td>
@@ -729,16 +741,16 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
         <Modal
           isOpen={!!previewFile}
           onClose={() => setPreviewFile(null)}
-          title={`File Preview: ${previewFile.filename}`}
+          title={t('vault.filePreview', { filename: previewFile.filename })}
         >
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs p-2.5 rounded-lg bg-secondaryBg border border-shieldBorder">
               <div>
-                <span className="text-secondaryText">MIME Type:</span>{' '}
+                <span className="text-secondaryText">{t('vault.mimeType')}</span>{' '}
                 <span className="font-mono text-primaryText">{previewFile.mime_type}</span>
               </div>
               <div>
-                <Badge variant="cyan">{previewFile.category}</Badge>
+                <Badge variant="cyan">{label(previewFile.category)}</Badge>
               </div>
             </div>
 
@@ -757,9 +769,9 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
             ) : (
               <div className="p-6 text-center text-secondaryText text-xs border border-dashed border-shieldBorder rounded-lg">
                 <Lock className="w-8 h-8 mx-auto mb-2 opacity-50 text-electricCyan" />
-                <p className="font-semibold text-primaryText">Binary Document (PDF / Office / Archive)</p>
+                <p className="font-semibold text-primaryText">{t('vault.binaryDocumentPdfOfficeArchive')}</p>
                 <p className="mt-1">
-                  Preview restricted in sandbox view for forensic write-block safety. Please download original file for full inspection.
+                  {t('vault.previewRestrictedInSandboxViewFor')}
                 </p>
               </div>
             )}
@@ -770,7 +782,7 @@ export const CaseFilesVault: React.FC<CaseFilesVaultProps> = ({ caseId, onFilesC
                 size="sm"
                 onClick={() => setPreviewFile(null)}
               >
-                Close Preview
+                {t('vault.closePreview')}
               </Button>
             </div>
           </div>

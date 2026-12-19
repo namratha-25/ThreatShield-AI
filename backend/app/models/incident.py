@@ -1,8 +1,8 @@
-from backend.app.database_types import UTCDateTime
 import uuid
 import json
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Integer, Text, Boolean, ForeignKey
+from sqlalchemy import Column, String, Integer, DateTime, Text, Boolean, ForeignKey
+from backend.app.database_types import UTCDateTime
 from backend.app.database import Base
 
 class Incident(Base):
@@ -18,18 +18,18 @@ class Incident(Base):
     discovery_time = Column(String, nullable=True)
     investigator_name = Column(String, default="Chief Investigator Alex Mercer")
     raw_logs = Column(Text, nullable=True)
-
+    
     # 8-Stage Workflow Tracking
     current_stage = Column(Integer, default=1)           # 1 to 8
     is_closed = Column(Boolean, default=False)
     stage_status_json = Column(Text, default="{}")       # Stage status map & timestamps
-
+    
     # Stage 2: Scope Assessment
     scope_assessment_json = Column(Text, default="{}")
-
+    
     # Stage 3: Evidence Links
     evidence_links_json = Column(Text, default="[]")
-
+    
     # Stage 4: Technical Analysis
     parsed_iocs_json = Column(Text, default="[]")        # List of {type, value, threat_score}
     severity = Column(String, default="high")            # 'low', 'medium', 'high', 'critical'
@@ -37,7 +37,7 @@ class Incident(Base):
     attack_hypothesis = Column(Text, nullable=True)      # Hypothesized attack path
     observed_facts = Column(Text, nullable=True)         # Hard facts extracted from logs
     technical_analysis_json = Column(Text, default="{}")
-
+    
     # 8-Stage Security Assessment Process Fields
     target_host = Column(String, default="10.0.40.15 (Apex Financial Internal Lab)")
     scope_target = Column(String, default="Authorized Penetration Testing Lab")
@@ -53,18 +53,18 @@ class Incident(Base):
     # Legacy Incident Response compatibility fields
     # Stage 5: Attack Path Progression
     attack_path_json = Column(Text, default="{}")
-
+    
     # Stage 6: Containment & Simulated Firewall
     recommended_actions_json = Column(Text, default="[]")
     containment_status = Column(String, default="uncontained") # 'uncontained', 'simulated_blocked', 'mitigated'
     containment_decision_json = Column(Text, default="{}")
-
+    
     # Stage 7: Verification & Recovery
     verification_results_json = Column(Text, default="{}")
-
+    
     # Stage 8: Closure & Incident Report
     closure_report_json = Column(Text, default="{}")
-
+    
     is_demo = Column(Boolean, default=False)
     created_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = Column(UTCDateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))

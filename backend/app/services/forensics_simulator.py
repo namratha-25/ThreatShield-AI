@@ -286,13 +286,13 @@ class ForensicsSimulatorService:
         # Check timeline order
         events = scenario["timeline_events"]
         correct_event_ids = [e["id"] for e in sorted(events, key=lambda x: x["correct_order"])]
-
+        
         timeline_score = 0
         total_events = len(correct_event_ids)
         for i, eid in enumerate(ordered_timeline[:total_events]):
             if i < len(correct_event_ids) and eid == correct_event_ids[i]:
                 timeline_score += 1
-
+        
         timeline_percentage = round((timeline_score / total_events) * 50, 1)
 
         # Check suspect choice
@@ -302,7 +302,7 @@ class ForensicsSimulatorService:
             suspect_score = 30
         elif scenario_id == "CRIME-SCN-002" and primary_suspect_id in ["SUS-103", "SUS-102"]:
             suspect_score = 30
-
+        
         # Check root cause length / keywords
         cause_score = 20 if len(identified_root_cause.strip()) > 10 else 5
 
@@ -642,138 +642,3 @@ class ForensicsSimulatorService:
             }
 
         return {"error": f"Unsupported cipher type '{cipher_type}'. Supported: base64, hex, caesar, sha_compare."}
-
-    @classmethod
-    def get_seeded_investigation_template(cls) -> Dict[str, Any]:
-        """
-        Returns the persistent 9-stage investigation blueprint for demonstration.
-        """
-        return {
-            "title": "Operation GhostCollector: The Phantom UPI Reverse-Payment Syndicate",
-            "case_type": "Financial Cybercrime & UPI Payment Fraud",
-            "allegation": "Complainant Ramesh Sharma reported unauthorized debit of ₹75,000 following deceptive inducement by a caller claiming military affiliation who instructed scanning a 'Reverse Collect' QR code.",
-            "assigned_team": "Digital Evidence Unit (DEU-01)",
-            "priority": "critical",
-            "current_stage": 1,
-            "stage_1_intake": {
-                "complainant": "Ramesh Sharma, 68 (Retired Principal, Pune)",
-                "reported_loss": "₹75,000 INR",
-                "date_incident": "2026-10-24 11:42:15 UTC",
-                "known_facts": [
-                    "Victim posted wooden sofa set on OLX marketplace.",
-                    "Caller impersonated 'Major Vikram Rathore' of Pune Cantt.",
-                    "Caller sent WhatsApp QR image claiming it would credit advance token money.",
-                    "Victim scanned QR code and was prompted for 6-digit UPI PIN.",
-                    "Upon entering PIN, ₹75,000 was debited rather than credited."
-                ],
-                "unknowns": [
-                    "Physical location of WhatsApp caller SIM registered under fake KYC.",
-                    "Identity of money mule operating VPA 'quickrefunder99@okaxis'.",
-                    "ATM withdrawal camera footage across border district branches."
-                ],
-                "objectives": [
-                    "Perform byte-level forensic inspection of QR payload URI.",
-                    "Establish cryptographic chain-of-custody for seized smartphone chat records.",
-                    "Construct chronological event timeline correlating WhatsApp and bank SMS timestamps.",
-                    "Evaluate competing hypotheses regarding intent and victim culpability.",
-                    "Issue statutory recovery advisories and freeze orders under Indian IT Act Section 66D."
-                ]
-            },
-            "stage_2_plan": {
-                "key_questions": [
-                    "Did the QR code URI contain a 'pay' or 'collect' directive under NPCI specifications?",
-                    "What device model and IP initiated the UPI transaction request?",
-                    "Was screen-sharing software (AnyDesk, TeamViewer) active during the incident?",
-                    "Where was the exfiltrated balance transferred following beneficiary credit?"
-                ],
-                "checklist": [
-                    {"id": "CHK-1", "task": "Seize victim handset and extract WhatsApp chat logs via ADB pull", "status": "completed", "reason": "Standard evidentiary intake protocol"},
-                    {"id": "CHK-2", "task": "Calculate reference SHA-256 hashes of all raw digital media", "status": "completed", "reason": "ISO/IEC 27037 integrity preservation"},
-                    {"id": "CHK-3", "task": "Inspect QR code image binary structure and decode raw URI string", "status": "completed", "reason": "Payload extraction"},
-                    {"id": "CHK-4", "task": "Request NPCI UPI switch logs matching RRN 629817291829", "status": "in_progress", "reason": "Official bank subpoena pending"},
-                    {"id": "CHK-5", "task": "Perform EXIF and metadata analysis on received WhatsApp image", "status": "completed", "reason": "Hardware provenance verification"},
-                    {"id": "CHK-6", "task": "Reconstruct timeline from network, application, and SMS timestamps", "status": "in_progress", "reason": "Waiting for telco CDR logs"},
-                    {"id": "CHK-7", "task": "Formulate competing hypotheses and assemble evidence matrix", "status": "in_progress", "reason": "In review by lead investigator"},
-                    {"id": "CHK-8", "task": "Produce judicial forensic examination report with integrity signatures", "status": "pending", "reason": "Awaiting final analysis completion"}
-                ]
-            },
-            "stage_3_evidence_ids": ["EVD-QR-001", "EVD-CHAT-002", "EVD-SMS-003", "EVD-MULE-004"],
-            "stage_4_integrity": {
-                "total_items_verified": 4,
-                "verified_matches": 4,
-                "mismatches_detected": 0,
-                "integrity_state": "VERIFIED_INTACT",
-                "standard": "FIPS 180-4 SHA-256",
-                "notes": "All acquired digital artefacts match original intake reference hashes with zero bit-level discrepancies."
-            },
-            "stage_5_examinations": [
-                {
-                    "tool": "URI Scheme Protocol Dissector",
-                    "evidence_id": "EVD-QR-001",
-                    "findings": "Scheme strictly specifies 'upi://pay'. Parameters 'am=75000' and 'pa=quickrefunder99@okaxis' forced an outbound debit. Deceptive transaction note 'AdvancePaymentCredit' was injected to mask the payment prompt.",
-                    "limitations": "URI cannot reveal whether victim read the prompt on device display.",
-                    "notes": "Matches textbook deceptive collect scam pattern."
-                },
-                {
-                    "tool": "Linguistic & Psychological Coercion Analysis",
-                    "evidence_id": "EVD-CHAT-002",
-                    "findings": "High-urgency phrasing, patriotic impersonation ('Army Cantt Canteen'), authoritative tone instructing victim to ignore standard warning prompts.",
-                    "limitations": "Text analysis cannot establish caller voice timbre.",
-                    "notes": "Classic cognitive overload exploitation."
-                },
-                {
-                    "tool": "Banking Velocity & Mule Account Profiler",
-                    "evidence_id": "EVD-MULE-004",
-                    "findings": "Axis Bank VPA quickrefunder99@okaxis KYC holder Manoj Paswan (21). Account age 12 days. Received 38 credits totaling ₹14.6L in 48 hours, liquidated within 6 minutes at rural border ATMs.",
-                    "limitations": "Account holder may be an unwitting mule who sold SIM/credentials.",
-                    "notes": "High probability of organized Jamtara-style cyber syndicate."
-                }
-            ],
-            "stage_6_timeline": [
-                {"time": "2026-10-24 11:00:00 UTC", "event": "Complainant Ramesh Sharma lists wooden sofa set on OLX for ₹75,000.", "source": "OLX Platform Database Record", "type": "server_log"},
-                {"time": "2026-10-24 11:35:12 UTC", "event": "Scammer calls victim from +91 98210-XX819 claiming to be 'Major Vikram Rathore'.", "source": "Victim Telco Call Detail Record (CDR)", "type": "telecom_log"},
-                {"time": "2026-10-24 11:40:04 UTC", "event": "Scammer transmits crafted QR image containing upi://pay payload via WhatsApp.", "source": "Handset WhatsApp Database (msgstore.db)", "type": "application_database"},
-                {"time": "2026-10-24 11:42:01 UTC", "event": "Victim opens UPI app and scans QR code.", "source": "Phone Accessibility & App Launch Log", "type": "filesystem"},
-                {"time": "2026-10-24 11:42:15 UTC", "event": "Victim enters 6-digit UPI PIN believing it confirms receipt. Bank debits ₹75,000.", "source": "Core Banking CBS Transaction Log (Ref 629817291829)", "type": "server_log"},
-                {"time": "2026-10-24 11:48:30 UTC", "event": "Beneficiary funds withdrawn via ATM cash dispenser in Jamtara border circle.", "source": "ATM Switch Journal & Electronic Log", "type": "server_log"}
-            ],
-            "stage_7_hypotheses": [
-                {
-                    "id": "HYP-01",
-                    "statement": "H1 (Voluntary Transaction): Victim knowingly authorized payment for legitimate goods or services.",
-                    "verdict": "REFUTED",
-                    "supporting_evidence": [],
-                    "challenging_evidence": ["EVD-QR-001 (Misleading note)", "EVD-CHAT-002 (Victim protestation immediately upon debit)", "EVD-SMS-003"],
-                    "reasoning": "Chat records and instant protestation prove victim believed transaction was incoming credit."
-                },
-                {
-                    "id": "HYP-02",
-                    "statement": "H2 (Deceptive Reverse-Payment Social Engineering): Threat actor deceived victim using military persona and crafted QR code into initiating an outbound transfer.",
-                    "verdict": "CONFIRMED",
-                    "supporting_evidence": ["EVD-QR-001", "EVD-CHAT-002", "EVD-SMS-003", "EVD-MULE-004"],
-                    "challenging_evidence": [],
-                    "reasoning": "Corroborated by URI payload analysis, chat transcript records, and rapid mule account liquidation."
-                },
-                {
-                    "id": "HYP-03",
-                    "statement": "H3 (Technical Malware / Trojan Compromise): Victim handset was infected with unauthorized remote-access or keystroke-logging malware.",
-                    "verdict": "REFUTED",
-                    "supporting_evidence": [],
-                    "challenging_evidence": ["EVD-CHAT-002 (Victim actively scanned code manually)", "Device APK Manifest (No RAT installed)"],
-                    "reasoning": "No malicious APKs or screen-sharing tools were identified in device memory dumps."
-                }
-            ],
-            "stage_8_findings": {
-                "established_facts": [
-                    "Loss of ₹75,000 directly resulted from social engineering exploitation of UPI protocol mechanics.",
-                    "Threat actor operated under fictitious identity 'Major Vikram Rathore' using fraudulent SIM cards.",
-                    "Beneficiary VPA 'quickrefunder99@okaxis' functions as an active commercial money mule conduit.",
-                    "No technical malware or system breach occurred on victim device."
-                ],
-                "unresolved_leads": [
-                    "Physical identity of syndicate leader orchestrating the mule accounts.",
-                    "Recovery of cash withdrawn from border ATM dispensers."
-                ],
-                "recommended_legal_action": "File formal charges under IPC Section 419 (Cheating by personation), IPC 420 (Cheating), and IT Act Section 66D. Issue notice to Axis Bank to freeze associated mule VPAs."
-            }
-        }
