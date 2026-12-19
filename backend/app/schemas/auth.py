@@ -9,7 +9,7 @@ class UserCreate(BaseModel):
     email: str
     password: str
     full_name: str
-    role: str = "public_safety"
+    role: str = "citizen"
 
 class UserResponse(BaseModel):
     id: str

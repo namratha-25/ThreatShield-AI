@@ -64,9 +64,18 @@ D:\hwa\ThreatShield-AI\       <- project root and git repo (run every command fr
   pytest.ini                  pythonpath=. , asyncio_mode=auto
 ```
 
-Roles → portals: `cyber_defense`, `soc_analyst`, `supervisor` → `/defense`;
-`digital_forensics` → `/forensics`; `steganography_analyst` → `/steganography`;
-`citizen`/`public_safety` → `/safety`; audit trail → `/audit`.
+Main roles: `citizen`, `investigator`, `admin`. `cyber_defense`, `soc_analyst`,
+`digital_forensics`, `steganography_analyst` and `supervisor` are investigators with a
+speciality: `require_role("investigator")` lets them all in (`role_allowed` in
+`models/user.py`). `public_safety` was merged into `citizen`.
+
+Roles → portals (`PORTAL_ROLES` in `frontend/src/types/index.ts`): `investigator` →
+`/defense`, `/forensics`, `/steganography`; `cyber_defense`, `soc_analyst`, `supervisor` →
+`/defense`; `digital_forensics` → `/forensics`; `steganography_analyst` → `/steganography`;
+`citizen` → `/safety`; `supervisor` and `admin` → `/audit`.
+
+Every new API route needs an entry in `ACCESS` in `backend/tests/test_role_matrix.py`,
+otherwise that test fails.
 
 ## Running on Windows
 

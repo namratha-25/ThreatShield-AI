@@ -2,13 +2,13 @@ from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
-from typing import List, Optional
+from typing import List, Optional, Union
 from datetime import datetime, timezone
 import json
 
 from backend.app.database import get_db
 from backend.app.core.security import decode_access_token
-from backend.app.models.user import User
+from backend.app.models.user import User, role_allowed
 from backend.app.models.audit import AuditLog, GENESIS_AUDIT_HASH
 from backend.app.core.rate_limit import extract_client_ip
 
@@ -85,15 +85,20 @@ async def get_optional_user(
         if not user_id:
             return None
         result = await db.execute(select(User).where(User.id == user_id))
-        return result.scalar_one_or_none()
+        user = result.scalar_one_or_none()
+        return user if user and user.is_active else None
     except Exception:
         return None
 
 get_current_user_optional = get_optional_user
 
-def require_role(allowed_roles: List[str]):
+def require_role(allowed_roles: Union[str, List[str]]):
+    """401 without a login, 403 for a wrong role. See role_allowed for what "investigator" covers."""
+    if isinstance(allowed_roles, str):
+        allowed_roles = [allowed_roles]
+
     async def role_checker(current_user: User = Depends(get_current_user)) -> User:
-        if current_user.role == "admin" or current_user.role in allowed_roles:
+        if role_allowed(current_user.role, allowed_roles):
             return current_user
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

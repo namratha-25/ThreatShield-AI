@@ -603,7 +603,7 @@ function bestFrom(progress: ScamRoomProgress): Best {
 
 export const LiveScamRoom: React.FC<{ onFileComplaint: (prefill: ComplaintPrefill) => void }> = ({ onFileComplaint }) => {
   const { user, hasRole } = useAuth();
-  const canSave = hasRole(['citizen', 'public_safety']);
+  const canSave = hasRole('citizen');
   const reduced = usePrefersReducedMotion();
 
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem(LANG_KEY) === 'te' ? 'te' : 'en'));

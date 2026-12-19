@@ -1,4 +1,12 @@
-export type Role = 'cyber_defense' | 'soc_analyst' | 'supervisor' | 'digital_forensics' | 'steganography_analyst' | 'public_safety' | 'citizen' | 'admin';
+export type Role = 'citizen' | 'investigator' | 'admin' | 'cyber_defense' | 'soc_analyst' | 'supervisor' | 'digital_forensics' | 'steganography_analyst';
+
+// Who may open each portal. The API enforces the same rules (backend/app/models/user.py).
+export const PORTAL_ROLES: Record<string, Role[]> = {
+  '/defense': ['investigator', 'cyber_defense', 'soc_analyst', 'supervisor', 'admin'],
+  '/forensics': ['investigator', 'digital_forensics', 'admin'],
+  '/steganography': ['investigator', 'steganography_analyst', 'digital_forensics', 'cyber_defense', 'supervisor', 'admin'],
+  '/audit': ['supervisor', 'admin'],
+};
 
 export interface User {
   id: string;

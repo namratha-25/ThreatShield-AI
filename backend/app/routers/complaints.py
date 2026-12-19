@@ -1,6 +1,6 @@
 import json
-import random
 import re
+import secrets
 import uuid
 from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional
@@ -13,7 +13,7 @@ from backend.app.database import get_db
 from backend.app.models.complaint import CitizenComplaint
 from backend.app.models.case import Case
 from backend.app.models.conversation import CaseMessage
-from backend.app.models.user import User
+from backend.app.models.user import STAFF_ROLES, User
 from backend.app.core.dependencies import get_current_user_optional, require_role
 from backend.app.services.case_service import CaseService
 from backend.app.services.entity_service import store_file_entities
@@ -21,8 +21,67 @@ from backend.app.services.entity_service import store_file_entities
 
 router = APIRouter(prefix="/complaints", tags=["Citizen Complaints & Safety"])
 
-staff_guard = require_role(["cyber_defense", "soc_analyst", "supervisor", "digital_forensics", "admin"])
-any_auth_guard = require_role(["cyber_defense", "soc_analyst", "supervisor", "digital_forensics", "citizen", "public_safety", "admin"])
+staff_guard = require_role("investigator")
+citizen_or_staff = require_role(["citizen", "investigator"])
+
+# No 0/O or 1/I/L: people read these numbers out over the phone
+REFERENCE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+
+
+def new_reference_id() -> str:
+    """About 10^15 possible numbers, so one cannot be guessed. Older complaints keep their 4 digits."""
+    code = "".join(secrets.choice(REFERENCE_ALPHABET) for _ in range(10))
+    return f"CMP-{datetime.now(timezone.utc).year}-{code[:5]}-{code[5:]}"
+
+
+async def find_complaint(db: AsyncSession, identifier: str) -> CitizenComplaint:
+    identifier = identifier.strip()
+    stmt = select(CitizenComplaint).where(
+        or_(CitizenComplaint.id == identifier, CitizenComplaint.reference_id == identifier.upper())
+    )
+    complaint = (await db.execute(stmt)).scalar_one_or_none()
+    if not complaint:
+        raise HTTPException(status_code=404, detail="Complaint not found.")
+    return complaint
+
+
+def is_owner(complaint: CitizenComplaint, user: User) -> bool:
+    """The citizen who filed it, or who gave the mobile number that this account proved by OTP."""
+    if complaint.citizen_user_id == user.id:
+        return True
+    digits = re.sub(r"\D", "", complaint.contact_phone or "")
+    return bool(user.mobile_number) and digits[-10:] == user.mobile_number
+
+
+async def open_complaint(db: AsyncSession, identifier: str, user: User) -> CitizenComplaint:
+    """The complaint, if this user is staff or its owner."""
+    complaint = await find_complaint(db, identifier)
+    if user.role not in STAFF_ROLES and not is_owner(complaint, user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: This complaint belongs to another citizen."
+        )
+    return complaint
+
+
+def in_conversation(complaint: CitizenComplaint):
+    """Messages of this complaint and its case. Without a case, case_id must not be compared: NULL matches every complaint."""
+    if not complaint.assigned_case_id:
+        return CaseMessage.complaint_id == complaint.id
+    return or_(CaseMessage.complaint_id == complaint.id, CaseMessage.case_id == complaint.assigned_case_id)
+
+
+async def check_conversation_access(db: AsyncSession, complaint: CitizenComplaint, user: User) -> None:
+    """Investigators read and write only in the conversations of cases assigned to them."""
+    if user.role not in ("cyber_defense", "investigator") or not complaint.assigned_case_id:
+        return
+    case = await db.get(Case, complaint.assigned_case_id)
+    if (case and case.assigned_investigator_badge and case.assigned_investigator_badge != user.badge_number
+            and case.assigned_investigator_id != user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Case conversation is restricted to the assigned investigator and supervisory command."
+        )
 
 
 # Case status -> what the citizen sees. Other case statuses do not change the citizen's status.
@@ -80,7 +139,7 @@ async def submit_citizen_complaint(
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Submits a new citizen cybercrime complaint and generates an official reference ID (e.g. CMP-2026-XXXX).
+    Submits a new citizen cybercrime complaint and generates an official reference ID (e.g. CMP-2026-XXXXX-XXXXX).
     Executes automated AI triage classification and prepares multi-portal routing.
     Available both to authenticated citizens and public filers.
     """
@@ -89,12 +148,12 @@ async def submit_citizen_complaint(
     from backend.app.services.triage_service import TriageService
 
     # Generate unique reference ID
-    ref_id = f"CMP-2026-{random.randint(1000, 9999)}"
+    ref_id = new_reference_id()
     for _ in range(15):
         chk = await db.execute(select(CitizenComplaint).where(CitizenComplaint.reference_id == ref_id))
         if not chk.scalar_one_or_none():
             break
-        ref_id = f"CMP-2026-{random.randint(1000, 9999)}"
+        ref_id = new_reference_id()
 
     now_iso = datetime.now(timezone.utc).isoformat()
 
@@ -204,7 +263,7 @@ async def submit_citizen_complaint(
 
 @router.get("")
 async def list_complaints(
-    current_user: User = Depends(any_auth_guard),
+    current_user: User = Depends(citizen_or_staff),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -234,31 +293,13 @@ async def list_complaints(
 async def get_complaint_status(
     identifier: str,
     db: AsyncSession = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user_optional)
+    current_user: User = Depends(citizen_or_staff)
 ):
     """
-    Fetches complaint status by reference_id (e.g. CMP-2026-XXXX) or UUID.
-    Publicly accessible so victims can track their filings.
-    If called by an authenticated citizen, verifies that the citizen is the owner.
+    The full complaint by reference number or id, for its owner and staff.
+    /tracking is the public view: masked, and without the conversation.
     """
-    stmt = select(CitizenComplaint).where(
-        or_(CitizenComplaint.reference_id == identifier, CitizenComplaint.id == identifier)
-    )
-    res = await db.execute(stmt)
-    complaint = res.scalar_one_or_none()
-    if not complaint:
-        raise HTTPException(status_code=404, detail=f"Complaint '{identifier}' not found.")
-
-    if current_user and current_user.role == "citizen":
-        is_owner = (
-            complaint.citizen_user_id == current_user.id
-            or (current_user.mobile_number and complaint.contact_phone and current_user.mobile_number in complaint.contact_phone)
-        )
-        if not is_owner:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied: You do not have permission to view another citizen's complaint."
-            )
+    complaint = await open_complaint(db, identifier, current_user)
 
     return complaint.to_dict()
 
@@ -274,13 +315,7 @@ async def promote_complaint_to_case(
     Promotes a citizen complaint into a formal investigated Case (CAS-2026-XXXX).
     Accessible to authorized SOC analysts. Links the case directly to the complainant.
     """
-    stmt = select(CitizenComplaint).where(
-        or_(CitizenComplaint.id == complaint_id, CitizenComplaint.reference_id == complaint_id)
-    )
-    res = await db.execute(stmt)
-    complaint = res.scalar_one_or_none()
-    if not complaint:
-        raise HTTPException(status_code=404, detail="Complaint not found.")
+    complaint = await find_complaint(db, complaint_id)
 
     title = payload.title or f"{complaint.incident_type}: {complaint.victim_name}"
     description = (
@@ -371,26 +406,16 @@ async def get_citizen_tracking_dossier(
     and confidential investigator notes.
     """
     import json
-    stmt = select(CitizenComplaint).where(
-        or_(CitizenComplaint.id == identifier, CitizenComplaint.reference_id == identifier)
-    )
-    res = await db.execute(stmt)
-    complaint = res.scalar_one_or_none()
-    if not complaint:
-        raise HTTPException(status_code=404, detail="Complaint reference not found.")
+    complaint = await find_complaint(db, identifier)
 
-    if current_user and current_user.role == "citizen":
-        is_owner = (
-            complaint.citizen_user_id == current_user.id
-            or (current_user.mobile_number and complaint.contact_phone and current_user.mobile_number in complaint.contact_phone)
+    if current_user and current_user.role == "citizen" and not is_owner(complaint, current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: You do not have permission to view tracking for another citizen's complaint."
         )
-        if not is_owner:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied: You do not have permission to view tracking for another citizen's complaint."
-            )
 
-    is_investigator = bool(current_user and current_user.role in ("cyber_defense", "digital_forensics", "supervisor", "admin"))
+    is_investigator = bool(current_user and current_user.role in STAFF_ROLES)
+    may_read_messages = bool(current_user and (is_investigator or is_owner(complaint, current_user)))
 
     # Mask name for public tracking
     victim_display = complaint.victim_name
@@ -425,13 +450,13 @@ async def get_citizen_tracking_dossier(
                 "unit": "Cyber Defense - Financial Fraud & Incident SOC" if c_obj.portal_type == "cyber_defense" else "Digital Forensics & Evidence Laboratory"
             }
 
-    # Fetch public messages only
+    # The conversation is only for the owner and staff, and never includes internal notes
     msg_stmt = select(CaseMessage).where(
-        or_(CaseMessage.complaint_id == complaint.id, CaseMessage.case_id == complaint.assigned_case_id),
+        in_conversation(complaint),
         CaseMessage.is_internal == False
     ).order_by(CaseMessage.created_at)
     msg_res = await db.execute(msg_stmt)
-    public_msgs = [m.to_dict() for m in msg_res.scalars().all()]
+    public_msgs = [m.to_dict() for m in msg_res.scalars().all()] if may_read_messages else []
 
     triage_info = {}
     try:
@@ -478,7 +503,7 @@ async def upload_citizen_complaint_evidence(
     identifier: str,
     file: UploadFile = File(...),
     description: str = Form("Additional evidentiary artifact submitted by complainant"),
-    current_user: Optional[User] = Depends(get_current_user_optional),
+    current_user: User = Depends(citizen_or_staff),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -486,7 +511,7 @@ async def upload_citizen_complaint_evidence(
     to their existing complaint reference. Files are sealed with SHA-256 and added to the case vault.
     
     PRIVACY & ACCESS CONTROL:
-    - If user is authenticated as citizen, they MUST be the owner of this complaint.
+    - Login is required: the complaint's owner or staff.
     - An unauthorized citizen (e.g. Rahul Sharma) cannot upload to Aarav Mehta's complaint.
     """
     import hashlib
@@ -494,25 +519,9 @@ async def upload_citizen_complaint_evidence(
     from backend.app.config import settings
     from backend.app.models.case_file import CaseFile
 
-    stmt = select(CitizenComplaint).where(
-        or_(CitizenComplaint.id == identifier, CitizenComplaint.reference_id == identifier)
-    )
-    res = await db.execute(stmt)
-    complaint = res.scalar_one_or_none()
-    if not complaint:
-        raise HTTPException(status_code=404, detail="Complaint not found.")
+    complaint = await open_complaint(db, identifier, current_user)
 
-    if current_user and current_user.role == "citizen":
-        is_owner = (
-            complaint.citizen_user_id == current_user.id
-            or (current_user.mobile_number and complaint.contact_phone and current_user.mobile_number in complaint.contact_phone)
-        )
-        if not is_owner:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied: You do not have permission to upload evidence to another citizen's complaint."
-            )
-
+    by_staff = current_user.role in STAFF_ROLES
     contents = await file.read()
     file_hash = hashlib.sha256(contents).hexdigest()
     file_size = len(contents)
@@ -555,9 +564,9 @@ async def upload_citizen_complaint_evidence(
             mime_type=file.content_type or "application/octet-stream",
             category="Citizen Supplementary Evidence",
             description=description,
-            uploaded_by_id=f"citizen-{complaint.reference_id}",
-            uploaded_by_name=complaint.victim_name,
-            uploaded_by_role="citizen"
+            uploaded_by_id=current_user.id if by_staff else f"citizen-{complaint.reference_id}",
+            uploaded_by_name=current_user.full_name if by_staff else complaint.victim_name,
+            uploaded_by_role=current_user.role
         )
         db.add(case_file)
         await store_file_entities(db, case_file.case_id, safe_name, contents, "case_file", case_file.id)
@@ -577,7 +586,7 @@ async def upload_citizen_complaint_evidence(
 async def get_complaint_messages(
     identifier: str,
     db: AsyncSession = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user_optional)
+    current_user: User = Depends(citizen_or_staff)
 ):
     """
     Retrieves the conversation thread for a complaint.
@@ -588,42 +597,11 @@ async def get_complaint_messages(
     - Internal staff notes (is_internal == True) are STRICTLY filtered out for citizen callers.
     - Cyber Defense investigators are restricted to their assigned cases/complaints unless supervisor.
     """
-    stmt = select(CitizenComplaint).where(
-        or_(CitizenComplaint.id == identifier, CitizenComplaint.reference_id == identifier)
-    )
-    res = await db.execute(stmt)
-    complaint = res.scalar_one_or_none()
-    if not complaint:
-        raise HTTPException(status_code=404, detail="Complaint not found.")
+    complaint = await open_complaint(db, identifier, current_user)
+    await check_conversation_access(db, complaint, current_user)
+    is_staff = current_user.role in STAFF_ROLES
 
-    # 1. Authenticated Citizen Ownership Check
-    if current_user and current_user.role == "citizen":
-        is_owner = (
-            complaint.citizen_user_id == current_user.id
-            or (current_user.mobile_number and complaint.contact_phone and current_user.mobile_number in complaint.contact_phone)
-        )
-        if not is_owner:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied: You do not have permission to view messages for this complaint."
-            )
-
-    # 2. Investigator Assignment Check
-    elif current_user and current_user.role == "cyber_defense":
-        if complaint.assigned_case_id:
-            c_res = await db.execute(select(Case).where(Case.id == complaint.assigned_case_id))
-            c_obj = c_res.scalar_one_or_none()
-            if c_obj and c_obj.assigned_investigator_badge and c_obj.assigned_investigator_badge != current_user.badge_number and c_obj.assigned_investigator_id != current_user.id:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Access denied: Case conversation is restricted to the assigned investigator and supervisory command."
-                )
-
-    is_staff = bool(current_user and current_user.role in ("cyber_defense", "soc_analyst", "supervisor", "digital_forensics", "admin"))
-
-    stmt_msgs = select(CaseMessage).where(
-        or_(CaseMessage.complaint_id == complaint.id, CaseMessage.case_id == complaint.assigned_case_id)
-    ).order_by(CaseMessage.created_at)
+    stmt_msgs = select(CaseMessage).where(in_conversation(complaint)).order_by(CaseMessage.created_at)
 
     msg_res = await db.execute(stmt_msgs)
     all_msgs = msg_res.scalars().all()
@@ -647,7 +625,7 @@ async def post_complaint_message(
     identifier: str,
     payload: PostMessageRequest,
     db: AsyncSession = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user_optional)
+    current_user: User = Depends(citizen_or_staff)
 ):
     """
     Adds a message or internal note to the complaint/case thread.
@@ -657,62 +635,17 @@ async def post_complaint_message(
     - Other citizens get 403 Forbidden.
     - Investigators can only message in their assigned complaints unless supervisor.
     """
-    if not current_user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required to post messages."
-        )
-
-    stmt = select(CitizenComplaint).where(
-        or_(CitizenComplaint.id == identifier, CitizenComplaint.reference_id == identifier)
-    )
-    res = await db.execute(stmt)
-    complaint = res.scalar_one_or_none()
-    if not complaint:
-        raise HTTPException(status_code=404, detail="Complaint not found.")
-
-    is_staff = current_user.role in ("cyber_defense", "soc_analyst", "supervisor", "digital_forensics", "admin")
-
-    # 1. Citizen Ownership Check
-    if current_user.role == "citizen":
-        is_owner = (
-            complaint.citizen_user_id == current_user.id
-            or (current_user.mobile_number and complaint.contact_phone and current_user.mobile_number in complaint.contact_phone)
-        )
-        if not is_owner:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied: You do not have permission to send messages for this complaint."
-            )
-        is_internal_flag = False
-        sender_role = "citizen"
-        sender_name = current_user.full_name
-
-    # 2. Investigator Assignment Check
-    elif current_user.role == "cyber_defense":
-        if complaint.assigned_case_id:
-            c_res = await db.execute(select(Case).where(Case.id == complaint.assigned_case_id))
-            c_obj = c_res.scalar_one_or_none()
-            if c_obj and c_obj.assigned_investigator_badge and c_obj.assigned_investigator_badge != current_user.badge_number and c_obj.assigned_investigator_id != current_user.id:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Access denied: Case conversation is restricted to the assigned investigator and supervisory command."
-                )
-        is_internal_flag = payload.is_internal
-        sender_role = current_user.role
-        sender_name = current_user.full_name
-    else:
-        is_internal_flag = payload.is_internal
-        sender_role = current_user.role
-        sender_name = current_user.full_name
+    complaint = await open_complaint(db, identifier, current_user)
+    await check_conversation_access(db, complaint, current_user)
+    is_staff = current_user.role in STAFF_ROLES
 
     new_msg = CaseMessage(
         complaint_id=complaint.id,
         case_id=complaint.assigned_case_id,
-        sender_name=sender_name,
-        sender_role=sender_role,
+        sender_name=current_user.full_name,
+        sender_role=current_user.role,
         message=payload.message,
-        is_internal=is_internal_flag
+        is_internal=payload.is_internal and is_staff
     )
     db.add(new_msg)
     await db.commit()

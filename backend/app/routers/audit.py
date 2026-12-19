@@ -11,8 +11,8 @@ from backend.app.core.dependencies import require_role, record_audit as _core_re
 
 router = APIRouter(prefix="/audit", tags=["Audit Trail"])
 
-# Allowed: investigators, supervisors, forensics, steganography & admin
-investigator_guard = require_role(["cyber_defense", "digital_forensics", "steganography_analyst", "supervisor", "admin"])
+# Only supervisors and admin may read the trail
+audit_guard = require_role(["supervisor"])
 
 
 async def record_audit(
@@ -41,7 +41,7 @@ async def record_audit(
 @router.get("/logs")
 async def list_audit_logs(
     limit: int = 50,
-    current_user: User = Depends(investigator_guard),
+    current_user: User = Depends(audit_guard),
     db: AsyncSession = Depends(get_db)
 ):
     """Retrieves hash-chained audit trail of investigator and system actions."""
@@ -53,7 +53,7 @@ async def list_audit_logs(
 
 @router.get("/verify-chain")
 async def verify_audit_chain(
-    current_user: User = Depends(investigator_guard),
+    current_user: User = Depends(audit_guard),
     db: AsyncSession = Depends(get_db)
 ):
     """

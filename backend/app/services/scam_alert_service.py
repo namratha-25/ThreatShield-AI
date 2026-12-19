@@ -33,7 +33,7 @@ logger = logging.getLogger("threatshield.scam_alerts")
 
 NOTIFICATION_TYPE = "scam_alert"
 JOB_ID = "weekly_scam_alerts"
-SUBSCRIBER_ROLES = ["citizen", "public_safety"]
+SUBSCRIBER_ROLES = ["citizen"]
 SMTP_TIMEOUT = 15
 _SCHEDULER_USER = SimpleNamespace(id=None, email="system (weekly job)", role="system")
 

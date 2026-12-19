@@ -174,6 +174,10 @@ def run_safe_migrations(sync_conn):
     ]
     add_missing_columns("users", user_cols)
 
+    # public_safety was merged into citizen. Only accounts change: old audit entries are hash-chained.
+    if get_existing_columns("users"):
+        sync_conn.execute(text("UPDATE users SET role = 'citizen' WHERE role = 'public_safety'"))
+
     complaint_cols = [
         ("incident_date", "VARCHAR"),
         ("discovery_date", "VARCHAR"),

@@ -30,7 +30,7 @@ export const InvestigationCaseOverview: React.FC<InvestigationCaseOverviewProps>
 
   if (!caseData) return null;
 
-  // Strict linked complaint contract: CMP-2026-XXXX or "Not Linked" (never invent an ID)
+  // Strict linked complaint contract: a CMP-… reference or "Not Linked" (never invent an ID)
   const linkedComplaintId = caseData.complaint_reference_id && caseData.complaint_reference_id.trim() 
     ? caseData.complaint_reference_id 
     : 'Not Linked';

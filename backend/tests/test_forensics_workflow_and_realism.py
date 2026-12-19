@@ -141,7 +141,8 @@ async def test_complaint_auto_routing_to_digital_forensics():
         ref_id = data["reference_id"]
 
         # Track complaint
-        track_res = await client.get(f"/api/complaints/{ref_id}")
+        staff = (await client.post("/api/auth/demo-login", json={"role": "supervisor"})).json()["access_token"]
+        track_res = await client.get(f"/api/complaints/{ref_id}", headers={"Authorization": f"Bearer {staff}"})
         assert track_res.status_code == 200
         track_data = track_res.json()
         assert track_data["status"] == "PROMOTED_TO_CASE"

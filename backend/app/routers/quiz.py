@@ -26,7 +26,7 @@ from backend.app.services.pdf_service import QuizCertificatePDF
 router = APIRouter(prefix="/safety/quiz", tags=["Cyber Awareness Quiz"])
 
 # The roles whose attempts are saved. Staff can play, but like guests nothing is kept.
-PLAYER_ROLES: List[str] = ["citizen", "public_safety"]
+PLAYER_ROLES: List[str] = ["citizen"]
 SESSION_LIFETIME = datetime.timedelta(hours=24)
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 HISTORY_LIMIT = 20

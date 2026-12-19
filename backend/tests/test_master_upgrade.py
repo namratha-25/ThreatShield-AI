@@ -26,8 +26,11 @@ async def test_citizen_complaint_and_privacy_filter():
         ref_id = data["reference_id"]
         assert ref_id.startswith("CMP-2026-")
 
-        # 2. Public tracking of the complaint
-        res_track = await client.get(f"/api/complaints/{ref_id}")
+        # 2. The complainant logs in with the same mobile number and reads the complaint
+        assert (await client.get(f"/api/complaints/{ref_id}")).status_code == 401
+        res_owner = await client.post("/api/auth/demo-login", json={"role": "citizen_9823456789"})
+        owner = {"Authorization": f"Bearer {res_owner.json()['access_token']}"}
+        res_track = await client.get(f"/api/complaints/{ref_id}", headers=owner)
         assert res_track.status_code == 200
         track_data = res_track.json()
         assert track_data["victim_name"] == "Priya Patel"
@@ -52,8 +55,8 @@ async def test_citizen_complaint_and_privacy_filter():
             json={"sender_name": "Investigator Alex", "message": "INTERNAL: Suspect VPA matches Russian bulletproof hosting cluster.", "is_internal": True}
         )
 
-        # 4. Unauthenticated citizen fetches messages -> internal note MUST be filtered out!
-        res_cit_msgs = await client.get(f"/api/complaints/{ref_id}/messages")
+        # 4. The complainant fetches messages -> internal note MUST be filtered out!
+        res_cit_msgs = await client.get(f"/api/complaints/{ref_id}/messages", headers=owner)
         assert res_cit_msgs.status_code == 200
         cit_data = res_cit_msgs.json()
         assert cit_data["is_investigator_view"] is False

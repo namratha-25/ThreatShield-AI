@@ -217,7 +217,7 @@ async def test_stored_for_evidence_from_a_citizen(client, investigator):
     promoted = await client.post(f"/api/complaints/{reference}/promote", headers=investigator, json={})
     assert promoted.status_code in (200, 201), promoted.text
     # A name with folders must not write outside the complaint's own folder
-    upload = await client.post(f"/api/complaints/{reference}/evidence", files={"file": ("../../../x/chat.txt", b"see hxxp://cheat-site[.]top")})
+    upload = await client.post(f"/api/complaints/{reference}/evidence", headers=await login(client, "citizen_9000000001"), files={"file": ("../../../x/chat.txt", b"see hxxp://cheat-site[.]top")})
     assert upload.status_code == 200, upload.text
     assert upload.json()["filename"] == "CITIZEN_chat.txt"
     async with AsyncSessionLocal() as db:
@@ -253,10 +253,9 @@ async def test_only_investigators_and_admin_may_read(client, investigator):
     case_id = await new_case(client, investigator, description="call 9876543210")
     url = f"/api/cases/{case_id}/entities"
     assert (await client.get(url)).status_code == 401
-    for role in ("public_safety", "steganography_analyst"):
-        response = await client.get(url, headers=await login(client, role))
-        assert response.status_code == 403 and "9876543210" not in response.text
-    for role in ("cyber_defense", "digital_forensics", "supervisor"):
+    response = await client.get(url, headers=await login(client, "public_safety"))
+    assert response.status_code == 403 and "9876543210" not in response.text
+    for role in ("investigator", "cyber_defense", "digital_forensics", "steganography_analyst", "supervisor"):
         assert (await client.get(url, headers=await login(client, role))).status_code == 200
 
     # There is no demo login for these two roles, so change the role of a throwaway user

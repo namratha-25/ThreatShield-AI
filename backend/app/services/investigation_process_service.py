@@ -1,3 +1,4 @@
+import copy
 import os
 import re
 import json
@@ -28,6 +29,46 @@ def recorded_contradictions(stage: Dict[str, Any]) -> List[Any]:
     return [c for c in stage.get("contradictions") or [] if str(c) not in _INVENTED_CONTRADICTIONS]
 
 
+_EMPTY_STAGES = [
+    ("Initial Assessment and Case Triage", {"extracted_entities": {}, "missing_information": [], "investigation_plan": [], "investigator_approval": None}),
+    ("Reconnaissance", {"passive_intel": {}, "extracted_indicators": []}),
+    ("Port Scanning", {"authorization": None, "scan_configuration": {}, "discovered_ports": []}),
+    ("Enumeration", {"services": [], "dns_records": []}),
+    ("Vulnerability Analysis", {"vulnerabilities": []}),
+    ("Attack Path Mapping", {"graph": {"nodes": [], "edges": []}}),
+    ("Evidence Correlation", {"contradictions": []}),
+    ("Timeline Reconstruction", {"events": []}),
+    ("Investigation Findings", {"verified_observations": [], "investigator_conclusions": None, "human_approval": None}),
+    ("Containment and Recommendations", {"actions": []}),
+    ("Supervisory Review", {"review_state": None, "reviewer": None, "review_notes": None, "decision_date": None}),
+    ("Final Report and Closure", {"report_reference": None, "pdf_export_ready": False, "closure_authorized": False, "closure_notes": None}),
+]
+
+
+async def clear_invented_stages(db: AsyncSession) -> int:
+    """
+    Earlier versions saved invented findings, approvals and bank notices as default stages. Empties every
+    saved stage that nobody edited (update_stage always records last_updated_by) and returns how many cases changed.
+    """
+    defaults = InvestigationProcessService.get_default_stages()
+    changed = 0
+    for case in (await db.execute(select(Case).where(Case.investigation_process_stages.isnot(None)))).scalars():
+        try:
+            saved = json.loads(case.investigation_process_stages)
+        except ValueError:
+            continue
+        if not isinstance(saved, dict):
+            continue
+        cleaned = {
+            key: defaults[key] if key in defaults and not (isinstance(stage, dict) and stage.get("last_updated_by")) else stage
+            for key, stage in saved.items()
+        }
+        if cleaned != saved:
+            case.investigation_process_stages = json.dumps(cleaned)
+            changed += 1
+    return changed
+
+
 class InvestigationProcessService:
     """
     Core engine managing the 12-stage guided investigation process,
@@ -35,312 +76,18 @@ class InvestigationProcessService:
     USB evidence intake, and evidence correlation.
     """
 
-    @classmethod
-    def get_default_stages(cls, case: Case) -> Dict[str, Any]:
-        """
-        Initializes or retrieves the 12 guided investigation stages for a case.
-        """
-        suspect_ids = {}
-        try:
-            suspect_ids = json.loads(case.suspect_identifiers or "{}")
-        except Exception:
-            suspect_ids = {}
-
-        vpas = suspect_ids.get("vpas", [])
-        phones = suspect_ids.get("phones", [])
-        domains = suspect_ids.get("domains", [])
-        ips = suspect_ids.get("ips", ["194.26.29.112"])
-
-        target_host = domains[0] if domains else (ips[0] if ips else "secure-apex-login.com")
-
-        now_str = datetime.now(timezone.utc).isoformat()
-
-        return {
-            "stage_1": {
-                "stage_number": 1,
-                "name": "Initial Assessment and Case Triage",
-                "status": "Completed" if case.acknowledgement_status == "acknowledged" else "In Progress",
-                "started_at": case.created_at.isoformat() if case.created_at else now_str,
-                "completed_at": case.acknowledged_at.isoformat() if case.acknowledged_at else None,
-                "summary": f"Initial triage for {case.title}. Identified primary victim asset: {case.affected_assets or 'Citizen'}.",
-                "crime_category": case.category or "financial_cybercrime",
-                "extracted_entities": {
-                    "primary_suspect": case.primary_suspect,
-                    "suspect_vpas": vpas,
-                    "suspect_phones": phones,
-                    "suspect_domains": domains,
-                    "suspect_ips": ips,
-                    "financial_loss": "Identified in initial filing"
-                },
-                "missing_information": [
-                    "Complete bank statement with UTR / IMPS reference numbers",
-                    "RFC 822 Email headers if phishing link was delivered via email",
-                    "ISP IP allocation record for suspect domain hosting provider"
-                ],
-                "investigation_plan": [
-                    {"step": 1, "action": "Issue formal freezing notice for beneficiary VPA", "status": "Completed"},
-                    {"step": 2, "action": "Perform passive WHOIS and DNS reconnaissance on deceptive URL", "status": "In Progress"},
-                    {"step": 3, "action": "Conduct authorized service enumeration of hosting server", "status": "Pending"},
-                    {"step": 4, "action": "Cross-correlate IP telemetry against regional syndicate cases", "status": "Pending"},
-                    {"step": 5, "action": "Compile 15-section judicial dossier for supervisory sign-off", "status": "Pending"}
-                ],
-                "investigator_approval": {
-                    "approved_by": case.assigned_investigator,
-                    "status": "Approved",
-                    "notes": "Plan approved following initial triage and supervisor directives."
-                }
-            },
-            "stage_2": {
-                "stage_number": 2,
-                "name": "Reconnaissance",
-                "status": "In Progress",
-                "passive_intel": {
-                    "target_domain": target_host,
-                    "registrar": "NameCheap Inc. / Privacy Protected",
-                    "nameservers": ["ns1.bulletproof-dns.org", "ns2.bulletproof-dns.org"],
-                    "hosting_provider": "Offshore Cloud Infrastructure LLC",
-                    "ip_reputation_score": 92,
-                    "abuse_confidence": "HIGH"
-                },
-                "extracted_indicators": [
-                    {
-                        "indicator": ips[0] if ips else "194.26.29.112",
-                        "type": "IP Address",
-                        "source_evidence": "Victim Access Log / Deceptive Gateway DNS",
-                        "confidence": "Regex/Log Match",
-                        "context": "Ingress reverse proxy hosting fraudulent KYC phishing template",
-                        "verification_status": "Verified"
-                    },
-                    {
-                        "indicator": vpas[0] if vpas else "quickrefunder99@okaxis",
-                        "type": "UPI VPA",
-                        "source_evidence": "Citizen Transaction Screenshot & Axis Bank Log",
-                        "confidence": "Intake / Regex Match",
-                        "context": "Destination mule wallet receiving fraudulent funds",
-                        "verification_status": "Verified"
-                    },
-                    {
-                        "indicator": domains[0] if domains else "secure-apex-login.com",
-                        "type": "Domain / URL",
-                        "source_evidence": "SMS Phishing Payload EVD-001",
-                        "confidence": "Regex/Log Match",
-                        "context": "Lookalike phishing domain mimicking official banking clearance portal",
-                        "verification_status": "Verified"
-                    }
-                ]
-            },
-            "stage_3": {
-                "stage_number": 3,
-                "name": "Port Scanning",
-                "status": "In Progress",
-                "authorization": {
-                    "is_authorized": True,
-                    "authorization_reference": f"SEC-AUTH-{case.case_number}",
-                    "authorized_target": ips[0] if ips else "194.26.29.112",
-                    "authorized_scope": "Permitted Forensic Lab & Target Telemetry Scope",
-                    "officer": case.assigned_investigator
-                },
-                "scan_configuration": {
-                    "target": ips[0] if ips else "194.26.29.112",
-                    "port_range": "Top 100 Common Ports (HTTP, HTTPS, SSH, Webhook)",
-                    "scan_type": "TCP SYN Stealth (Rate-limited, safe non-destructive probe)",
-                    "timeout_seconds": 15
-                },
-                "discovered_ports": [
-                    {"port": 80, "protocol": "tcp", "service": "http", "state": "open", "banner": "nginx/1.24.0 (Ubuntu)", "source": "Safe Lab Scanner"},
-                    {"port": 443, "protocol": "tcp", "service": "https", "state": "open", "banner": "nginx/1.24.0 SSL", "source": "Safe Lab Scanner"},
-                    {"port": 22, "protocol": "tcp", "service": "ssh", "state": "open", "banner": "OpenSSH 8.9p1 Ubuntu-3ubuntu0.7", "source": "Safe Lab Scanner"},
-                    {"port": 8080, "protocol": "tcp", "service": "http-proxy", "state": "open", "banner": "Node.js / Express Webhook", "source": "Safe Lab Scanner"}
-                ],
-                "integration_status": "Operational - SOC Sandbox Telemetry Probe Active",
-                "limitations": "Active scanning strictly rate-limited and scoped to authorized malicious target IP. No brute-force or exploitation attempted."
-            },
-            "stage_4": {
-                "stage_number": 4,
-                "name": "Enumeration",
-                "status": "In Progress",
-                "services": [
-                    {
-                        "service": "Nginx Reverse Proxy",
-                        "version": "1.24.0",
-                        "port": 443,
-                        "host": ips[0] if ips else "194.26.29.112",
-                        "exposed_endpoints": ["/login.php", "/admin/clearance", "/api/v1/webhook"],
-                        "source": "HTTP Header Banner Inspection & TLS Certificate SAN"
-                    },
-                    {
-                        "service": "OpenSSH Remote Daemon",
-                        "version": "8.9p1",
-                        "port": 22,
-                        "host": ips[0] if ips else "194.26.29.112",
-                        "auth_methods": ["publickey", "password"],
-                        "source": "SSH Protocol Handshake Telemetry"
-                    }
-                ],
-                "dns_records": [
-                    {"record_type": "A", "hostname": "secure-apex-login.com", "value": ips[0] if ips else "194.26.29.112"},
-                    {"record_type": "TXT", "hostname": "secure-apex-login.com", "value": "v=spf1 -all (Strict Sender Reject)"}
-                ]
-            },
-            "stage_5": {
-                "stage_number": 5,
-                "name": "Vulnerability Analysis",
-                "status": "Completed",
-                "vulnerabilities": [
-                    {
-                        "vuln_id": "VULN-2026-041",
-                        "name": "Deceptive Phishing Template & Unauthenticated Webhook",
-                        "affected_asset": target_host,
-                        "severity": "CRITICAL",
-                        "status": "Verified",
-                        "risk_explanation": "Publicly exposed Node.js webhook accepts unauthenticated UPI payment receipts, allowing fraudsters to automate scam verification.",
-                        "supporting_evidence": "HTTP Capture /api/v1/webhook payload inspection",
-                        "remediation": "Block endpoint via perimeter WAF rule and request hosting provider takedown."
-                    },
-                    {
-                        "vuln_id": "VULN-2026-088",
-                        "name": "Weak SSH Password Authentication Enabled",
-                        "affected_asset": f"{ips[0] if ips else '194.26.29.112'}:22",
-                        "severity": "HIGH",
-                        "status": "Suspected",
-                        "risk_explanation": "Server permits password-based SSH authentication, consistent with bulletproof botnet infrastructure nodes.",
-                        "supporting_evidence": "SSH handshake banner inspection",
-                        "remediation": "Restrict SSH to management VPN only."
-                    }
-                ]
-            },
-            "stage_6": {
-                "stage_number": 6,
-                "name": "Attack Path Mapping",
-                "status": "Completed",
-                "graph": {
-                    "nodes": [
-                        {"id": "node_victim", "label": "Citizen Victim Terminal", "type": "victim", "details": case.affected_assets or "Victim Mobile Device"},
-                        {"id": "node_lure", "label": "Social Engineering Lure", "type": "lure", "details": "WhatsApp / SMS Phishing Message with Urgent Threat"},
-                        {"id": "node_domain", "label": "Phishing Gateway", "type": "infrastructure", "details": target_host},
-                        {"id": "node_c2", "label": "C2 Reverse Proxy", "type": "threat_actor", "details": ips[0] if ips else "194.26.29.112"},
-                        {"id": "node_mule", "label": "Mule Beneficiary VPA", "type": "financial", "details": vpas[0] if vpas else "quickrefunder99@okaxis"}
-                    ],
-                    "edges": [
-                        {"source": "node_lure", "target": "node_victim", "label": "Deceptive Notice Delivered", "relationship": "Observed", "evidence": "SMS Screenshot EVD-001"},
-                        {"source": "node_victim", "target": "node_domain", "label": "Victim Navigates to Fake Portal", "relationship": "Observed", "evidence": "Browser History Artifact"},
-                        {"source": "node_domain", "target": "node_c2", "label": "DNS Resolution & Reverse Proxy Ingress", "relationship": "Observed", "evidence": "DNS A Record Telemetry"},
-                        {"source": "node_victim", "target": "node_mule", "label": "Victim Transmits UPI Payment via QR Trap", "relationship": "Observed", "evidence": "Bank IMPS / UPI Receipt"}
-                    ]
-                }
-            },
-            "stage_7": {
-                "stage_number": 7,
-                "name": "Evidence Correlation",
-                "status": "In Progress",
-                "contradictions": []
-            },
-            "stage_8": {
-                "stage_number": 8,
-                "name": "Timeline Reconstruction",
-                "status": "Completed",
-                "events": [
-                    {
-                        "timestamp": "2026-10-25T14:15:00Z",
-                        "event": "Lookalike domain registered via offshore privacy service",
-                        "source": "WHOIS Registration Record",
-                        "confidence": "HIGH",
-                        "status": "Verified"
-                    },
-                    {
-                        "timestamp": "2026-10-26T04:12:00Z",
-                        "event": "Suspect IP probes perimeter defenses (SSH brute-force telemetry)",
-                        "source": "Linux Syslog Incident INC-DEF-081",
-                        "confidence": "HIGH",
-                        "status": "Verified"
-                    },
-                    {
-                        "timestamp": "2026-10-26T08:30:00Z",
-                        "event": "Social engineering phishing message transmitted to victim",
-                        "source": "WhatsApp / SMS Ingestion Screenshot",
-                        "confidence": "HIGH",
-                        "status": "Verified"
-                    },
-                    {
-                        "timestamp": "2026-10-26T09:12:30Z",
-                        "event": "Fraudulent UPI transaction executed by complainant via QR trap",
-                        "source": "Axis Bank Account Statement & NPCI UTR Log",
-                        "confidence": "CRITICAL",
-                        "status": "Verified"
-                    },
-                    {
-                        "timestamp": "2026-10-26T11:45:00Z",
-                        "event": "Citizen complaint officially logged in ThreatShield-AI portal",
-                        "source": "Citizen Complaint Registry Record",
-                        "confidence": "CRITICAL",
-                        "status": "Verified"
-                    }
-                ]
-            },
-            "stage_9": {
-                "stage_number": 9,
-                "name": "Investigation Findings",
-                "status": "In Progress",
-                "verified_observations": [
-                    "Confirmed unauthorized payment diversion of citizen funds to fraudulent wallet.",
-                    "Verified that deceptive portal hosted an unauthenticated credential and payment interception script.",
-                    "Cryptographic SHA-256 validation confirmed all evidentiary screenshots remain untampered."
-                ],
-                "investigator_conclusions": "Sufficient evidentiary weight exists to substantiate an organized cyber financial fraud syndicate operating through automated payment QR traps and offshore hosting infrastructure.",
-                "human_approval": {
-                    "approved": True,
-                    "investigator": case.assigned_investigator,
-                    "date": now_str
-                }
-            },
-            "stage_10": {
-                "stage_number": 10,
-                "name": "Containment and Recommendations",
-                "status": "Completed",
-                "actions": [
-                    {
-                        "action_type": "Perimeter IP Block",
-                        "target": ips[0] if ips else "194.26.29.112",
-                        "status": "Simulated Active",
-                        "authorized_by": case.assigned_investigator,
-                        "timestamp": now_str,
-                        "notes": "Simulated firewall drop rule deployed on edge gateway."
-                    },
-                    {
-                        "action_type": "Mule VPA Lien Request",
-                        "target": vpas[0] if vpas else "quickrefunder99@okaxis",
-                        "status": "Formal Subpoena Dispatched",
-                        "authorized_by": "Lead Supervisor Inspector Vikram Rathore",
-                        "timestamp": now_str,
-                        "notes": "Section 91 CrPC notice dispatched to payment aggregator to freeze beneficiary wallet."
-                    }
-                ]
-            },
-            "stage_11": {
-                "stage_number": 11,
-                "name": "Supervisory Review",
-                "status": "Completed" if case.investigation_status in ["Completed", "Closed", "Approved"] else "Ready",
-                "review_state": "Approved" if case.investigation_status in ["Completed", "Closed", "Approved"] else "Pending Formal Submission",
-                "reviewer": "Lead Supervisor Inspector Vikram Rathore (SUP-001)",
-                "review_notes": "All 12 procedural stages inspected. Chain of custody cryptographically verified. Recommended containment measures approved.",
-                "decision_date": now_str if case.investigation_status in ["Completed", "Closed", "Approved"] else None
-            },
-            "stage_12": {
-                "stage_number": 12,
-                "name": "Final Report and Closure",
-                "status": "Completed" if case.status == "closed" else "Ready",
-                "report_reference": f"REP-{case.case_number}",
-                "report_format": "15-Section Official Statutory Dossier",
-                "pdf_export_ready": True,
-                "closure_authorized": case.status == "closed",
-                "closure_notes": "Case dossier finalized. Final disposition recorded in citizen tracking portal."
-            }
-        }
+    @staticmethod
+    def get_default_stages() -> Dict[str, Any]:
+        """The 12 stages as they are before anyone works on them: pending, with nothing recorded."""
+        stages = {}
+        for number, (name, content) in enumerate(_EMPTY_STAGES, start=1):
+            stages[f"stage_{number}"] = {"stage_number": number, "name": name, "status": "Pending", **copy.deepcopy(content)}
+        return stages
 
     @classmethod
     async def get_case_process(cls, db: AsyncSession, case_id: str) -> Dict[str, Any]:
         """
-        Retrieves the 12-stage investigation process for a case, initializing with case-specific defaults if empty.
+        Retrieves the 12-stage investigation process for a case, with empty pending stages if none were saved.
         """
         stmt = select(Case).where(Case.id == case_id)
         res = await db.execute(stmt)
@@ -355,7 +102,7 @@ class InvestigationProcessService:
             current_stages = {}
 
         if not current_stages or len(current_stages) < 12:
-            default_stages = cls.get_default_stages(case)
+            default_stages = cls.get_default_stages()
             # Merge any existing updates over defaults
             default_stages.update(current_stages)
             case.investigation_process_stages = json.dumps(default_stages)
@@ -417,7 +164,7 @@ class InvestigationProcessService:
         try:
             stages = json.loads(case.investigation_process_stages or "{}")
         except Exception:
-            stages = cls.get_default_stages(case)
+            stages = cls.get_default_stages()
 
         if stage_key not in stages:
             stages[stage_key] = {"stage_number": int(stage_key.replace("stage_", "")), "name": stage_key}

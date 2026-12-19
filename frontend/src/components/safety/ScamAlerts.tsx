@@ -185,7 +185,7 @@ export const ScamAlerts: React.FC = () => {
   }, []);
 
   if (user?.role === 'admin') return <ScamAlertAdmin />;
-  if (user?.role === 'citizen' || user?.role === 'public_safety') return <CitizenAlerts key={user.id} lang={lang} setLang={setLang} />;
+  if (user?.role === 'citizen') return <CitizenAlerts key={user.id} lang={lang} setLang={setLang} />;
 
   const t = ALERT_UI[lang];
   return (

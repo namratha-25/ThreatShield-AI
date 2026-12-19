@@ -44,13 +44,14 @@ ThreatShield-AI enforces backend Role-Based Access Control (RBAC) across dedicat
 
 | Department Portal | Role Key | Target Route |
 | :--- | :--- | :--- |
+| **General Investigation** | `investigator` | `/defense`, `/forensics`, `/steganography` |
 | **Cybercrime Investigation** | `cyber_defense` | `/defense` |
 | **Security Operations Centre (SOC)** | `soc_analyst` | `/defense` |
 | **Investigation Command** | `supervisor` | `/defense` |
 | **Digital Forensics Laboratory** | `digital_forensics` | `/forensics` |
 | **Steganography Studio** | `steganography_analyst` | `/steganography` |
-| **Public Cyber Safety / Citizen Portal** | `citizen` / `public_safety` | `/safety` |
-| **Hash-Chained Audit Trail** | `cyber_defense` / `forensics` / `steganography` / `supervisor` | `/audit` |
+| **Public Cyber Safety / Citizen Portal** | `citizen` | `/safety` |
+| **Hash-Chained Audit Trail** | `supervisor` / `admin` | `/audit` |
 
 ---
 

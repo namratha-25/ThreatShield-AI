@@ -17,7 +17,7 @@ from backend.app.services.defense_simulator import DefenseSimulatorService
 
 router = APIRouter(prefix="/intelligence", tags=["Cross-Case Threat Intelligence"])
 
-investigator_guard = require_role(["cyber_defense", "digital_forensics", "supervisor", "admin"])
+investigator_guard = require_role("investigator")
 
 
 @router.get("/correlations")

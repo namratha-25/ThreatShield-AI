@@ -23,10 +23,21 @@ from backend.app.services.demo_linked_cases import seed_linked_cases
 from backend.app.services.forensics_simulator import ForensicsSimulatorService
 from backend.app.services.defense_simulator import DefenseSimulatorService
 from backend.app.services.steganography_service import SteganographyService
+from backend.app.services.investigation_process_service import clear_invented_stages
 
 logger = logging.getLogger("threatshield.seeder")
 
 DEMO_ACCOUNTS = [
+    {
+        "email": "investigator@threatshield.demo",
+        "password": "TS-Investigator-Demo-2026!",
+        "full_name": "Investigator Meera Iyer",
+        "role": UserRole.INVESTIGATOR.value,
+        "badge_number": "INV-004",
+        "department": "Cybercrime Investigation Division",
+        "designation": "General Investigator",
+        "specialization": "General Cybercrime Investigation"
+    },
     {
         "email": "defense@threatshield.demo",
         "password": "TS-Defense-Demo-2026!",
@@ -121,7 +132,7 @@ DEMO_ACCOUNTS = [
         "email": "safety@threatshield.demo",
         "password": "TS-Safety-Demo-2026!",
         "full_name": "Citizen User Rahul Sharma",
-        "role": UserRole.PUBLIC_SAFETY.value,
+        "role": UserRole.CITIZEN.value,
         "badge_number": "CITIZEN",
         "department": "Public Cyber Safety Portal",
         "designation": "Verified Citizen Complainant",
@@ -238,6 +249,7 @@ async def seed_database(db: AsyncSession, force_clean: bool = False):
     existing_master_case = (await db.execute(stmt_master)).scalar_one_or_none()
 
     await upgrade_demo_complaint(db)
+    await clear_invented_stages(db)
 
     if not existing_master_case and alex_user:
         logger.info("Seeding realistic core cases dataset...")

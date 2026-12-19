@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { MessageSquare, Lock, Globe, Send } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Button } from '../ui/Button';
 import { useAuth } from '../../context/AuthContext';
 import { apiRequest } from '../../api/client';
@@ -25,29 +26,31 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
   const { user, isAuthenticated } = useAuth();
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [newMessage, setNewMessage] = useState('');
-  const [senderName, setSenderName] = useState(user?.full_name || 'Citizen Reporter');
   const [isInternal, setIsInternal] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [isInvestigatorView, setIsInvestigatorView] = useState(false);
 
-  const isInvestigator = isAuthenticated && (user?.role === 'cyber_defense' || user?.role === 'digital_forensics' || user?.role === 'admin' || user?.role === 'supervisor');
+  const isInvestigator = isAuthenticated && user?.role !== 'citizen';
 
   const fetchMessages = async () => {
+    setLoadError(null);
     try {
       const data = await apiRequest<{ messages: MessageItem[]; is_investigator_view?: boolean }>(`/complaints/${identifier}/messages`);
       setMessages(data.messages || []);
       setIsInvestigatorView(data.is_investigator_view || false);
-    } catch (err) {
-      console.error('Failed to load thread messages', err);
+    } catch (err: any) {
+      setMessages([]);
+      setLoadError(err.message || 'The conversation could not be loaded.');
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchMessages();
-  }, [identifier]);
+    if (isAuthenticated) fetchMessages();
+  }, [identifier, isAuthenticated]);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,7 +61,6 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
       await apiRequest(`/complaints/${identifier}/messages`, {
         method: 'POST',
         body: JSON.stringify({
-          sender_name: user?.full_name || senderName || 'Citizen',
           message: newMessage.trim(),
           is_internal: isInvestigator ? isInternal : false
         })
@@ -73,6 +75,15 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
       setIsSending(false);
     }
   };
+
+  if (!isAuthenticated) {
+    return (
+      <p className="p-4 rounded-xl bg-cardBg border border-shieldBorder text-xs text-secondaryText">
+        Log in with the mobile number used in this complaint to read and send messages.{' '}
+        <Link to="/login" className="font-bold text-electricCyan underline">Log in</Link>
+      </p>
+    );
+  }
 
   return (
     <div className="bg-cardBg border border-shieldBorder rounded-xl p-5 shadow-sm space-y-4">
@@ -103,6 +114,8 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
       <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
         {isLoading ? (
           <div className="py-6 text-center text-xs text-secondaryText">Loading thread history...</div>
+        ) : loadError ? (
+          <div role="alert" className="py-6 text-center text-xs text-red-400">{loadError}</div>
         ) : messages.length === 0 ? (
           <div className="py-6 text-center text-xs text-secondaryText bg-secondaryBg/40 rounded-lg border border-shieldBorder">
             No updates posted yet. Begin the conversation below.
@@ -177,15 +190,6 @@ export const CaseConversationThread: React.FC<CaseConversationThreadProps> = ({
 
         <div className="flex items-end gap-2">
           <div className="flex-1 space-y-1">
-            {!isAuthenticated && (
-              <input
-                type="text"
-                value={senderName}
-                onChange={(e) => setSenderName(e.target.value)}
-                placeholder="Your Name (Victim / Citizen)"
-                className="w-full mb-1.5 px-3 py-1.5 rounded-lg bg-inputBg border border-shieldBorder text-xs text-primaryText focus:outline-none focus:border-electricCyan"
-              />
-            )}
             <textarea
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}

@@ -20,7 +20,7 @@ from backend.app.schemas.safety import (
     URLCheckRequest,
     ScamRoomAttemptRequest
 )
-from backend.app.core.dependencies import get_optional_user, get_current_user, record_audit, require_role
+from backend.app.core.dependencies import get_optional_user, record_audit, require_role
 from backend.app.core.rate_limit import extract_client_ip
 from backend.app.models.scam_room import ScamRoomProgress
 from backend.app.services import scam_room_service
@@ -123,7 +123,7 @@ async def analyze_upi(payload: UPIContextRequest):
 
 @router.get("/my-cases")
 async def get_my_safety_cases(
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role("citizen")),
     db: AsyncSession = Depends(get_db)
 ):
     """Retrieves all cases linked to or saved by the authenticated citizen/user."""
@@ -240,7 +240,7 @@ async def screen_synthetic_audio(
 # (or public safety) account.
 # ---------------------------------------------------------------------------
 
-SCAM_ROOM_ROLES = ["citizen", "public_safety"]
+SCAM_ROOM_ROLES = ["citizen"]
 
 
 async def _scam_room_progress(db: AsyncSession, user_id: str) -> dict:

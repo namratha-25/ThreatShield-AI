@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Shield,
   Lock,
+  User,
   Mail,
   Eye,
   EyeOff,
@@ -97,10 +98,12 @@ export const LoginPage: React.FC = () => {
   const redirectForRole = (role: Role) => {
     if (role === 'steganography_analyst') {
       navigate('/steganography');
-    } else if (role === 'cyber_defense' || role === 'supervisor' || role === 'soc_analyst') {
+    } else if (role === 'investigator' || role === 'cyber_defense' || role === 'supervisor' || role === 'soc_analyst') {
       navigate('/defense');
     } else if (role === 'digital_forensics') {
       navigate('/forensics');
+    } else if (role === 'admin') {
+      navigate('/audit');
     } else {
       navigate('/safety');
     }
@@ -190,6 +193,12 @@ export const LoginPage: React.FC = () => {
       setIsSubmitting(false);
     }
   };
+
+  const mainRoles = [
+    { key: 'citizen', label: 'Citizen', hint: 'Own complaints and awareness', icon: <User className="w-4 h-4" /> },
+    { key: 'investigator', label: 'Investigator', hint: 'Cases and investigation tools', icon: <Shield className="w-4 h-4" /> },
+    { key: 'admin', label: 'Admin', hint: 'Everything, with the audit trail', icon: <Lock className="w-4 h-4" /> }
+  ];
 
   const departments: DepartmentRoleOption[] = [
     {
@@ -306,6 +315,27 @@ export const LoginPage: React.FC = () => {
           <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{successMsg}</span>
         </div>
+      )}
+
+      {/* One-click login for the three main roles (demo mode only) */}
+      {demoMode && (
+        <section aria-label="Quick demo login" className="max-w-2xl mx-auto mb-6">
+          <p className="text-center text-xs font-semibold text-[#5E7262] dark:text-[#8FA192] mb-2">Quick demo login</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {mainRoles.map((role) => (
+              <button
+                key={role.key}
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => handleOfficialDemoLogin(role.key)}
+                className="p-3 rounded-xl bg-white dark:bg-[#1B261D] border border-[#CFD8CC] dark:border-[#2E3E30] hover:border-[#3D5A45] text-left text-[#1B3322] dark:text-[#E2EDE3] transition disabled:opacity-60"
+              >
+                <span className="flex items-center gap-2 text-sm font-bold">{role.icon} {role.label}</span>
+                <span className="block mt-0.5 text-[11px] text-[#5E7262] dark:text-[#8FA192]">{role.hint}</span>
+              </button>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* TAB 1: CITIZEN MOBILE LOGIN */}

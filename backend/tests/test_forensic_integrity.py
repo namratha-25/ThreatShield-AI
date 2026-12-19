@@ -197,6 +197,7 @@ async def test_demo_evidence_has_real_labelled_files(client):  # noqa: F811
 
 
 async def test_demo_complaint_is_labelled(client):  # noqa: F811
+    await login(client, "citizen_aarav")        # the conversation is only for the owner and staff
     tracking = (await client.get("/api/complaints/CMP-2026-4491/tracking")).json()
     seeded = [u for u in tracking["status_updates"] if u["timestamp"].startswith("2026-10-2")]
     assert len(seeded) == 3 and all(u["title"].startswith("[DEMO DATA] ") for u in seeded)

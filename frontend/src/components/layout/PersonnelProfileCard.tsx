@@ -91,15 +91,15 @@ export const PersonnelProfileCard: React.FC<PersonnelProfileCardProps> = ({
       defaultSpecialization: 'Public Grievance Reporting',
       defaultBadge: 'CITIZEN'
     },
-    public_safety: {
-      badgeColor: 'bg-[#166534] text-white',
-      accentBg: 'bg-[#F0FDF4] dark:bg-[#1B2D20]',
-      border: 'border-[#166534]/30',
+    investigator: {
+      badgeColor: 'bg-[#3D5A45] text-white',
+      accentBg: 'bg-[#E8EFE5] dark:bg-[#1C261F]',
+      border: 'border-[#3D5A45]/30 dark:border-[#789A80]/30',
       icon: Shield,
-      division: 'Public Cyber Safety Portal',
-      defaultDesignation: 'Public Cyber Defender',
-      defaultSpecialization: 'Awareness & Incident Intake',
-      defaultBadge: 'DEFENDER'
+      division: 'Cybercrime Investigation Division',
+      defaultDesignation: 'General Investigator',
+      defaultSpecialization: 'General Cybercrime Investigation',
+      defaultBadge: 'INVESTIGATOR'
     },
     admin: {
       badgeColor: 'bg-[#4B5563] text-white',

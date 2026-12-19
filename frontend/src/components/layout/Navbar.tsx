@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Shield, FileSearch, HelpCircle, Activity, LogOut, LayoutGrid, Menu, X, User as UserIcon, Eye } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { PORTAL_ROLES } from '../../types';
 import { Badge } from '../ui/Badge';
 import { Modal } from '../ui/Modal';
 import { BrandLogo } from '../ui/BrandLogo';
@@ -22,18 +23,15 @@ export const Navbar: React.FC = () => {
   };
 
   const portalTabs = [
-    { name: 'Platform Hub', path: '/', icon: LayoutGrid, role: 'all', color: 'text-primaryText' },
-    { name: 'Cyber Defense', path: '/defense', icon: Shield, role: 'cyber_defense', color: 'text-[#3D5A45] dark:text-[#789A80]' },
-    { name: 'Steganography Studio', path: '/steganography', icon: Eye, role: 'steganography_analyst', color: 'text-[#0F766E] dark:text-[#2DD4BF]' },
-    { name: 'Digital Forensics', path: '/forensics', icon: FileSearch, role: 'digital_forensics', color: 'text-[#5D5179] dark:text-[#9F92BD]' },
-    { name: 'Public Cyber Safety', path: '/safety', icon: HelpCircle, role: 'public_safety', color: 'text-[#1E5E2E] dark:text-[#8BC79A]' },
-    { name: 'Audit Trail', path: '/audit', icon: Activity, role: 'any_investigator', color: 'text-secondaryText' },
+    { name: 'Platform Hub', path: '/', icon: LayoutGrid, color: 'text-primaryText' },
+    { name: 'Cyber Defense', path: '/defense', icon: Shield, color: 'text-[#3D5A45] dark:text-[#789A80]' },
+    { name: 'Steganography Studio', path: '/steganography', icon: Eye, color: 'text-[#0F766E] dark:text-[#2DD4BF]' },
+    { name: 'Digital Forensics', path: '/forensics', icon: FileSearch, color: 'text-[#5D5179] dark:text-[#9F92BD]' },
+    { name: 'Public Cyber Safety', path: '/safety', icon: HelpCircle, color: 'text-[#1E5E2E] dark:text-[#8BC79A]' },
+    { name: 'Audit Trail', path: '/audit', icon: Activity, color: 'text-secondaryText' },
   ].filter(tab => {
-    if (!user) return true;
-    if (user.role === 'citizen') {
-      return tab.path === '/' || tab.path === '/safety';
-    }
-    return true;
+    const allowed = PORTAL_ROLES[tab.path];
+    return !user || !allowed || allowed.includes(user.role);
   });
 
   const isTabActive = (path: string) => {
@@ -80,7 +78,7 @@ export const Navbar: React.FC = () => {
 
           {isAuthenticated && user ? (
             <div className="flex items-center gap-1.5 sm:gap-3">
-              {(user.role === 'citizen' || user.role === 'public_safety') && (
+              {user.role === 'citizen' && (
                 <NotificationDropdown key={user.id} onSelectAlert={() => navigate('/safety?tab=alerts')} />
               )}
               <button

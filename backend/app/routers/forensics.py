@@ -43,7 +43,7 @@ from backend.app.services.df_report_pdf_service import DigitalForensicsReportPDF
 router = APIRouter(prefix="/forensics", tags=["AI Digital Forensics"])
 
 
-forensics_guard = require_role(["digital_forensics", "admin"])
+forensics_guard = require_role(["digital_forensics"])
 
 INTEGRITY_RESULTS = {"matched": "INTEGRITY_MATCH", "mismatch": "INTEGRITY_MISMATCH", "missing": "FILE_MISSING", "unreadable": "FILE_UNREADABLE"}
 
@@ -611,7 +611,7 @@ async def run_metadata_redaction_demonstration(
 @router.post("/steganography/demo-embed")
 async def run_steganography_demonstration(
     payload: StegoDemoRequest,
-    current_user: User = Depends(require_role(["digital_forensics", "cyber_defense", "admin"]))
+    current_user: User = Depends(require_role(["digital_forensics", "cyber_defense"]))
 ):
     """Demonstrates hiding a harmless text payload into an image carrier and verifies hash deviation."""
     return ForensicsSimulatorService.run_steganography_demo_embed(payload.secret_message)
@@ -1105,7 +1105,7 @@ async def inspect_file_signature(
 @router.post("/tools/stego-scan")
 async def screen_file_steganography(
     file: UploadFile = File(...),
-    current_user: User = Depends(require_role(["digital_forensics", "cyber_defense", "admin"]))
+    current_user: User = Depends(require_role(["digital_forensics", "cyber_defense"]))
 ):
     """
     Screens an uploaded image carrier for structural EOF anomalies, lossless LSB payloads, and Shannon entropy.

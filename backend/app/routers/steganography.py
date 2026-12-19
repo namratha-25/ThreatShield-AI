@@ -17,9 +17,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
 
 from backend.app.database import get_db
-from backend.app.models.user import User, UserRole
+from backend.app.models.user import User
 from backend.app.models.steganography import SteganographyInvestigation
-from backend.app.core.dependencies import get_current_user
+from backend.app.core.dependencies import require_role
 from backend.app.services.steganography_studio_service import SteganographyStudioService
 from backend.app.services.steganography_pdf_service import SteganographyReportPDFGenerator
 from backend.app.services.steganography_service import SteganographyService
@@ -29,21 +29,7 @@ from backend.app.config import settings
 router = APIRouter(prefix="/steganography", tags=["Steganography Studio"])
 
 
-def stego_investigator_guard(current_user: User = Depends(get_current_user)) -> User:
-    """Ensures caller has investigative access to Steganography Studio."""
-    allowed_roles = [
-        UserRole.STEGANOGRAPHY_ANALYST.value,
-        UserRole.DIGITAL_FORENSICS.value,
-        UserRole.CYBER_DEFENSE.value,
-        UserRole.SUPERVISOR.value,
-        UserRole.ADMIN.value
-    ]
-    if current_user.role not in allowed_roles:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access restricted to authorized Steganography Studio analysts and forensic investigators."
-        )
-    return current_user
+stego_investigator_guard = require_role(["steganography_analyst", "digital_forensics", "cyber_defense", "supervisor"])
 
 
 # =========================================================================

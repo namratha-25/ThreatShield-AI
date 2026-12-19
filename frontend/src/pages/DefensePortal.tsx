@@ -316,7 +316,7 @@ export const DefensePortal: React.FC = () => {
       {/* Workspace Sub-View Tabs (Role-Gated, when not viewing single case details) */}
       {!selectedCase && (
         <div className="flex flex-wrap items-center gap-2 border-b border-shieldBorder pb-3">
-          {(user?.role === 'cyber_defense' || user?.role === 'supervisor' || user?.role === 'admin') && (
+          {(user?.role === 'cyber_defense' || user?.role === 'investigator' || user?.role === 'supervisor' || user?.role === 'admin') && (
             <button
               type="button"
               onClick={() => setSubView('cases')}
@@ -331,7 +331,7 @@ export const DefensePortal: React.FC = () => {
             </button>
           )}
           
-          {(user?.role === 'soc_analyst' || user?.role === 'supervisor' || user?.role === 'admin') && (
+          {(user?.role === 'soc_analyst' || user?.role === 'investigator' || user?.role === 'supervisor' || user?.role === 'admin') && (
             <button
               type="button"
               onClick={() => setSubView('soc')}
@@ -377,7 +377,7 @@ export const DefensePortal: React.FC = () => {
       )}
 
       {/* Render Selected Sub-View with RBAC enforcement */}
-      {!selectedCase && subView === 'soc' && (user?.role === 'soc_analyst' || user?.role === 'supervisor' || user?.role === 'admin') && <SOCAnalystWorkspace />}
+      {!selectedCase && subView === 'soc' && (user?.role === 'soc_analyst' || user?.role === 'investigator' || user?.role === 'supervisor' || user?.role === 'admin') && <SOCAnalystWorkspace />}
       {!selectedCase && subView === 'supervisor' && (user?.role === 'supervisor' || user?.role === 'admin') && (
         <SupervisorWorkspace onSelectCase={setSelectedCase} onRefreshCases={fetchCases} />
       )}
@@ -1049,7 +1049,7 @@ export const DefensePortal: React.FC = () => {
                   </>
                 )}
               </select>
-              {user?.role === 'cyber_defense' && (
+              {(user?.role === 'cyber_defense' || user?.role === 'investigator') && (
                 <div className="mt-2 p-2.5 rounded-lg bg-[#E8EFE5] dark:bg-[#1E2B21] border border-[#CFD8CC] dark:border-[#2F4233] text-[11px] text-[#3D5A45] dark:text-[#8BB094] flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                   <span>

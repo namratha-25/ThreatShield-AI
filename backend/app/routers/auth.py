@@ -12,13 +12,13 @@ from sqlalchemy import desc, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.config import settings
-from backend.app.core.dependencies import get_current_user, record_audit
+from backend.app.core.dependencies import get_current_user, record_audit, require_role
 from backend.app.core.rate_limit import enforce_login_rate_limit
 from backend.app.core.security import create_access_token, get_password_hash, verify_password
 from backend.app.database import get_db
 from backend.app.models.complaint import CitizenComplaint
 from backend.app.models.otp import OTPChallenge
-from backend.app.models.user import User, UserRole
+from backend.app.models.user import STAFF_ROLES, User, UserRole
 from backend.app.schemas.auth import DemoAccountInfo, Token, UserLogin, UserResponse
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -97,6 +97,30 @@ async def get_demo_accounts():
 
     return [
         DemoAccountInfo(
+            id="citizen",
+            title="Citizen",
+            role="citizen",
+            email="9876543210@citizen.threatshield.demo",
+            description="Citizen role: File and track own complaints, scan suspicious messages, and take awareness quizzes.",
+            portal_path="/safety"
+        ),
+        DemoAccountInfo(
+            id="investigator",
+            title="Investigator",
+            role="investigator",
+            email="investigator@threatshield.demo",
+            description="General investigator role: Cases, log analysis, forensics, and steganography tools.",
+            portal_path="/defense"
+        ),
+        DemoAccountInfo(
+            id="admin",
+            title="Admin",
+            role="admin",
+            email="admin@threatshield.demo",
+            description="Admin role: Full access, including the audit trail and scam alerts.",
+            portal_path="/audit"
+        ),
+        DemoAccountInfo(
             id="defense",
             title="AI Cyber Defense",
             role="cyber_defense",
@@ -139,7 +163,7 @@ async def get_demo_accounts():
         DemoAccountInfo(
             id="safety",
             title="AI Public Cyber Safety",
-            role="public_safety",
+            role="citizen",
             email="safety@threatshield.demo",
             description="Public safety utility: Scan scam messages, analyze phishing URLs, and practice UPI defense.",
             portal_path="/safety"
@@ -409,6 +433,9 @@ async def demo_login(payload: DemoLoginRequest, request: Request, db: AsyncSessi
 
     role_key = payload.role.lower().strip()
     valid_roles = {
+        "citizen": "9876543210@citizen.threatshield.demo",
+        "investigator": "investigator@threatshield.demo",
+        "inv-004": "investigator@threatshield.demo",
         "cyber_defense": "inv001@threatshield.demo",
         "defense": "inv001@threatshield.demo",
         "cybercrime_investigation": "inv001@threatshield.demo",
@@ -527,28 +554,15 @@ async def demo_login_by_path(role_name: str, request: Request, db: AsyncSession 
 
 @router.get("/investigators")
 async def list_investigators(
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role("investigator")),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Lists active Cyber Defense investigators with their badge IDs and caseload for supervisor assignment.
     Strictly authenticated: Never exposed to unauthenticated callers.
     """
-    if current_user.role not in [
-        UserRole.CYBER_DEFENSE.value,
-        UserRole.SOC_ANALYST.value,
-        UserRole.SUPERVISOR.value,
-        UserRole.DIGITAL_FORENSICS.value,
-        UserRole.STEGANOGRAPHY_ANALYST.value,
-        UserRole.ADMIN.value,
-    ]:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied: Staff directory is restricted to authorized investigation personnel."
-        )
-
     from backend.app.models.case import Case
-    stmt = select(User).where(User.role == UserRole.CYBER_DEFENSE.value).order_by(User.email)
+    stmt = select(User).where(User.role.in_([UserRole.CYBER_DEFENSE.value, UserRole.INVESTIGATOR.value])).order_by(User.email)
     res = await db.execute(stmt)
     users = res.scalars().all()
 
@@ -576,6 +590,14 @@ async def list_investigators(
             "department": "Cybercrime Investigation Division",
             "designation": "Senior Cyber Intelligence Officer",
             "specialization": "Threat Intelligence & Counter-Extortion"
+        },
+        {
+            "badge_number": "INV-004",
+            "full_name": "Investigator Meera Iyer",
+            "email": "investigator@threatshield.demo",
+            "department": "Cybercrime Investigation Division",
+            "designation": "General Investigator",
+            "specialization": "General Cybercrime Investigation"
         }
     ]
 
@@ -615,7 +637,7 @@ async def get_current_user_profile(
     from backend.app.models.case import Case
     data = current_user.to_dict()
 
-    if current_user.role in ["cyber_defense", "soc_analyst", "supervisor", "digital_forensics", "admin"]:
+    if current_user.role in STAFF_ROLES:
         stmt = select(Case).where(
             or_(
                 Case.assigned_investigator_id == current_user.id,

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { 
   ShieldCheck, 
   AlertTriangle, 
@@ -101,7 +101,6 @@ export const PublicSafetyPortal: React.FC = () => {
   const [myCases, setMyCases] = useState<Case[]>([]);
 
   useEffect(() => {
-    fetchMyCases();
     // Initialize default password evaluation
     evaluatePassword('');
   }, []);
@@ -109,6 +108,7 @@ export const PublicSafetyPortal: React.FC = () => {
   useEffect(() => {
     if (isAuthenticated) {
       fetchCitizenComplaints();
+      if (user?.role === 'citizen') fetchMyCases();
     }
   }, [isAuthenticated, user]);
 
@@ -227,16 +227,7 @@ export const PublicSafetyPortal: React.FC = () => {
     setIsTracking(true);
     setTrackError(null);
     try {
-      // First try the enhanced citizen tracking endpoint
-      try {
-        const res = await apiRequest<any>(`/complaints/${encodeURIComponent(ref.trim())}/tracking`);
-        setTrackedComplaint(res);
-        return;
-      } catch {
-        // Fallback to standard endpoint
-        const fallbackRes = await apiRequest<any>(`/complaints/${encodeURIComponent(ref.trim())}`);
-        setTrackedComplaint(fallbackRes);
-      }
+      setTrackedComplaint(await apiRequest<any>(`/complaints/${encodeURIComponent(ref.trim())}/tracking`));
     } catch (err: any) {
       setTrackError(err.message || 'Complaint not found. Verify your reference ID.');
       setTrackedComplaint(null);
@@ -263,7 +254,8 @@ export const PublicSafetyPortal: React.FC = () => {
       });
 
       if (!res.ok) {
-        throw new Error('Failed to attach evidence');
+        const body = await res.json().catch(() => null);
+        throw new Error(typeof body?.detail === 'string' ? body.detail : 'Failed to attach evidence');
       }
 
       setEvidenceUploadSuccess('Supplementary evidence uploaded and SHA-256 seal computed.');
@@ -1428,6 +1420,12 @@ export const PublicSafetyPortal: React.FC = () => {
                     </div>
                   )}
 
+                  {!isAuthenticated ? (
+                    <p className="text-secondaryText">
+                      Log in with the mobile number used in this complaint to add evidence.{' '}
+                      <Link to="/login" className="font-bold text-electricCyan underline">Log in</Link>
+                    </p>
+                  ) : (
                   <form onSubmit={handleSupplementaryEvidenceSubmit} className="space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
@@ -1458,6 +1456,7 @@ export const PublicSafetyPortal: React.FC = () => {
                       Attach Supplementary File
                     </Button>
                   </form>
+                  )}
                 </div>
 
                 {/* Promoted Case Link Banner if active */}

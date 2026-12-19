@@ -294,7 +294,7 @@ const WeakSpots: React.FC<{ report: QuizReport; lang: Lang; t: QuizStrings }> = 
 
 export const AwarenessQuiz: React.FC = () => {
   const { user, hasRole } = useAuth();
-  const canSave = hasRole(['citizen', 'public_safety']);
+  const canSave = hasRole('citizen');
 
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem(LANG_KEY) === 'te' ? 'te' : 'en'));
   const [name, setName] = useState('');

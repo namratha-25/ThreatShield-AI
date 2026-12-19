@@ -19,8 +19,8 @@ from backend.app.services.entity_service import get_case_entities
 
 router = APIRouter(prefix="/cases", tags=["Cybercrime Cases & Investigation Workbench"])
 
-investigator_guard = require_role(["cyber_defense", "soc_analyst", "supervisor", "digital_forensics", "admin"])
-supervisor_guard = require_role(["supervisor", "admin"])
+investigator_guard = require_role("investigator")
+supervisor_guard = require_role(["supervisor"])
 
 
 class CaseCreateRequest(BaseModel):
@@ -1198,7 +1198,7 @@ async def list_case_messages(
     if not case_obj:
         raise HTTPException(status_code=404, detail="Case not found.")
 
-    if current_user.role == "cyber_defense":
+    if current_user.role in ("cyber_defense", "investigator"):
         is_assigned = (
             case_obj.assigned_investigator_id == current_user.id
             or case_obj.assigned_investigator_badge == current_user.badge_number
@@ -1237,7 +1237,7 @@ async def post_case_message(
     if not case_obj:
         raise HTTPException(status_code=404, detail="Case not found.")
 
-    if current_user.role == "cyber_defense":
+    if current_user.role in ("cyber_defense", "investigator"):
         is_assigned = (
             case_obj.assigned_investigator_id == current_user.id
             or case_obj.assigned_investigator_badge == current_user.badge_number

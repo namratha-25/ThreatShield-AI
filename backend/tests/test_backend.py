@@ -25,7 +25,8 @@ async def test_demo_accounts_endpoint():
         roles = [acc["role"] for acc in data]
         assert "cyber_defense" in roles
         assert "digital_forensics" in roles
-        assert "public_safety" in roles
+        assert {"citizen", "investigator", "admin"} <= set(roles)
+        assert "public_safety" not in roles     # merged into citizen
         assert "steganography_analyst" in roles
 
 @pytest.mark.asyncio
@@ -44,11 +45,11 @@ async def test_demo_login_and_role_access():
         token_for = res_for.json()["access_token"]
         assert res_for.json()["user"]["role"] == "digital_forensics"
 
-        # 3. Login as public_safety
+        # 3. The former public_safety login is a citizen
         res_saf = await client.post("/api/auth/demo-login", json={"role": "public_safety"})
         assert res_saf.status_code == 200
         token_saf = res_saf.json()["access_token"]
-        assert res_saf.json()["user"]["role"] == "public_safety"
+        assert res_saf.json()["user"]["role"] == "citizen"
 
         # 4. Verify cyber_defense can access /api/defense/overview
         headers_def = {"Authorization": f"Bearer {token_def}"}

@@ -44,13 +44,15 @@ from backend.app.schemas.forensics import StegoDemoRequest
 
 router = APIRouter(prefix="/defense", tags=["AI Cyber Defense"])
 
-# Role protection: Only cyber_defense, supervisor, or admin users
-defense_guard = require_role(["cyber_defense", "supervisor", "admin"])
-investigator_guard = require_role(["cyber_defense", "supervisor", "digital_forensics", "admin"])
+# General investigators and admin are let in by each of these (see role_allowed)
+defense_guard = require_role(["cyber_defense", "supervisor"])
+# Log analysis and reading incidents. Firewall, containment and closing incidents stay with defense_guard.
+monitoring_guard = require_role(["cyber_defense", "soc_analyst", "supervisor"])
+stego_tools_guard = require_role(["cyber_defense", "supervisor", "digital_forensics"])
 
 @router.get("/overview")
 async def get_defense_overview(
-    current_user: User = Depends(defense_guard),
+    current_user: User = Depends(monitoring_guard),
     db: AsyncSession = Depends(get_db)
 ):
     """Provides high-level SOC dashboard metrics and active threat telemetry."""
@@ -91,7 +93,7 @@ async def get_defense_overview(
 @router.get("/incidents")
 async def list_incidents(
     severity: Optional[str] = None,
-    current_user: User = Depends(defense_guard),
+    current_user: User = Depends(monitoring_guard),
     db: AsyncSession = Depends(get_db)
 ):
     """Lists cyber defense incidents with optional severity filter."""
@@ -106,7 +108,7 @@ async def list_incidents(
 @router.get("/incidents/{incident_id}")
 async def get_incident(
     incident_id: str,
-    current_user: User = Depends(defense_guard),
+    current_user: User = Depends(monitoring_guard),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = select(Incident).where(Incident.id == incident_id)
@@ -120,7 +122,7 @@ async def get_incident(
 async def analyze_security_logs(
     payload: LogAnalysisRequest,
     request: Request,
-    current_user: User = Depends(defense_guard),
+    current_user: User = Depends(monitoring_guard),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -938,7 +940,7 @@ async def crypto_decrypt(
 @router.post("/steganography/scan", response_model=StegoScanResponse)
 async def scan_steganography_carrier(
     file: UploadFile = File(...),
-    current_user: User = Depends(investigator_guard)
+    current_user: User = Depends(stego_tools_guard)
 ):
     """
     Analyzes uploaded image for steganographic anomalies:
@@ -966,7 +968,7 @@ async def scan_steganography_carrier(
 @router.post("/steganography/demo-embed")
 async def run_defense_steganography_demonstration(
     payload: StegoDemoRequest,
-    current_user: User = Depends(investigator_guard)
+    current_user: User = Depends(stego_tools_guard)
 ):
     """
     Demonstrates hiding a harmless text payload into an isolated test copy of an image carrier
@@ -977,7 +979,7 @@ async def run_defense_steganography_demonstration(
 
 @router.get("/steganography/fixtures")
 async def list_steganography_fixtures(
-    current_user: User = Depends(investigator_guard)
+    current_user: User = Depends(stego_tools_guard)
 ):
     """Returns catalog of 5 ground-truth steganography test fixtures."""
     from backend.app.services.steganography_service import SteganographyService
@@ -996,7 +998,7 @@ async def list_steganography_fixtures(
 @router.get("/steganography/fixtures/{fixture_id}/scan")
 async def scan_steganography_fixture(
     fixture_id: str,
-    current_user: User = Depends(investigator_guard)
+    current_user: User = Depends(stego_tools_guard)
 ):
     """Scans one of the 5 ground-truth test fixtures directly and returns forensic analysis."""
     from backend.app.services.steganography_service import SteganographyService
@@ -1028,7 +1030,7 @@ async def scan_steganography_fixture(
 async def attach_logs_to_incident(
     payload: AttachLogToIncidentRequest,
     request: Request = None,
-    current_user: User = Depends(defense_guard),
+    current_user: User = Depends(monitoring_guard),
     db: AsyncSession = Depends(get_db)
 ):
     stmt = select(Incident).where(Incident.id == payload.incident_id)

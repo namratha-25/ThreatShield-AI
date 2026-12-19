@@ -14,7 +14,7 @@ from backend.app.core.dependencies import require_role
 
 router = APIRouter(prefix="/internal/messages", tags=["Internal Staff Messaging"])
 
-staff_guard = require_role(["cyber_defense", "soc_analyst", "supervisor", "digital_forensics", "admin"])
+staff_guard = require_role("investigator")
 
 
 class CreateConversationPayload(BaseModel):
