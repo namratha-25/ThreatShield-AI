@@ -1,0 +1,26 @@
+# Keeps the Python function small (limit: 500 MB). The frontend is built separately.
+.git
+.github
+.env
+.env.*
+!.env.example
+.venv*
+node_modules
+**/node_modules
+__pycache__
+**/__pycache__
+*.pyc
+.pytest_cache
+.coverage
+data
+uploads
+docs
+translations
+backend/tests
+backend/app/ml/datasets
+frontend/dist
+frontend/.vite
+frontend/vite.config.ts.timestamp-*
+*.db
+*.sqlite
+*.log

@@ -144,3 +144,17 @@ def download_bytes_sync(file_path: str) -> bytes:
     if response.is_error:
         raise RuntimeError(f"Supabase Storage download failed with HTTP {response.status_code}.")
     return response.content
+
+
+def upload_bytes_sync(file_bytes: bytes, object_path: str, content_type: str = "application/octet-stream") -> str:
+    """Blocking upload for the demo seeder, which is not async. Returns the supabase:// reference."""
+    clean_path = object_path.strip("/")
+    if not file_bytes or not clean_path or "\\" in clean_path or ".." in clean_path.split("/"):
+        raise ValueError("Invalid storage object.")
+    base_url, service_key = _credentials()
+    headers = {**_headers(service_key), "Content-Type": content_type, "x-upsert": "true"}
+    url = f"{base_url}/storage/v1/object/{BUCKET_NAME}/{quote(clean_path, safe='/')}"
+    response = httpx.post(url, content=file_bytes, headers=headers, timeout=90.0)
+    if response.is_error:
+        raise RuntimeError(f"Supabase Storage upload failed with HTTP {response.status_code}.")
+    return f"{STORAGE_PREFIX}{BUCKET_NAME}/{clean_path}"

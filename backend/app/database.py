@@ -1,10 +1,14 @@
 import os
+import uuid
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import declarative_base
+from sqlalchemy.pool import NullPool
 from backend.app.config import settings
 
 # Ensure data and uploads directories exist
+# On Vercel these are under /tmp (the only writable place) and only used for scratch files
 Path(settings.DATA_DIR).mkdir(parents=True, exist_ok=True)
 Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
 
@@ -15,12 +19,37 @@ if db_url.startswith("postgres://"):
 elif db_url.startswith("postgresql://") and "+asyncpg" not in db_url:
     db_url = db_url.replace("postgresql://", "postgresql+asyncpg://", 1)
 
+def engine_settings(url: str, on_vercel: bool):
+    """The URL, connect arguments and engine options for this database and platform."""
+    options = {}
+    connect_args = {"check_same_thread": False} if "sqlite" in url else {}
+    if url.startswith("postgresql+asyncpg://"):
+        # asyncpg does not understand ?sslmode=require, which Supabase connection strings carry
+        parts = urlsplit(url)
+        query = dict(parse_qsl(parts.query))
+        sslmode = query.pop("sslmode", None)
+        url = urlunsplit(parts._replace(query=urlencode(query)))
+        if sslmode in ("require", "verify-ca", "verify-full"):
+            connect_args["ssl"] = "require"
+    if on_vercel:
+        # The Supabase transaction pooler (pgbouncer) hands a different connection to every
+        # transaction, so prepared statements break. A pool inside a short-lived function only holds
+        # connections open, so every request opens its own and the pooler does the pooling.
+        connect_args.update(statement_cache_size=0, prepared_statement_cache_size=0,
+                            prepared_statement_name_func=lambda: f"__asyncpg_{uuid.uuid4()}__")
+        options["poolclass"] = NullPool
+    return url, connect_args, options
+
+
+db_url, connect_args, engine_options = engine_settings(db_url, settings.on_vercel)
+
 # Create engine
 engine = create_async_engine(
     db_url,
     echo=False,
     hide_parameters=True,  # a database error must not write password hashes or personal data to the log
-    connect_args={"check_same_thread": False} if "sqlite" in db_url else {}
+    connect_args=connect_args,
+    **engine_options,
 )
 
 # Async session factory

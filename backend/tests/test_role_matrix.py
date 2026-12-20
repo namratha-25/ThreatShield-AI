@@ -55,7 +55,9 @@ allow(PUBLIC,
       "POST /api/safety/quiz/start", "POST /api/safety/quiz/check", "POST /api/safety/quiz/finish",
       "GET /api/safety/quiz/attempts/{attempt_id}/certificate",
       "GET /api/intelligence/public-metrics",
-      "POST /api/complaints", "GET /api/complaints/{identifier}/tracking")
+      "POST /api/complaints", "GET /api/complaints/{identifier}/tracking",
+      # no login: the CRON_SECRET bearer token is checked inside (see test_vercel.py)
+      "GET /api/internal/weekly-alerts", "POST /api/internal/weekly-alerts")
 
 # Any account, for its own data only
 allow(ALL,

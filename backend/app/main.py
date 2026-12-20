@@ -6,18 +6,20 @@ from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
+from sqlalchemy import select, text
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.app.config import settings
 from backend.app.core import log_redaction
 from backend.app.core.uploads import BodySizeLimit
 from backend.app.database import engine, Base, AsyncSessionLocal
+from backend.app.models.case import Case
 from backend.app.i18n import get_language, translate
 from backend.app.ml.classifier import load_models
 from backend.app.services import threat_intel
 from backend.app.services.scam_alert_service import create_scheduler
 from backend.app.services.seeder import seed_database
-from backend.app.routers import auth, defense, forensics, safety, audit, complaints, cases, intelligence, notifications, internal_messaging, steganography, quiz, scan, scam_alerts
+from backend.app.routers import auth, defense, forensics, safety, audit, complaints, cases, intelligence, notifications, internal_messaging, steganography, quiz, scan, scam_alerts, internal
 
 # Configure logging
 logging.basicConfig(
@@ -37,28 +39,41 @@ async def lifespan(app: FastAPI):
     # Startup: Run safe schema migrations then create any new tables
     logger.info("Initializing ThreatShield-AI database schema...")
     async with engine.begin() as conn:
+        if conn.dialect.name == "postgresql":
+            # Several function instances can start at once on Vercel. One creates the tables, the rest wait.
+            await conn.execute(text("SELECT pg_advisory_xact_lock(7270001)"))
         from backend.app.database import run_safe_migrations
         await conn.run_sync(run_safe_migrations)
         await conn.run_sync(Base.metadata.create_all)
 
-    # Run seeder
+    # Run seeder. On Vercel a cold start must stay fast, so it seeds once and then skips.
     async with AsyncSessionLocal() as session:
         try:
-            await seed_database(session)
+            already_seeded = settings.on_vercel and (await session.execute(
+                select(Case.id).where(Case.case_number == "CAS-2026-7820").limit(1))).first() is not None
+            if not already_seeded:
+                if session.bind.dialect.name == "postgresql":
+                    await session.execute(text("SELECT pg_advisory_xact_lock(7270002)"))
+                await seed_database(session)
         except Exception as e:
             logger.error(f"Seeder warning: {e}", exc_info=True)
 
     load_models()
     threat_intel.load_lists()
 
-    app.state.scheduler = create_scheduler()
-    app.state.scheduler.start()
+    # A serverless function has no process that stays alive, so the weekly job runs from Vercel cron
+    # (POST/GET /api/internal/weekly-alerts) instead of APScheduler.
+    app.state.scheduler = None
+    if not settings.on_vercel:
+        app.state.scheduler = create_scheduler()
+        app.state.scheduler.start()
 
     logger.info("ThreatShield-AI core engine initialized and ready.")
     yield
     # Shutdown
     logger.info("Shutting down ThreatShield-AI backend...")
-    app.state.scheduler.shutdown(wait=False)
+    if app.state.scheduler:
+        app.state.scheduler.shutdown(wait=False)
     await engine.dispose()
 
 
@@ -143,6 +158,7 @@ app.include_router(intelligence.router, prefix=settings.API_PREFIX)
 app.include_router(notifications.router, prefix=settings.API_PREFIX)
 app.include_router(internal_messaging.router, prefix=settings.API_PREFIX)
 app.include_router(steganography.router, prefix=settings.API_PREFIX)
+app.include_router(internal.router, prefix=settings.API_PREFIX)
 
 
 @app.get("/")

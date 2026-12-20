@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete
 
+from backend.app.config import settings
 from backend.app.core.security import get_password_hash
 from backend.app.models.user import User, UserRole
 from backend.app.models.case import Case
@@ -169,6 +170,23 @@ DEMO_ACCOUNTS = [
 ]
 
 
+def demo_password(account: dict):
+    """The password a demo account gets, or None when it must not be created.
+
+    Development and tests keep the documented passwords. In production they never work: the
+    password comes from DEMO_CITIZEN_PASSWORD, DEMO_INVESTIGATOR_PASSWORD or DEMO_ADMIN_PASSWORD.
+    """
+    if not settings.is_production:
+        return account["password"]
+    if account["role"] == UserRole.ADMIN.value:
+        secret = settings.DEMO_ADMIN_PASSWORD
+    elif account["role"] == UserRole.CITIZEN.value:
+        secret = settings.DEMO_CITIZEN_PASSWORD
+    else:
+        secret = settings.DEMO_INVESTIGATOR_PASSWORD
+    return secret.get_secret_value() or None
+
+
 async def seed_database(db: AsyncSession, force_clean: bool = False):
     """
     Seeds demo accounts and a small, realistic synthetic dataset.
@@ -184,7 +202,11 @@ async def seed_database(db: AsyncSession, force_clean: bool = False):
         existing_user = result.scalar_one_or_none()
 
         if not existing_user:
-            hashed = get_password_hash(acc["password"])
+            password = demo_password(acc)
+            if password is None:
+                logger.info("No demo password set for %s accounts: %s not created.", acc["role"], acc["email"])
+                continue
+            hashed = get_password_hash(password)
             new_user = User(
                 email=acc["email"],
                 hashed_password=hashed,

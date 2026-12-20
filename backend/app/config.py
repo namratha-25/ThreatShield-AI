@@ -9,6 +9,10 @@ DEFAULT_JWT_SECRET = "threatshield-ai-demo-secret-key-2026-secure-default"
 PUBLIC_JWT_SECRETS = (DEFAULT_JWT_SECRET, "replace_with_a_random_secret_at_least_32_characters")
 
 
+# Vercel sets VERCEL=1 in every build and function. Its disk is read-only except /tmp.
+ON_VERCEL = os.getenv("VERCEL", "").strip().lower() in ("1", "true")
+
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "ThreatShield-AI"
     VERSION: str = "1.0.0"
@@ -60,8 +64,18 @@ class Settings(BaseSettings):
     SMTP_FROM: str = ""
 
     # Uploads directory
-    UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", "./uploads")
-    DATA_DIR: str = os.getenv("DATA_DIR", "./data")
+    UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", "/tmp/uploads" if ON_VERCEL else "./uploads")
+    DATA_DIR: str = os.getenv("DATA_DIR", "/tmp/data" if ON_VERCEL else "./data")
+
+    # Vercel cron calls /api/internal/weekly-alerts with "Authorization: Bearer <CRON_SECRET>".
+    # The endpoint stays switched off while this is empty.
+    CRON_SECRET: SecretStr = SecretStr("")
+
+    # Demo accounts in production. Without a password the accounts of that group are not created,
+    # so the passwords written in the README never work on a deployed site.
+    DEMO_CITIZEN_PASSWORD: SecretStr = SecretStr("")
+    DEMO_INVESTIGATOR_PASSWORD: SecretStr = SecretStr("")
+    DEMO_ADMIN_PASSWORD: SecretStr = SecretStr("")
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
@@ -82,6 +96,24 @@ class Settings(BaseSettings):
             raise ValueError("Production requires a custom JWT_SECRET of at least 32 characters.")
 
     @property
+    def on_vercel(self) -> bool:
+        return ON_VERCEL
+
+    def validate_vercel_environment(self) -> None:
+        """On Vercel the disk is temporary, so the data and the evidence must live outside it."""
+        if not ON_VERCEL:
+            return
+        problems = []
+        if not (self.DATABASE_URL or "").lower().startswith(("postgres://", "postgresql://", "postgresql+asyncpg://")):
+            problems.append("DATABASE_URL must be a Postgres URL (SQLite is not allowed on Vercel)")
+        if not (self.SUPABASE_URL and self.SUPABASE_SERVICE_ROLE_KEY):
+            problems.append("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for evidence storage")
+        if not self.is_production:
+            problems.append("ENVIRONMENT must be production")
+        if problems:
+            raise ValueError("Vercel configuration: " + "; ".join(problems) + ".")
+
+    @property
     def database_backend_label(self) -> str:
         url = (self.DATABASE_URL or "").lower()
         if "postgres" in url:
@@ -93,3 +125,4 @@ class Settings(BaseSettings):
 
 settings = Settings()
 settings.validate_production_security()
+settings.validate_vercel_environment()

@@ -13,6 +13,7 @@ from typing import Any, Dict
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.app.services import storage_service
 from backend.app.config import settings
 from backend.app.models.complaint import CitizenComplaint
 from backend.app.models.conversation import CaseMessage
@@ -76,16 +77,18 @@ def demo_evidence(name: str) -> Dict[str, Any]:
     shutil.copyfile(DEMO_FILES / name, path)
     content = path.read_bytes()
     metadata, mime_type = ForensicsEngine.extract_metadata(str(path), name)
+    deepfake = ForensicsEngine.screen_deepfake(str(path), name)  # needs the local copy
+    stored = storage_service.upload_bytes_sync(content, f"demo/{name}") if storage_service.is_configured() else str(path)
     return {
         "filename": LABEL + name,
-        "file_path": str(path),
+        "file_path": stored,
         "file_size_bytes": len(content),
         "file_hash_sha256": ForensicsEngine.compute_hashes(content)["sha256"],
         "mime_type": mime_type,
         "entropy_score": ForensicsEngine.calculate_shannon_entropy(content),
         "metadata_json": json.dumps(metadata),
         "stego_analysis_json": json.dumps(ForensicsEngine.screen_steganography(content, name)),
-        "deepfake_analysis_json": json.dumps(ForensicsEngine.screen_deepfake(str(path), name)),
+        "deepfake_analysis_json": json.dumps(deepfake),
     }
 
 

@@ -11,6 +11,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.app.services import storage_service
 from backend.app.config import settings
 from backend.app.models.case import Case
 from backend.app.models.case_file import CaseFile
@@ -71,11 +72,15 @@ async def seed_linked_cases(db: AsyncSession, investigator: User) -> None:
         await db.flush()
 
         data = demo["text"].encode("utf-8")
-        path = Path(settings.UPLOAD_DIR) / "cases" / case.id / demo["filename"]
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+        if storage_service.is_configured():
+            stored = storage_service.upload_bytes_sync(data, f"cases/{case.id}/{demo['filename']}", "text/plain")
+        else:
+            path = Path(settings.UPLOAD_DIR) / "cases" / case.id / demo["filename"]
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+            stored = str(path)
         item = CaseFile(
-            case_id=case.id, filename=demo["filename"], file_path=str(path), file_size_bytes=len(data),
+            case_id=case.id, filename=demo["filename"], file_path=stored, file_size_bytes=len(data),
             file_hash_sha256=hashlib.sha256(data).hexdigest(), mime_type="text/plain", category=demo["kind"],
             description="Invented demo evidence", uploaded_by_id=investigator.id, uploaded_by_name=investigator.full_name,
             uploaded_by_role=investigator.role, created_at=created,
