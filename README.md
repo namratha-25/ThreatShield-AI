@@ -2,12 +2,62 @@
 
 *Detect the threat. Trace the evidence. Protect the trust.*
 
+## Problem statement
+
+Online scams, fake links, and UPI fraud are growing fast, and citizens often cannot tell a real message from a trap. Police teams receive separate complaints packed with phone numbers, UPI IDs, and URLs, which makes it slow to connect linked cases and prepare evidence reports. ThreatShield-AI helps citizens check threats early and report fraud, while giving investigators tools to link cases and protect evidence.
+
+## Team
+
+AI-Alchemists · HWA26-UHDW · Team 145 · Seat 147 · Hall 4.2
+
+| Name | Role |
+| --- | --- |
+| [Member name] | [Role] |
+| [Member name] | [Role] |
+| [Member name] | [Role] |
+| [Member name] | [Role] |
+| [Member name] | [Role] |
+
+## Links
+
+- Live demo: [Vercel URL]
+- Demo video: [link]
+- Documentation: [PDF]
+
 A cybercrime platform with three roles: **citizens** scan links, files and messages for scams, report fraud, take
 quizzes and get weekly scam alerts; **investigators** (police) open cases, upload evidence, extract phones, UPI IDs
 and URLs, see links between cases and export a PDF report; **admins** view the audit log and send scam alerts.
 The screens are in English, Telugu and Hindi, with results read aloud.
 
 FastAPI + async SQLAlchemy backend, React 18 + Vite + Tailwind frontend, SQLite by default.
+
+## Architecture
+
+The React and Vite frontend sends requests to the FastAPI backend API. Locally the backend stores data in SQLite and files on disk; when configured it uses Supabase Postgres and Supabase Storage for evidence. For threat scanning, the backend checks local lists (including the Phishing.Database blocklist) and queries VirusTotal when an API key is set.
+
+```text
++-----------------------+       +-------------------+       +---------------------------+
+| Frontend              | ----> | FastAPI API       | ----> | SQLite (local)            |
+| React 18 / Vite       |  /api | backend/app/      |       | or Supabase Postgres      |
++-----------------------+       +-------------------+       +---------------------------+
+                                   |             |
+                                   |             +--------> Supabase Storage (evidence)
+                                   |
+                                   +----------------------> Threat Intelligence:
+                                                            - Phishing.Database blocklist
+                                                            - VirusTotal API (optional)
+```
+
+## Requirements coverage
+
+| Requirement | What it does | Implemented in |
+| --- | --- | --- |
+| R1 Threat detection | Scans URLs, files (by hash) and messages with ML classifier and threat intel; returns verdict and reasons in under 3 s. | `backend/app/routers/scan.py`, `backend/app/services/scanner.py`, `backend/app/services/threat_intel.py`, `backend/app/ml/`, `frontend/src/components/safety/ThreatScanner.tsx` |
+| R2 Investigation assistant | Creates cases with evidence uploads, extracts phones/UPI IDs/URLs, links shared entities across cases, and exports PDF reports. | `backend/app/routers/cases.py`, `backend/app/services/entity_extractor.py`, `backend/app/services/link_analysis.py`, `backend/app/services/case_report.py`, `frontend/src/components/cases/` |
+| R3 Awareness | Runs scam quizzes and simulations in English and Telugu, tracks scores, and sends weekly scam alerts to subscribers. | `backend/app/routers/quiz.py`, `backend/app/routers/scam_alerts.py`, `backend/app/services/quiz_service.py`, `backend/app/services/scam_alert_service.py`, `backend/app/services/scam_room_service.py`, `frontend/src/components/safety/` |
+| R4 Roles and evidence protection | Enforces role checks (403), rate limits, upload validation, password hashing, and hash-chained audit logs for admins. | `backend/app/core/`, `backend/app/routers/audit.py`, `backend/app/services/evidence_integrity.py`, `backend/app/services/storage_service.py` |
+| R5 EN/TE/HI and accessibility | Provides English, Telugu and Hindi UI and API text, language switch, read-aloud support, and mobile accessibility checks. | `frontend/src/i18n/`, `backend/app/i18n/messages.json`, `frontend/src/components/layout/LanguageSwitch.tsx`, `docs/lighthouse/` |
+| NFR Performance, tests, setup | Gives one-command startup, automated pytest coverage over 60%, and sub-3-second scan timing checks. | `start.ps1`, `run_dev.sh`, `backend/tests/`, `backend/scripts/measure_scan.py`, `.coveragerc` |
 
 ## Run it
 
@@ -45,16 +95,24 @@ to change anything. Secrets live only in `.env`, which git ignores.
 
 ## Demo logins
 
-With demo mode on, the login page has one-click demo accounts (`GET /api/auth/demo-accounts`). Passwords:
+With demo mode on, the login page has one-click demo accounts (`GET /api/auth/demo-accounts`). Main accounts:
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Citizen | `9876543210@citizen.threatshield.demo` | `TS-Citizen-2026!` |
-| Investigator | `investigator@threatshield.demo` | `TS-Investigator-Demo-2026!` |
-| Admin | `admin@threatshield.demo` | `TS-Admin-Demo-2026!` |
+| Citizen (`citizen`) | `9876543210@citizen.threatshield.demo` | `TS-Citizen-2026!` |
+| Investigator (`investigator`) | `investigator@threatshield.demo` | `TS-Investigator-Demo-2026!` |
+| Admin (`admin`) | `admin@threatshield.demo` | `TS-Admin-Demo-2026!` |
 
-More investigator accounts: `defense@`, `soc001@`, `supervisor@`, `forensics@`, `stego@threatshield.demo`
-(see `backend/app/services/seeder.py`). These are demo data, not real people.
+Additional seeded accounts in `backend/app/services/seeder.py`:
+
+- `cyber_defense`: `defense@threatshield.demo`, `inv001@threatshield.demo`, `inv002@threatshield.demo`, `inv003@threatshield.demo`
+- `soc_analyst`: `soc@threatshield.demo`, `soc001@threatshield.demo`
+- `supervisor`: `supervisor@threatshield.demo`
+- `digital_forensics`: `forensics@threatshield.demo`
+- `steganography_analyst`: `stego@threatshield.demo`
+- `citizen`: `safety@threatshield.demo`, `9876543211@citizen.threatshield.demo`
+
+These are demo data, not real people.
 
 ## Tests, coverage and speed
 
@@ -72,12 +130,12 @@ cd frontend; npx tsc --noEmit                                        # type chec
 The tests share one database (`./data/threatshield.db`). To keep your data safe, set
 `$env:DATABASE_URL='sqlite+aiosqlite:///./data/test.db'` first (`DATABASE_URL=... python -m pytest ...` on Mac/Linux).
 
-**Measured on 2026-12-20** (Windows 11, SQLite, in-process client, VirusTotal answered by a fake, so no network time):
+**Measured on 2026-12-20** (Windows 11, SQLite `data/test.db`, in-process client, VirusTotal answered by a fake, so no network time):
 
 | | Result |
 | --- | --- |
-| Tests | 564 passed |
-| Coverage of `backend/app` | **71%** (limit 60%) |
+| Tests | 566 passed, 1 failed (`test_r2_demo_flow.py::test_demo_cases_are_linked`) |
+| Coverage of `backend/app` | **71.30%** (limit 60%) |
 | Scan time, 50 scans (20 messages, 20 links, 10 files of 128 KB to 1.3 MB) | average **53 ms**, 95th percentile **68 ms**, slowest **520 ms** (the first scan, which warms up the classifier) |
 | Limit | under 3000 ms |
 
@@ -91,9 +149,22 @@ exports the PDF report. The role rules (403 for the wrong role) are checked for 
 
 ## Deploying
 
-Set `ENVIRONMENT=production`, `DEMO_MODE=false`, a `JWT_SECRET` of 32+ characters, `DATABASE_URL` and
-`VITE_API_URL=https://<backend-host>/api`. `vercel.json` rewrites the single-page app routes to `index.html`.
-Work still to port from GitHub `main` (Supabase Storage, Postgres support) is in `PORTING-TODO.md`.
+Production on Vercel uses `DEMO_MODE=true` so the demo accounts work. `vercel.json` rewrites the single-page app
+routes to `index.html`. See [DEPLOY-VERCEL.md](DEPLOY-VERCEL.md) for deployment steps.
+
+Environment variables to set (names only):
+
+`DATABASE_URL`, `JWT_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `VIRUSTOTAL_API_KEY`, `CRON_SECRET`,
+`DEMO_CITIZEN_PASSWORD`, `DEMO_INVESTIGATOR_PASSWORD`, `DEMO_ADMIN_PASSWORD`, `ENVIRONMENT`, `DEMO_MODE`.
+
+`react-router` 7 and `vite` 6 upgrades are deferred after the hackathon.
+
+## Limitations and future work
+
+- Telugu and Hindi translations still need native-speaker review (see `translations/REVIEW.md`).
+- Tests have not been run against a real Postgres database yet.
+- The 403 access-denied screen has not been captured in a browser yet.
+- `react-router` 7 and `vite` 6 upgrades are planned after the hackathon.
 
 ## More
 
