@@ -83,7 +83,7 @@ def test_engine_off_vercel_keeps_defaults():
 
 
 def test_demo_passwords_in_production(monkeypatch):
-    citizen = next(a for a in DEMO_ACCOUNTS if a["role"] == "citizen")
+    citizen = next(a for a in DEMO_ACCOUNTS if a["email"].startswith("9876543210@"))
     admin = next(a for a in DEMO_ACCOUNTS if a["role"] == "admin")
     officer = next(a for a in DEMO_ACCOUNTS if a["role"] == "cyber_defense")
     assert demo_password(admin) == admin["password"]            # development keeps the documented one
@@ -94,3 +94,40 @@ def test_demo_passwords_in_production(monkeypatch):
     monkeypatch.setattr(settings, "DEMO_INVESTIGATOR_PASSWORD", SecretStr("I-from-env"))
     monkeypatch.setattr(settings, "DEMO_CITIZEN_PASSWORD", SecretStr("C-from-env"))
     assert (demo_password(admin), demo_password(officer), demo_password(citizen)) == ("A-from-env", "I-from-env", "C-from-env")
+
+
+SPECIALISTS = ["inv001", "soc001", "supervisor", "forensics", "stego", "safety"]
+
+
+def test_specialist_demo_accounts_use_investigator_password(monkeypatch):
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+    monkeypatch.setattr(settings, "DEMO_INVESTIGATOR_PASSWORD", SecretStr("I-from-env"))
+    monkeypatch.setattr(settings, "DEMO_CITIZEN_PASSWORD", SecretStr("C-from-env"))
+    monkeypatch.setattr(settings, "DEMO_ADMIN_PASSWORD", SecretStr("A-from-env"))
+    by_email = {a["email"]: a for a in DEMO_ACCOUNTS}
+    for name in SPECIALISTS:
+        assert demo_password(by_email[f"{name}@threatshield.demo"]) == "I-from-env", name
+    assert demo_password(by_email["9876543210@citizen.threatshield.demo"]) == "C-from-env"
+    assert demo_password(by_email["admin@threatshield.demo"]) == "A-from-env"
+
+
+def test_no_readme_password_works_in_production(monkeypatch):
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+    for name in ("DEMO_INVESTIGATOR_PASSWORD", "DEMO_CITIZEN_PASSWORD", "DEMO_ADMIN_PASSWORD"):
+        monkeypatch.setattr(settings, name, SecretStr(""))
+    for account in DEMO_ACCOUNTS:
+        assert demo_password(account) is None, account["email"]
+
+
+@pytest.mark.asyncio
+async def test_demo_accounts_endpoint_has_no_passwords(monkeypatch):
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+    monkeypatch.setattr(settings, "DEMO_MODE", True)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        res = await client.get("/api/auth/demo-accounts")
+    assert res.status_code == 200 and len(res.json()) == 9
+    allowed = {"id", "title", "role", "email", "description", "portal_path"}
+    secrets = {a["password"] for a in DEMO_ACCOUNTS}
+    for item in res.json():
+        assert set(item) <= allowed
+        assert not any(sec in str(item) for sec in secrets)

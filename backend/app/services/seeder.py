@@ -170,6 +170,10 @@ DEMO_ACCOUNTS = [
 ]
 
 
+# A citizen role, but a staff-style demo login: it uses the specialist (investigator) password.
+SAFETY_DEMO_EMAIL = "safety@threatshield.demo"
+
+
 def demo_password(account: dict):
     """The password a demo account gets, or None when it must not be created.
 
@@ -180,7 +184,7 @@ def demo_password(account: dict):
         return account["password"]
     if account["role"] == UserRole.ADMIN.value:
         secret = settings.DEMO_ADMIN_PASSWORD
-    elif account["role"] == UserRole.CITIZEN.value:
+    elif account["role"] == UserRole.CITIZEN.value and account["email"] != SAFETY_DEMO_EMAIL:
         secret = settings.DEMO_CITIZEN_PASSWORD
     else:
         secret = settings.DEMO_INVESTIGATOR_PASSWORD
